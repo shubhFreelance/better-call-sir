@@ -803,3 +803,40 @@ test("Hindi complete interface — प्रशासक नियंत्र�
   await page.setViewportSize({ width: 360, height: 800 });
   await checkHindi(page);
 });
+test("super admins see who opened each guardian report scan, in which browser, and who decided it; staff see their own scans", async ({ page }) => {
+  await mock(page);
+  await page.goto("/dashboard/admin");
+  await expect(page.getByRole("tab", { name: "System health", exact: true })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Evidence access", exact: true })).toHaveCount(0);
+  const asha = "8a000000-0000-4000-8000-000000000001", ua = "Mozilla/5.0 (Windows NT 10.0) Chrome/130.0 Safari/537.36 Edg/130.0";
+  const view = { id: "7a000000-0000-4000-8000-000000000001", evidenceId: "7a000000-0000-4000-8000-000000000002", verificationId: "7a000000-0000-4000-8000-000000000003", openedAt: "2026-12-05T01:15:00.000Z", closedAt: "2026-12-05T01:16:00.000Z", secondsOpen: 48, imageLoaded: true, browser: "Edge on Windows", userAgent: ua,
+    viewer: { id: asha, name: "Asha Verma", email: null, role: "REVIEWER" }, verification: { learnerName: "Kritrim", guardianName: "Kamla Mom", status: "APPROVED", decidedBy: { id: asha, name: "Asha Verma" }, decidedAt: "2026-12-05T01:20:00.000Z", currentEvidence: true } };
+  const log = { items: [view], nextCursor: null, summary: { views: 1, requests: 1, completed: 1 }, viewers: [{ id: asha, name: "Asha Verma", role: "REVIEWER", views: 1, lastViewedAt: view.openedAt }] };
+  const decisions = { items: [{ id: "7a000000-0000-4000-8000-000000000009", verificationId: view.verificationId, decision: "APPROVED", decidedAt: view.verification.decidedAt, reason: "Report names the guardian", staff: { id: asha, name: "Asha Verma", email: null, role: "REVIEWER" }, learnerName: "Kritrim", guardianName: "Kamla Mom", browser: "Edge on Windows" }], nextCursor: null };
+  for (const [name, value] of [["EvidenceAccessLog", log], ["GuardianVerificationDecisions", decisions]] as const) { const v = validator(name); expect(v(value), JSON.stringify(v.errors)).toBe(true); }
+  const filtered: string[] = [];
+  await page.route("**/api/v1/auth/session", (route) => route.fulfill({ json: { account: { id: actor, name: "Administrator · synthetic", role: "ADMIN", verified: true, superAdmin: true }, csrfToken: "synthetic-csrf" } }));
+  await page.route("**/api/v1/admin/evidence-views**", (route) => { filtered.push(new URL(route.request().url()).searchParams.get("viewerId") ?? ""); return route.fulfill({ json: log }); });
+  await page.route("**/api/v1/admin/guardian-verification-decisions**", (route) => route.fulfill({ json: decisions }));
+  await page.route("**/api/v1/staff/evidence-views**", (route) => route.fulfill({ json: { items: [view], nextCursor: null, summary: log.summary } }));
+  await page.goto("/dashboard/admin");
+  await page.getByRole("tab", { name: "Evidence access", exact: true }).click();
+  const pane = page.getByRole("region", { name: "Evidence access", exact: true });
+  await expect(pane).toContainText("Asha Verma");
+  await expect(pane).toContainText("Edge on Windows");
+  await expect(pane).toContainText("open for 48 s");
+  await expect(pane.locator(".status-badge").filter({ hasText: "Viewed fully" })).toBeVisible();
+  await expect(pane).toContainText("Decision: Approved by Asha Verma");
+  await expect(pane.getByRole("button", { name: "See uploaded document" })).toBeVisible();
+  await pane.getByLabel("Staff member").selectOption(asha);
+  await expect.poll(() => filtered.at(-1)).toBe(asha);
+  expect((await new AxeBuilder({ page }).include(".evidence-views").analyze()).violations.filter((v) => ["serious", "critical"].includes(v.impact || ""))).toEqual([]);
+  await pane.screenshot({ path: "test-results/evidence-access-admin.png" });
+  await page.goto("/dashboard/evidence-views");
+  const mine = page.locator(".evidence-views");
+  await expect(mine.getByRole("heading", { name: "Scans you reviewed" })).toBeVisible();
+  await expect(mine.locator(".admin-facts")).toContainText("Viewed fully");
+  await expect(mine).toContainText("Kritrim");
+  await expect(mine.getByRole("button", { name: "See uploaded document" })).toHaveCount(0);
+  await mine.screenshot({ path: "test-results/evidence-access-mine.png" });
+});

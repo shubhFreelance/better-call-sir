@@ -1,5 +1,7 @@
 # Delivery board
 
+6 December 2026 - B14/H2 evidence access record part 2/2: Scans I reviewed page for staff and super-admin Evidence access tab with decisions.
+
 6 December 2026 - B14/H2 evidence access record part 1/2: append-only staff scan-view log with browser and timing, close confirmation, own-history and super-admin access/decision APIs.
 
 

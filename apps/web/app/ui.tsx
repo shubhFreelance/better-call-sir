@@ -1,7 +1,7 @@
 "use client";
 import {PromotionInsights, PromotionPerformanceCard} from "./promotion-insights";
 import {recordPromotionActivity} from "./promotion-activity";
-import {Megaphone, BarChart3} from "lucide-react";
+import {Megaphone, BarChart3, Eye } from "lucide-react";
 import {PromotionsWorkspace} from "./promotions-workspace";
 import {SponsoredTeachers} from "./sponsored-teachers";
 import { RefreshButton } from "../components/ui/refresh-button";
@@ -12,6 +12,7 @@ import { useAccountEntry } from "./account-entry";
 import { LandingMotion } from "./landing-motion";
 import { PromiseTicker } from "./promise-ticker";
 import {ServiceFollowups} from "./service-followups";
+import { MyEvidenceViews } from "./evidence-views";
 import { NotificationWorkspace } from "./notification-workspace";
 import { TuitionMinimumWorkspace } from "./tuition-minimum-workspace";
 import { LearningManagementWorkspace } from "./learning-management";
@@ -187,7 +188,7 @@ const Auth = createContext<{
   setHindi: () => {},
   sessionEnded: false,
 });
-const useAuth = () => useContext(Auth);
+export const useAuth = () => useContext(Auth);
 const date = (value: string, withTime = true, locale = "en-IN") =>
   new Intl.DateTimeFormat(locale, {
     timeZone: "Asia/Kolkata",
@@ -2285,6 +2286,7 @@ function DashboardShell({
             string,
             LucideIcon,
           ],
+          ["/dashboard/evidence-views", "Scans I reviewed", Eye] as [string, string, LucideIcon],
         ]
       : []),
     ...(["ADMIN", "OPERATOR"].includes(role || "")
@@ -2361,6 +2363,7 @@ function DashboardShell({
     "/dashboard/privacy":"Correction, deletion and request progress",
     "/dashboard/admin":"People, access, coverage and platform settings",
     "/dashboard/review":"Evidence, screening and approval decisions",
+    "/dashboard/evidence-views":"Guardian report scans you opened, with time and browser",
     "/dashboard/matching":"Review and publish suitable teacher options",
     "/dashboard/student-enquiries":"Review adult-student requests",
     "/dashboard/support":"Safety, disputes and replacement cases",
@@ -2477,6 +2480,7 @@ function DashboardPage({ tab }: { tab: string }) {
         "/dashboard/tuitions",
         "/dashboard/guardian-details",
         "/dashboard/minimum-tuition",
+        "/dashboard/evidence-views",
         "/dashboard/service-followups",
         "/dashboard/notifications",
         "/dashboard/email-delivery",
@@ -2523,6 +2527,7 @@ function DashboardPage({ tab }: { tab: string }) {
   if(tab === "/dashboard/guardian-details" && session.account.role === "STUDENT") return <DashboardShell tab={tab}><StudentGuardianDetails session={session}/></DashboardShell>;
   if (tab === "/dashboard/learners") return <DashboardShell tab={tab}><LearnerProfilesPage /></DashboardShell>;
   if (tab === "/dashboard/service-followups") return <DashboardShell tab={tab}><ServiceFollowups session={session}/></DashboardShell>;
+  if (tab === "/dashboard/evidence-views") return <DashboardShell tab={tab}>{["ADMIN", "REVIEWER"].includes(session.account.role) ? <MyEvidenceViews session={session} /> : <Notice error>{appText("This page is for staff who review guardian evidence.")}</Notice>}</DashboardShell>;
   if (["/dashboard/notifications", "/dashboard/email-delivery"].includes(tab))
     return (
       <DashboardShell tab={tab}>

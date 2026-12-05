@@ -2,6 +2,7 @@
 import { RefreshButton } from "../components/ui/refresh-button";
 import { CommercialConfiguration } from "./commercial-configuration";
 import { StaffAdministration } from "./staff-administration";
+import { EvidenceAccessLog } from "./evidence-views";
 import { useHistory, HistoryPages } from "./history";
 import { useAppTranslation } from "./locale";
 import { educationLabel } from "./learner-education";
@@ -65,6 +66,7 @@ const adminTabs = [
   ["recovery", "Recovery & backups", "Retry background jobs that failed repeatedly, and replay deletions after a backup restore."],
   ["audit", "Audit history", "Search the permanent record of staff actions and reads, with the reason for each."],
   ["health", "System health", "Check the API, database and background jobs: response times, error rates and queue backlog."],
+  ["evidence", "Evidence access", "Super admin only: who opened each guardian report scan, when, for how long and in which browser, and who decided each relationship."],
 ] as const;
 /** Hover/focus explanation beside a tab trigger; kept outside the trigger so the tab's accessible name stays exact. */
 function TabHint({ id, text, children }: { id: string; text: string; children: ReactNode }) {
@@ -162,7 +164,7 @@ function ConsoleWorkspace({ session }: { session: Session }) {
           className="care-tabs admin-tabs"
           aria-label={appText("Administrator workspaces")}
         >
-          {adminTabs.map(([v, n, hint]) => (
+          {adminTabs.filter(([v]) => v !== "evidence" || session.account.superAdmin).map(([v, n, hint]) => (
             <TabHint key={v} id={`admin-tab-hint-${v}`} text={appText(hint)}>
               <TabsTrigger
                 value={v}
@@ -179,6 +181,9 @@ function ConsoleWorkspace({ session }: { session: Session }) {
             session={session}
             onLockChange={setCommercialLocked}
           />
+        </TabsContent>
+        <TabsContent value="evidence">
+          <EvidenceAccessLog session={session} />
         </TabsContent>
         <TabsContent value="staff">
           <StaffAdministration

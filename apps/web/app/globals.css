@@ -7467,3 +7467,15 @@ html body .guardian-verification-editor .guardian-report-upload {display:grid;ga
 html body .guardian-verification-editor .verification-summary-card, html body .guardian-staff-review .verification-summary-card {display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:18px;border:1px solid #E2E5D6;background:#FFFFFF;}
 html body .verification-summary-card .verification-summary-fields dt {margin:0;color:#52655F;font-size:11px;font-weight:600;}
 html body .verification-summary-card .verification-summary-fields dd {margin:4px 0 0;font-size:13px;line-height:1.5;}
+/* Guardian report scan access: compact rows with timing, browser and decision. */
+.evidence-views .evidence-view-row {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 16px;border:1px solid #E2E5D6;border-radius:12px;background:#FFFFFF;}
+.evidence-view-row h4 {margin:0;color:#034F46;font-size:15px;font-weight:700;}
+.evidence-view-row p {margin:2px 0 0;color:#52655F;font-size:12px;line-height:1.6;}
+.evidence-view-row .evidence-view-meta {display:flex;align-items:center;flex-wrap:wrap;gap:4px;}
+.evidence-view-row .evidence-view-meta strong {color:#034F46;}
+.evidence-view-actions {display:flex;align-items:center;gap:8px;}
+.evidence-view-summary {margin:0;}
+.evidence-view-filter {display:grid;gap:6px;color:#034F46;font-size:12px;font-weight:600;}
+.evidence-view-filter select {min-height:44px;padding:8px 12px;border:1px solid #D9E4DF;border-radius:10px;background:#FFFFFF;font-size:13px;}
+@media(max-width:640px){.evidence-views .evidence-view-row {grid-template-columns:minmax(0,1fr);}}
+.staff-workspace.evidence-views {display:grid;gap:12px;}
