@@ -1,5 +1,8 @@
 # Delivery board
 
+6 December 2026 - B14/H2 evidence access record part 1/2: append-only staff scan-view log with browser and timing, close confirmation, own-history and super-admin access/decision APIs.
+
+
 5 December 2026 - H2 verification summary and report upload redesign: status-badge facts card with header edit action and compact upload panel.
 
 5 December 2026 - H2 student guardian relationship redesign: compact heading, status-badge rows, fact panel and choice cards.

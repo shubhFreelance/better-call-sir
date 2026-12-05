@@ -30,6 +30,7 @@ import {
 import { pageQuery, pageResult } from "../../pagination";
 import { unusedAccount } from "../learners/independent-students.module";
 import { learnerEducation, educationData } from "../learners/education";
+import { browserName, recordEvidenceView, userAgentOf } from "./evidence-views";
 
 export const guardianVerificationInput = z
   .object({
@@ -1064,6 +1065,7 @@ class GuardianVerificationController {
             documentNameMatched: data.documentNameMatched,
             studentAcknowledgmentObserved: data.studentAcknowledgmentObserved,
             callMethod: data.callMethod ?? null,
+            browser: browserName(userAgentOf(req)),
           },
         );
         await this.service.event(
@@ -1175,7 +1177,7 @@ class GuardianVerificationController {
         id,
         "Restricted school-report evidence download",
       );
-      return e;
+      return { ...e, viewId: staff(a) ? await recordEvidenceView(db, req, a, e) : null };
     });
     let bytes: Buffer;
     try {
@@ -1195,6 +1197,7 @@ class GuardianVerificationController {
         "Content-Disposition": `attachment; filename="school-report-${id}.${evidence.mediaType === "image/png" ? "png" : "jpg"}"`,
         "Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff",
+        ...(evidence.viewId ? { "X-Evidence-View-Id": evidence.viewId } : {}),
       })
       .send(bytes);
   }
