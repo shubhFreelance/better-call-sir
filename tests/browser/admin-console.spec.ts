@@ -824,9 +824,9 @@ test("super admins see who opened each guardian report scan, in which browser, a
   const pane = page.getByRole("region", { name: "Evidence access", exact: true });
   await expect(pane).toContainText("Asha Verma");
   await expect(pane).toContainText("Edge on Windows");
-  await expect(pane).toContainText("open for 48 s");
+  await expect(pane.locator(".evidence-view-facts").first()).toContainText("48 s");
   await expect(pane.locator(".status-badge").filter({ hasText: "Viewed fully" })).toBeVisible();
-  await expect(pane).toContainText("Decision: Approved by Asha Verma");
+  await expect(pane.locator(".evidence-view-chip").first()).toContainText("Approved by Asha Verma");
   await expect(pane.getByRole("button", { name: "See uploaded document" })).toBeVisible();
   await pane.getByLabel("Staff member").selectOption(asha);
   await expect.poll(() => filtered.at(-1)).toBe(asha);
@@ -835,7 +835,7 @@ test("super admins see who opened each guardian report scan, in which browser, a
   await page.goto("/dashboard/evidence-views");
   const mine = page.locator(".evidence-views");
   await expect(mine.getByRole("heading", { name: "Scans you reviewed" })).toBeVisible();
-  await expect(mine.locator(".admin-facts")).toContainText("Viewed fully");
+  await expect(mine.locator(".evidence-view-summary")).toContainText("Viewed fully");
   await expect(mine).toContainText("Kritrim");
   await expect(mine.getByRole("button", { name: "See uploaded document" })).toHaveCount(0);
   await mine.screenshot({ path: "test-results/evidence-access-mine.png" });

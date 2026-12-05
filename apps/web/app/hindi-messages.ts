@@ -6650,4 +6650,10 @@ export const hindiMessages: Record<string, string> = {
   "Scans I reviewed": "मेरे देखे गए स्कैन",
   "Guardian report scans you opened, with time and browser": "आपके खोले गए अभिभावक रिपोर्ट स्कैन, समय और ब्राउज़र के साथ",
   "Super admin only: who opened each guardian report scan, when, for how long and in which browser, and who decided each relationship.": "केवल सुपर एडमिन: हर अभिभावक रिपोर्ट स्कैन किसने, कब, कितनी देर और किस ब्राउज़र में खोला, और हर संबंध का निर्णय किसने लिया।",
+  "Opened after the decision": "निर्णय के बाद खोला",
+  "Opened by": "किसने खोला",
+  "Opened": "खोला गया",
+  "Time open": "खुला रहने का समय",
+  "Browser": "ब्राउज़र",
+  "{0} by {1} · {2}": "{0}, {1} द्वारा · {2}",
 };
