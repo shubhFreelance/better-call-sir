@@ -4959,6 +4959,13 @@ footer {
 .admin-audit small {font-size:11px;color:var(--muted);}.admin-audit .admin-id {font-family:ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;}
 :is(.admin-facts dd,.admin-table td,.admin-audit strong,.admin-modes dd)::first-letter {text-transform:uppercase;}
 .commercial-workspace .commercial-regions {gap:0 18px;}
+.admin-health-overall {display:flex;align-items:center;gap:12px;margin-top:18px;padding:14px 16px;border-radius:12px;border:1px solid #DDE5DD;background:#EEF5F3;}
+.admin-health-overall.is-degraded {background:#FFF5D6;border-color:#E8D593;}.admin-health-overall.is-down {background:#FCEBED;border-color:#EFC7CD;}
+.admin-health-overall p {margin:0;font-size:12px;}.admin-health-overall strong {font-size:13px;color:#17201F;}
+.admin-health-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:18px;align-items:start;}
+.admin-pane > .admin-row-note {margin-top:12px;}.admin-health-grid > .care-card {padding:18px;background:#FFF;border:1px solid #DDE5DD;border-radius:18px;}
+.admin-health-card > header {margin-bottom:8px;}.admin-health-card h4 {display:flex;align-items:center;margin:0;font-size:17px;color:var(--primary);}
+@media(max-width:900px){.admin-health-grid {grid-template-columns:1fr;}.admin-health-overall {flex-direction:column;align-items:flex-start;}}
 @media(max-width:960px){.admin-facts {grid-template-columns:repeat(2,minmax(0,1fr));}.admin-tabs .admin-tab {flex-basis:120px;}}
 @media(max-width:600px){.admin-policy {grid-template-columns:1fr;}.admin-pane .admin-row .admin-row-action {justify-self:stretch;}.admin-badges {justify-content:flex-start;}}
 

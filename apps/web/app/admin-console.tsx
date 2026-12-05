@@ -64,6 +64,7 @@ const adminTabs = [
   ["privacy", "Privacy review", "Review correction and deletion requests from families and teachers, and record a decision."],
   ["recovery", "Recovery & backups", "Retry background jobs that failed repeatedly, and replay deletions after a backup restore."],
   ["audit", "Audit history", "Search the permanent record of staff actions and reads, with the reason for each."],
+  ["health", "System health", "Check the API, database and background jobs: response times, error rates and queue backlog."],
 ] as const;
 /** Hover/focus explanation beside a tab trigger; kept outside the trigger so the tab's accessible name stays exact. */
 function TabHint({ id, text, children }: { id: string; text: string; children: ReactNode }) {
@@ -378,6 +379,9 @@ function ConsoleWorkspace({ session }: { session: Session }) {
             }
             select={(a) => setSelected(a)}
           />
+        </TabsContent>
+        <TabsContent value="health">
+          <SystemHealth session={session} />
         </TabsContent>
         <TabsContent value="audit">
           <AuditHistory session={session} />
@@ -953,6 +957,123 @@ function AuditHistory({ session }: { session: Session }) {
           </div>
         )}
       </section>
+    </section>
+  );
+}
+type Health = components["schemas"]["SystemHealth"];
+type HealthStatus = Health["overall"];
+const healthTone = (s: HealthStatus) => (s === "OK" ? "success" : s === "DEGRADED" ? "warning" : "danger");
+const healthIcon = (s: HealthStatus) => (s === "OK" ? CircleCheck : s === "DEGRADED" ? Clock3 : CircleX);
+const healthLabel = (s: HealthStatus) => (s === "OK" ? "Healthy" : s === "DEGRADED" ? "Degraded" : "Down");
+/** Compact elapsed time: 45s, 12m, 3h 5m, 2d 4h. */
+const duration = (seconds: number | null) => {
+  if (seconds === null) return "—";
+  if (seconds < 60) return `${seconds}s`;
+  const m = Math.floor(seconds / 60), h = Math.floor(m / 60), d = Math.floor(h / 24);
+  return d ? `${d}d ${h % 24}h` : h ? `${h}h ${m % 60}m` : `${m}m`;
+};
+function HealthCard({ title, status, about, rows }: { title: string; status: HealthStatus; about: string[]; rows: [string, ReactNode][] }) {
+  const { appText } = useAppTranslation();
+  return (
+    <section className="care-card admin-health-card" aria-label={title}>
+      <header className="staff-row-heading">
+        <h4>{title}<InfoTooltip label={appText("More about {0}", [title])} items={about} /></h4>
+        <StatusBadge label={appText(healthLabel(status))} tone={healthTone(status)} icon={healthIcon(status)} />
+      </header>
+      <dl className="admin-modes">
+        {rows.map(([name, value]) => (
+          <div key={name}><dt>{name}</dt><dd>{value}</dd></div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+function SystemHealth({ session }: { session: Session }) {
+  const { appText, appLocale } = useAppTranslation();
+  // Each read is audited, so this refreshes on request rather than polling.
+  const health = useQuery({
+    queryKey: ["admin-system-health", session.account.id],
+    queryFn: ({ signal }) => api<Health>("/admin/system-health", { signal }),
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const h = health.error ? undefined : health.data, ms = (v: number | null) => (v === null ? "—" : `${v} ms`);
+  return (
+    <section className="staff-workspace admin-pane" aria-label={appText("System health")}>
+      <header className="staff-heading">
+        <div>
+          <h3>{appText("System health")}</h3>
+          <p>{appText("Live checks of the API, database and background work. Each check is recorded in Audit history.")}</p>
+        </div>
+        <RefreshButton label={appText("Check system health again")} disabled={health.isFetching} onClick={() => health.refetch()} />
+      </header>
+      {health.isPending && <p role="status">{appText("Checking system health…")}</p>}
+      {health.error && (
+        <Notice error>
+          {appText("System health could not be checked.")}{" "}
+          <Button variant="outline" disabled={health.isFetching} onClick={() => health.refetch()}>
+            {appText("Retry health check")}
+          </Button>
+        </Notice>
+      )}
+      {h && (
+        <>
+          <div className={`admin-health-overall is-${h.overall.toLowerCase()}`} role="status">
+            <StatusBadge label={appText(healthLabel(h.overall))} tone={healthTone(h.overall)} icon={healthIcon(h.overall)} />
+            <p>
+              <strong>
+                {appText(h.overall === "OK" ? "All systems are working normally." : h.overall === "DEGRADED" ? "Some parts are slow or failing. Check the cards below." : "A service is down or stalled. Check the cards below.")}
+              </strong>{" "}
+              {appText("Checked {0} IST", [when(h.checkedAt, appLocale)])}
+            </p>
+          </div>
+          <div className="admin-health-grid">
+            <HealthCard
+              title={appText("API")}
+              status={h.api.status}
+              about={[appText("Degraded when more than 5% of the last 15 minutes of requests fail, the slowest 5% take over 1.5 seconds, or the server is overloaded.")]}
+              rows={[
+                [appText("Requests (15 min)"), `${h.api.requests.total} · ${appText("{0}/min", [h.api.requests.perMinute])}`],
+                [appText("Server errors"), `${h.api.requests.serverErrors} · ${h.api.requests.errorRatePercent}%`],
+                [appText("Client errors"), String(h.api.requests.clientErrors)],
+                [appText("Response time p50 / p95 / p99"), `${ms(h.api.requests.p50Ms)} / ${ms(h.api.requests.p95Ms)} / ${ms(h.api.requests.p99Ms)}`],
+                [appText("Server load (event-loop delay p99)"), `${h.api.eventLoopDelayMs.p99} ms`],
+                [appText("Memory in use"), `${h.api.memory.rssMb} MB`],
+                [appText("Running for"), duration(h.api.uptimeSeconds)],
+                [appText("Runtime"), `Node ${h.api.nodeVersion}`],
+              ]}
+            />
+            <HealthCard
+              title={appText("Database")}
+              status={h.database.status}
+              about={[appText("Measures one round trip to PostgreSQL. Degraded above 1 second.")]}
+              rows={[[appText("Round-trip time"), ms(h.database.latencyMs)]]}
+            />
+            <HealthCard
+              title={appText("Background jobs")}
+              status={h.queue.status}
+              about={[appText("The worker checks for jobs every two seconds. A job waiting over 3 minutes or any permanently failed job means Degraded; over 15 minutes means the worker has stopped.")]}
+              rows={[
+                [appText("Waiting jobs"), String(h.queue.backlog)],
+                [appText("Failed after retries"), String(h.queue.failed)],
+                [appText("Oldest waiting"), duration(h.queue.oldestPendingSeconds)],
+                [appText("Last job finished"), h.queue.lastProcessedAt ? `${when(h.queue.lastProcessedAt, appLocale)} ${appText("IST")}` : "—"],
+              ]}
+            />
+            <HealthCard
+              title={appText("Email queue")}
+              status={h.email.status}
+              about={[appText("Sign-in codes and notifications waiting to send. Failed counts cover the last 24 hours.")]}
+              rows={[
+                [appText("Waiting emails"), String(h.email.pending)],
+                [appText("Failed (24 hours)"), String(h.email.failedLastDay)],
+                [appText("Oldest waiting"), duration(h.email.oldestPendingSeconds)],
+              ]}
+            />
+          </div>
+          <p className="admin-row-note">{appText("Request figures cover this API server since it started, up to the last 15 minutes. External uptime monitoring uses the public health/ready check.")}</p>
+        </>
+      )}
     </section>
   );
 }

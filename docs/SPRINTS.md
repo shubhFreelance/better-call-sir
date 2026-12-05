@@ -1,5 +1,7 @@
 # Delivery board
 
+5 December 2026 - F19 administrator console part 2/2: System health tab (overall status, API/database/background-job/email cards with explained thresholds) over the audited system health API.
+
 5 December 2026 - S1-07/F19 system health API: admin-only audited /admin/system-health with API, request latency/error, database, background-queue and email-queue health and OK/DEGRADED/DOWN thresholds; contract and integration test added.
 
 5 December 2026 - F19 administrator console redesign (part 1/2): all tabs use the Staff access layout with per-tab tooltips, labelled overview facts, compact rows and filter panels; accessible names and test selectors kept. Part 2 (system health monitoring) follows.

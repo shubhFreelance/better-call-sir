@@ -743,6 +743,29 @@ test("real MFA administrator fulfils an isolated correction and reads its persis
   }
 });
 
+test("tab hints explain each workspace and system health shows overall and per-service status", async ({ page }) => {
+  await mock(page);
+  const ok = { status: "OK" };
+  await page.route("**/api/v1/admin/system-health", (route) => route.fulfill({ json: {
+    checkedAt: new Date().toISOString(), overall: "DOWN",
+    api: { ...ok, uptimeSeconds: 7500, nodeVersion: "v24.0.0", memory: { rssMb: 180, heapUsedMb: 90 }, eventLoopDelayMs: { p50: 10, p99: 30 },
+      requests: { windowMinutes: 15, total: 120, perMinute: 8, serverErrors: 0, clientErrors: 2, errorRatePercent: 0, p50Ms: 12, p95Ms: 80, p99Ms: 150 } },
+    database: { ...ok, latencyMs: 2 },
+    queue: { status: "DOWN", backlog: 3, failed: 0, oldestPendingSeconds: 1320, lastProcessedAt: null },
+    email: { ...ok, pending: 0, failedLastDay: 0, oldestPendingSeconds: null },
+  } }));
+  await page.goto("/dashboard/admin");
+  const tab = page.getByRole("tab", { name: "System health", exact: true });
+  await tab.hover();
+  await expect(page.getByRole("tooltip")).toContainText("queue backlog");
+  await tab.click();
+  await expect(page.getByRole("status").filter({ hasText: "A service is down or stalled." })).toBeVisible();
+  const jobs = page.getByRole("region", { name: "Background jobs", exact: true });
+  await expect(jobs).toContainText("Down");
+  await expect(jobs).toContainText("22m");
+  await expect(page.getByRole("region", { name: "API", exact: true })).toContainText("12 ms / 80 ms / 150 ms");
+  await expect(page.getByRole("region", { name: "API", exact: true })).toContainText("2h 5m");
+});
 test("privacy rejection records a reason without promising restored consent", async ({
   page,
 }) => {
