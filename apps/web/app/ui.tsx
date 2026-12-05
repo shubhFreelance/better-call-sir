@@ -2667,7 +2667,7 @@ function DashboardPage({ tab }: { tab: string }) {
             icon={
               ["GUARDIAN", "STUDENT"].includes(session.account.role)
                 ? ({ "/dashboard/requests": Users, "/dashboard/arrangements": RefreshCw, "/dashboard/family": ShieldCheck, "/dashboard/privacy": ShieldCheck } as Record<string, LucideIcon>)[tab]
-                : undefined
+                : tab === "/dashboard/admin" ? ShieldCheck : undefined
             }
             lang={tab.endsWith("privacy") ? (hindi ? "hi" : "en") : undefined}
             eyebrow={
@@ -2682,6 +2682,8 @@ function DashboardPage({ tab }: { tab: string }) {
             title={
               tab === "/dashboard"
                 ? appText("Hello, {0}.", [session.account.name.split(" · ")[0]])
+                : tab === "/dashboard/admin"
+                  ? appText("Make every decision traceable.")
                 : tab.endsWith("lessons")
                   ? appText("Every class, accounted for.")
                   : tab.endsWith("reports")
@@ -2727,6 +2729,8 @@ function DashboardPage({ tab }: { tab: string }) {
                 ? appText(
                     "Your recorded activity, current assignments and next steps.",
                   )
+                : tab === "/dashboard/admin"
+                  ? appText("Inspect supervised account links, review privacy decisions and recover permitted work. Every change needs a reason and a current record.")
                 : tab.endsWith("family")
                   ? appText(
                       "Manage student devices and the permissions you grant.",

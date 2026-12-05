@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, rupees, type Session, type components } from "@bcs/api-client";
 import { Button } from "../components/ui/button";
+import { FilterButton } from "../components/ui/filter-button";
+import { StatusBadge } from "../components/ui/status-controls";
+import { CircleCheck, CirclePause, ShieldCheck } from "lucide-react";
 import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
 import { useAppTranslation } from "./locale";
@@ -76,7 +79,7 @@ export function CommercialConfiguration({
       : null;
   return (
     <section
-      className="staff-workspace commercial-workspace"
+      className="staff-workspace admin-pane commercial-workspace"
       aria-label={appText("Fees and coverage")}
     >
       <header className="staff-heading">
@@ -91,11 +94,14 @@ export function CommercialConfiguration({
           </p>
         </div>
       </header>
-      <Notice>
-        {appText(
-          "These settings do not enable payments, subscriptions or live release. Every change and rollback needs independent approval and recent authenticator verification.",
-        )}
-      </Notice>
+      <div className="staff-security-guidance">
+        <ShieldCheck size={18} aria-hidden="true" />
+        <p>
+          {appText(
+            "These settings do not enable payments, subscriptions or live release. Every change and rollback needs independent approval and recent authenticator verification.",
+          )}
+        </p>
+      </div>
       {current.isPending && (
         <p role="status">{appText("Loading current configuration…")}</p>
       )}
@@ -151,7 +157,7 @@ export function CommercialConfiguration({
             className="care-card"
             aria-label={appText("Service regions")}
           >
-            <div className="staff-heading">
+            <header className="staff-list-heading">
               <div>
                 <h4>{appText("Service regions")}</h4>
                 <p>
@@ -171,7 +177,7 @@ export function CommercialConfiguration({
               >
                 {appText("Register a region")}
               </Button>
-            </div>
+            </header>
             {!data.snapshot.regions.length && (
               <p>{appText("No service regions are registered.")}</p>
             )}
@@ -181,27 +187,33 @@ export function CommercialConfiguration({
                   (s) => s.regionId === region.id,
                 );
                 return (
-                  <article className="staff-person" key={region.id}>
-                    <h5>{region.cityName}</h5>
-                    <p>
-                      {region.id} · {region.stateCode} ·{" "}
-                      {appText(region.enabled ? "Enabled" : "Paused")}
-                    </p>
-                    <p>
-                      {appText(
-                        "Screened teachers: {0}; with recorded availability: {1}.",
-                        [supply?.screened || 0, supply?.withAvailability || 0],
-                      )}
-                    </p>
-                    <Button
-                      variant="outline"
+                  <article className="staff-person admin-row" key={region.id}>
+                    <div className="staff-row-heading">
+                      <div>
+                        <h5 title={region.id}>{region.cityName}</h5>
+                        <p>
+                          {region.stateCode} ·{" "}
+                          {appText(
+                            "Screened teachers: {0}; with recorded availability: {1}.",
+                            [supply?.screened || 0, supply?.withAvailability || 0],
+                          )}
+                        </p>
+                      </div>
+                      <StatusBadge
+                        label={appText(region.enabled ? "Enabled" : "Paused")}
+                        tone={region.enabled ? "success" : "neutral"}
+                        icon={region.enabled ? CircleCheck : CirclePause}
+                      />
+                    </div>
+                    <FilterButton
+                      className="admin-row-action"
                       disabled={!!editor || unavailable}
                       onClick={() =>
                         setEditor({ kind: "REGION", base: data, region })
                       }
                     >
-                      {appText("Review region {0}", [region.id])}
-                    </Button>
+                      {appText("Review region {0}", [region.cityName])}
+                    </FilterButton>
                   </article>
                 );
               })}

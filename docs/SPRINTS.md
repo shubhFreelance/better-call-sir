@@ -1,5 +1,7 @@
 # Delivery board
 
+5 December 2026 - F19 administrator console redesign (part 1/2): all tabs use the Staff access layout with per-tab tooltips, labelled overview facts, compact rows and filter panels; accessible names and test selectors kept. Part 2 (system health monitoring) follows.
+
 5 December 2026 - H4/H5 consistent page banners: shared teal PageBanner on all guardian and student dashboard sections except Overview, replacing mismatched 20-54px titles; staff and teacher pages unchanged.
 
 5 December 2026 - H2/H5 learner profiles compact redesign: section headings 20px, names 16px, body 13px, inline education facts and a pencil edit icon (accessible name unchanged); measured against other guardian dashboard sections.
