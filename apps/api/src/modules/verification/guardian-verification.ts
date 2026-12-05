@@ -11,7 +11,7 @@ import {
   Inject,
 } from "@nestjs/common";
 import { Response } from "express";
-import { Account, GuardianVerification } from "@prisma/client";
+import { Account, GuardianVerification, Prisma } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import * as files from "@bcs/evidence";
@@ -29,6 +29,7 @@ import {
 } from "../../shared";
 import { pageQuery, pageResult } from "../../pagination";
 import { unusedAccount } from "../learners/independent-students.module";
+import { learnerEducation, educationData } from "../learners/education";
 
 export const guardianVerificationInput = z
   .object({
@@ -40,6 +41,7 @@ export const guardianVerificationInput = z
     studentEmail: z.string().trim().email().toLowerCase().max(254).nullable(),
     acknowledgmentMethod: z.enum(["STUDENT_ACCOUNT", "STAFF_CALL"]),
     documentNamesGuardian: z.boolean(),
+    learnerEducation: learnerEducation.nullable().default(null),
     adultDeclaration: z.literal(true),
     authorityDeclaration: z.literal(true),
     verificationPermission: z.literal(true),
@@ -159,6 +161,32 @@ export async function linkVerifiedLearner(
     data: { studentAccountId: account.id },
   });
 }
+/** Approval finishes setup: apply the learning permission given at submission, then create or link the learner profile. */
+async function setUpApprovedLearner(db: DB, service: AppService, reviewer: Account, req: HttpRequest, row: GuardianVerification) {
+  if (row.learningConsentAt) {
+    const consent = await db.consent.findUnique({ where: { guardianId: row.guardianId } });
+    // A withdrawal made after submission wins over the earlier permission.
+    if (!consent || (consent.withdrawnAt && consent.withdrawnAt < row.learningConsentAt))
+      await db.consent.upsert({ where: { guardianId: row.guardianId }, create: { guardianId: row.guardianId }, update: { withdrawnAt: null, grantedAt: new Date() } });
+  }
+  const existing = await db.child.findFirst({
+    where: { guardianId: row.guardianId, guardianVerificationId: null, alias: { equals: row.learnerName.trim(), mode: "insensitive" } },
+    orderBy: { id: "asc" },
+  });
+  const education = row.learnerEducation ? learnerEducation.safeParse(row.learnerEducation) : null;
+  if (!existing && !education?.success) return;
+  // Setup problems (no active permission, student account in use) must not block approval; the guardian finishes them in Student setup.
+  await db.$executeRaw`SAVEPOINT learner_setup`;
+  try {
+    await service.guardian(db, row.guardianId);
+    const childId = existing?.id ?? (await db.child.create({ data: { guardianId: row.guardianId, alias: row.learnerName.trim(), ...educationData(education!.data!) } })).id;
+    await linkVerifiedLearner(db, row, childId);
+    await service.audit(db, reviewer, req, existing ? "LEARNER_VERIFICATION_LINKED" : "LEARNER_PROFILE_CREATED", childId, "Approved guardian verification set up the learner profile");
+    await db.$executeRaw`RELEASE SAVEPOINT learner_setup`;
+  } catch {
+    await db.$executeRaw`ROLLBACK TO SAVEPOINT learner_setup`;
+  }
+}
 export async function eraseGuardianVerification(
   db: DB,
   accountId: string,
@@ -219,6 +247,8 @@ export async function eraseGuardianVerification(
         studentAccountId: null,
         studentAcknowledgedAt: null,
         currentEvidenceId: null,
+        learnerEducation: Prisma.DbNull,
+        learningConsentAt: null,
         status: "DELETED",
         reason: null,
         reviewReference: null,
@@ -378,7 +408,7 @@ class GuardianVerificationController {
           ...fields
         } = data;
         const row = await db.guardianVerification.create({
-          data: { ...fields, guardianId: actor.id, region: actor.region },
+          data: { ...fields, learnerEducation: fields.learnerEducation ?? Prisma.DbNull, guardianId: actor.id, region: actor.region },
         });
         await this.service.audit(
           db,
@@ -461,6 +491,7 @@ class GuardianVerificationController {
           where: { id },
           data: {
             ...fields,
+            learnerEducation: fields.learnerEducation ?? Prisma.DbNull,
             status: "DRAFT",
             studentAccountId: null,
             studentAcknowledgedAt: null,
@@ -711,7 +742,7 @@ class GuardianVerificationController {
     const a = await this.service.actor(req, ["GUARDIAN"]),
       data = parse(
         z
-          .object({ expectedVersion: version, confirmed: z.literal(true) })
+          .object({ expectedVersion: version, confirmed: z.literal(true), learningConsent: z.boolean().default(false) })
           .strict(),
         body,
       );
@@ -745,7 +776,7 @@ class GuardianVerificationController {
           );
         const row = await db.guardianVerification.update({
           where: { id },
-          data: { status: "PENDING", version: { increment: 1 } },
+          data: { status: "PENDING", learningConsentAt: data.learningConsent ? new Date() : null, version: { increment: 1 } },
         });
         await this.service.audit(
           db,
@@ -1007,11 +1038,13 @@ class GuardianVerificationController {
               version: { increment: 1 },
             },
           });
-        if (status === "APPROVED")
+        if (status === "APPROVED") {
           await db.account.update({
             where: { id: r.guardianId },
             data: { verified: true },
           });
+          await setUpApprovedLearner(db, this.service, a, req, row);
+        }
         if (status === "REVOKED")
           await db.account.update({
             where: { id: r.guardianId },
@@ -1039,7 +1072,7 @@ class GuardianVerificationController {
           id,
           row.version,
         );
-        return this.projection(db, row, true);
+        return this.projection(db, await db.guardianVerification.findUniqueOrThrow({ where: { id } }), true);
       },
     );
   }

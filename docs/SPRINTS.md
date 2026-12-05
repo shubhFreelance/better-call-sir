@@ -1,5 +1,8 @@
 # Delivery board
 
+5 December 2026 - H2 guardian registration part 1/2: verification stores learner education and submission-time learning permission; approval creates or links the learner profile.
+
+
 5 December 2026 - H2 guardian verification form closed by default; new or learner-started verifications prefill guardian and learner names (editable); unverified learners show "Not verified" with a Verify action.
 
 5 December 2026 - H2 guardian learner roster: verification page lists every learner with its relationship status beside the form; verified learners need no new verification, open ones resume.

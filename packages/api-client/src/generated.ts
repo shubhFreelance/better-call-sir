@@ -7771,6 +7771,8 @@ export interface components {
             /** @enum {string} */
             acknowledgmentMethod: "STUDENT_ACCOUNT" | "STAFF_CALL";
             documentNamesGuardian: boolean;
+            /** @description Education for a new learner profile, created when staff approve. Null for an existing learner. */
+            learnerEducation?: components["schemas"]["LearnerEducationInput"] | null;
             /** @constant */
             adultDeclaration: true;
             /** @constant */
@@ -7805,6 +7807,9 @@ export interface components {
             /** Format: date-time */
             guardianAcknowledgedAt: string;
             documentNamesGuardian: boolean;
+            learnerEducation?: components["schemas"]["LearnerEducationInput"] | null;
+            /** Format: date-time */
+            learningConsentAt?: string | null;
             /** Format: uuid */
             currentEvidenceId: string | null;
             /** @enum {string} */
@@ -28170,6 +28175,8 @@ export interface operations {
                     expectedVersion: number;
                     /** @constant */
                     confirmed: true;
+                    /** @description Learning permission given with the submission; it takes effect only when staff approve. */
+                    learningConsent?: boolean;
                 };
             };
         };

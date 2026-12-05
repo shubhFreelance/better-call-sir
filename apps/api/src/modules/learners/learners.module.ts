@@ -4,21 +4,13 @@ import {Module,Controller,Get,Post,Param,Query,Req,Body,Inject} from '@nestjs/co
 import type {Child} from '@prisma/client';
 import {z} from 'zod';
 import {AppService,PersistenceModule,HttpRequest,DB,uuid,version,parse,fail,text} from '../../shared';
-import {schoolSubjects} from '../teachers/details';
-const common={institutionName:text(160),subjects:schoolSubjects};
-export const learnerEducation=z.discriminatedUnion('stage',[
- z.object({...common,stage:z.literal('EARLY_YEARS'),level:z.enum(['NURSERY','KG1','KG2'])}).strict(),
- z.object({...common,stage:z.literal('SCHOOL'),grade:z.number().int().min(1).max(12),board:text(80).transform(v=>v.toUpperCase())}).strict(),
- z.object({...common,stage:z.literal('COLLEGE'),courseName:text(160),university:text(160),studyYear:z.number().int().min(1).max(10)}).strict(),
-]);
+import {learnerEducation,educationData} from './education';
+export {learnerEducation};
 const profileInput=z.object({alias:text(40),education:learnerEducation}).strict();
 const profileSelect={id:true,alias:true,educationStage:true,earlyYearsLevel:true,grade:true,board:true,schoolName:true,schoolSubjects:true,courseName:true,university:true,studyYear:true,version:true} as const;
 export function learnerProjection(c:Pick<Child,keyof typeof profileSelect>) {
  const education={stage:c.educationStage,institutionName:c.schoolName,subjects:c.schoolSubjects,...(c.educationStage==='SCHOOL'?{grade:c.grade,board:c.board}:c.educationStage==='EARLY_YEARS'?{level:c.earlyYearsLevel}:{courseName:c.courseName,university:c.university,studyYear:c.studyYear})};
  return {id:c.id,alias:c.alias,education,version:c.version,enquiryEligible:!!c.schoolName&&c.schoolSubjects.length>0&&(c.educationStage!=='COLLEGE'||!!c.courseName&&!!c.university&&!!c.studyYear)};
-}
-function educationData(e:z.infer<typeof learnerEducation>) {
- return {educationStage:e.stage,schoolName:e.institutionName,schoolSubjects:e.subjects,grade:e.stage==='SCHOOL'?e.grade:null,board:e.stage==='SCHOOL'?e.board:null,earlyYearsLevel:e.stage==='EARLY_YEARS'?e.level:null,courseName:e.stage==='COLLEGE'?e.courseName:null,university:e.stage==='COLLEGE'?e.university:null,studyYear:e.stage==='COLLEGE'?e.studyYear:null};
 }
 async function editStatus(db:DB,child:Child) {
  if(await db.deletionRecord.findFirst({where:{accountId:child.guardianId,OR:[{scope:'CHILD',resourceId:child.id},{scope:'ACCOUNT'}]},select:{id:true}}))return 'DELETED' as const;
