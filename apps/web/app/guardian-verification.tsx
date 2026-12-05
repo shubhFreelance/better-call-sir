@@ -4,7 +4,7 @@ import { RefreshButton } from "../components/ui/refresh-button";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { GuardianSetup } from "./guardian-setup";
-import { LearnerProfiles } from "./learner-profiles";
+import { LearnerProfiles, EducationFields, checkEducation, educationValues } from "./learner-profiles";
 import { InvitationRecovery } from "./invitation-recovery";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -20,7 +20,7 @@ import { InfoTooltip } from "../components/ui/info-tooltip";
 import { LearningManagementBadge } from "../components/ui/learning-management-badge";
 import { StatusBadge } from "../components/ui/status-controls";
 import { GuardianDocumentPreview } from "./guardian-document-preview";
-import { CircleCheck, Clock3, Info, LoaderCircle, Plus, UploadCloud } from "lucide-react";
+import { CircleCheck, Clock3, Info, LoaderCircle, Plus, UploadCloud, UserPlus } from "lucide-react";
 type Child = components["schemas"]["Child"];
 type Verification = components["schemas"]["GuardianVerification"];
 type Application = components["schemas"]["GuardianVerificationInput"];
@@ -66,23 +66,23 @@ function StudentAccessGuidance({ learnerId, blocked = false }: { learnerId?: str
     </li>
   </ol>;
 }
+/** One card for what a submitted verification is still waiting for. */
 function PendingVerificationSteps({ record }: { record: Verification }) {
   const { appText } = useAppTranslation();
-  const confirmed = !!record.studentAcknowledgedAt;
-  return <section className="guardian-review-notice" aria-label={appText("Remaining verification steps")}>
-    <header><h4 aria-live="polite">{appText(confirmed ? "1 step remaining" : "2 steps remaining")}</h4>
-      <InfoTooltip label={appText("Staff review")} items={[appText("Staff will review the report and relationship. If the guardian name is missing or does not match, a video or phone review is required. You can explore teachers while waiting.")]} />
+  const rows: [string, boolean, string][] = [
+    ["Report safety check", record.scanStatus === "CLEARED", record.scanStatus === "CLEARED" ? "Done" : "Checking"],
+    ["Student confirmation", !!record.studentAcknowledgedAt, record.studentAcknowledgedAt ? "Done" : record.acknowledgmentMethod === "STUDENT_ACCOUNT" ? "Waiting for sign-in" : "During the staff call"],
+    ["Staff review", false, "Waiting"],
+  ];
+  return <section className="guardian-review-notice" aria-label={appText("Waiting for")}>
+    <header><h4 aria-live="polite">{appText("Waiting for")}</h4>
+      <InfoTooltip label={appText("Staff review")} items={[appText("Staff will review the report and relationship. If the guardian name is missing or does not match, a video or phone review is required.")]} />
     </header>
-    <StepProgress steps={[appText("Student confirmation"), appText("Staff review")]} currentStep={confirmed ? 1 : 0} label={appText("Remaining verification steps")} />
-    <div className="guardian-review-step-details">
-      <div data-complete={confirmed}><strong>{appText(confirmed ? "Student confirmation recorded" : "Waiting for {0}", [record.learnerName])}</strong>
-        <p>{appText(confirmed ? "Your child's confirmation is saved. No need to confirm again." : record.acknowledgmentMethod === "STUDENT_ACCOUNT" ? "Ask your child to sign in with the email in this request and confirm you as their guardian." : "Your child must confirm the relationship during the staff video or phone call.")}</p>
-      </div>
-      <div><strong>{appText(confirmed ? "Awaiting staff approval" : "Staff approval follows confirmation")}</strong>
-        <p>{appText("Our team checks the relationship and asks for changes if needed.")}</p>
-      </div>
-    </div>
-    <small>{appText("You can explore teachers while waiting.")}</small>
+    <ul className="guardian-waiting-list">
+      {rows.map(([label, done, state]) => <li key={label}><span>{appText(label)}</span><StatusBadge label={appText(state)} tone={done ? "success" : "warning"} icon={done ? CircleCheck : Clock3} /></li>)}
+    </ul>
+    <p>{appText(record.studentAcknowledgedAt ? "Your child's confirmation is saved. No need to confirm again." : record.acknowledgmentMethod === "STUDENT_ACCOUNT" ? "Ask your child to sign in with the email in this request and confirm you as their guardian." : "Your child must confirm the relationship during the staff video or phone call.")}</p>
+    <small>{appText("When staff approve, {0}'s profile is created automatically and you are notified. You can explore teachers while waiting.", [record.learnerName])}</small>
   </section>;
 }
 export function GuardianVerificationWorkspace({
@@ -154,18 +154,25 @@ function GuardianRequests({
     <div className="guardian-requests-layout">
     <section className="care-workspace guardian-requests">
       {requested.error && <Notice error>{appText("Verification records could not be loaded.")}</Notice>}
-      <aside className="guardian-verification-guidance" role="note">{appText("Verify each child separately. Saving education details does not send a verification request.")}</aside>
+      <aside className="guardian-registration-note" role="note">
+        <UserPlus size={20} aria-hidden="true" />
+        <div>
+          <strong>{appText("New students are registered here")}</strong>
+          <p>{appText("This page is the only place to add a new student. There is no separate student sign-up for children: these three steps verify your relationship and create the student's profile.")}</p>
+          <p>{appText("Your child then signs in with their own email to confirm you as their guardian, or joins with the invitation code you share after approval.")}</p>
+        </div>
+      </aside>
       <header className="staff-heading guardian-verification-intro">
         <div>
           <div className="guardian-verification-title">
           <h2 ref={heading} tabIndex={-1}>
-            {appText("How guardian verification works")}
+            {appText("How to register a new student")}
           </h2>
-          <InfoTooltip label={appText("How guardian verification works")} items={[appText("Verify your relationship with each child separately. Approval for another child remains valid. Submit this request to send it to staff; saving education details does not submit verification.")]} />
+          <InfoTooltip label={appText("How to register a new student")} items={[appText("Register each child separately. A child you have already verified does not need to be registered again.")]} />
           </div>
           <p>
             {appText(
-              "First we check your relationship with the student. After approval, you can give learning permission and create their profile.",
+              "Three short steps. When staff approve, the student's profile is created automatically and you are notified.",
             )}
           </p>
         </div>
@@ -174,7 +181,8 @@ function GuardianRequests({
             disabled={!!history.error || history.isPending}
             onClick={() => startNew()}
           >
-            {appText("Start guardian verification")}
+            <Plus size={16} aria-hidden="true" />
+            {appText("Register a new student")}
           </FilterButton>
         )}
       </header>
@@ -183,24 +191,7 @@ function GuardianRequests({
           className="guardian-verification-steps"
           aria-label={appText("Guardian verification steps")}
         >
-          {[
-            [
-              "Your details",
-              "Tell us your relationship and who will manage learning.",
-            ],
-            [
-              "Report and confirmation",
-              "Upload a school report. The student confirms by email or with staff on a call.",
-            ],
-            [
-              "Staff review",
-              "Our team checks the relationship and asks for changes if needed.",
-            ],
-            [
-              "Student setup",
-              "After approval, give learning permission and create the student profile.",
-            ],
-          ].map(([title, description], i) => (
+          {verificationSteps.map(([title, description], i) => (
             <li key={title}>
               <span aria-hidden="true">{i + 1}</span>
               <div>
@@ -377,9 +368,9 @@ function LearnerRoster({ session, verifications, busy, onOpen, onNew }: {
       </ul>
       <FilterButton accent disabled={busy} onClick={() => onNew()}>
         <Plus size={16} aria-hidden="true" />
-        {appText("Verify a new learner")}
+        {appText("Register a new student")}
       </FilterButton>
-      <p className="guardian-roster-note">{appText("Only new learners need verification. Each learner is verified once.")}</p>
+      <p className="guardian-roster-note">{appText("Only new students need registering. Each student is verified once.")}</p>
     </aside>
   );
 }
@@ -387,9 +378,9 @@ function ApplicationFields({
   value,
   setValue,
   disabled,
-  step,
+  children,
 }: {
-  step: number;
+  children?: React.ReactNode;
   value: Application;
   setValue: (a: Application) => void;
   disabled: boolean;
@@ -399,16 +390,8 @@ function ApplicationFields({
     setValue({ ...value, [k]: v });
   return (
     <fieldset disabled={disabled} className="guardian-verification-fields">
-      <legend>
-        {appText(
-          step === 0
-            ? "Relationship details"
-            : step === 1
-              ? "Who should manage learning?"
-              : "Student confirmation",
-        )}
-      </legend>
-      {step === 0 && (
+      <legend>{appText("Relationship details")}</legend>
+      {(
         <>
           <div className="guardian-verification-grid">
             <label>
@@ -464,7 +447,8 @@ function ApplicationFields({
           </div>
         </>
       )}
-      {step === 1 && (
+      {children}
+      {(
         <fieldset className="guardian-management-options">
           <legend>{appText("Who should manage learning?")}</legend>
           {Object.entries(guardianManagementLabels).map(([mode, label]) => (
@@ -494,7 +478,7 @@ function ApplicationFields({
           ))}
         </fieldset>
       )}
-      {step === 2 && (
+      {(
         <>
           <StudentAccessGuidance />
           <label>
@@ -656,27 +640,9 @@ function VerificationSummary({ record: r,
   );
 }
 const verificationSteps = [
-  ["Relationship details", "Enter both names as shown on the school report."],
-  [
-    "Learning choices",
-    "Choose who will manage learning and teacher decisions.",
-  ],
-  [
-    "Student confirmation",
-    "Choose how the student confirms, then review your answers.",
-  ],
-  [
-    "Report and confirmation",
-    "Upload a school report. The student confirms by email or with staff on a call.",
-  ],
-  [
-    "Staff review",
-    "Our team checks the relationship and asks for changes if needed.",
-  ],
-  [
-    "Student setup",
-    "After approval, give learning permission and create the student profile.",
-  ],
+  ["About your learner", "Both names as on the school report, class and subjects, who manages learning and how the student confirms."],
+  ["Report and submit", "Upload the school report and send it. The student is asked to confirm you at the same time."],
+  ["Staff review", "Staff check the report and relationship. On approval, the student's profile is created and you are notified."],
 ];
 function VerificationProgress({
   step,
@@ -698,6 +664,8 @@ function VerificationProgress({
       >
         {stopped
           ? appText("This request is closed. Check its status below.")
+          : step >= verificationSteps.length
+            ? appText("All steps complete.")
           : appText("Step {0} of {1}: {2}", [
               String(step + 1),
               String(verificationSteps.length),
@@ -705,7 +673,7 @@ function VerificationProgress({
             ])}
       </p>
       <StepProgress steps={verificationSteps.map(([label])=>appText(label))} currentStep={stopped?null:step} label={appText("Guardian verification steps")}/>
-      {!stopped && (
+      {!stopped && step < verificationSteps.length && (
         <p className="verification-step-hint" key={step}>
           {appText(verificationSteps[step][1])}
         </p>
@@ -747,9 +715,10 @@ function OwnerVerification({
           } as Application)
         : { ...initialApplication(), ...prefill },
     ),
-    [formStep, setFormStep] = useState(0),
     [editing, setEditing] = useState(!initial),
-    [reviewing, setReviewing] = useState(false),
+    [education, setEducation] = useState(() => educationValues(initial?.learnerEducation)),
+    [educationErrors, setEducationErrors] = useState<Record<string, string>>({}),
+    [learningConsent, setLearningConsent] = useState(false),
     [adult, setAdult] = useState(false),
     [permission, setPermission] = useState(false),
     [confirmed, setConfirmed] = useState(false),
@@ -768,6 +737,20 @@ function OwnerVerification({
     refetchOnWindowFocus: false,
   });
   const r = !detail.error ? detail.data : null;
+  const children = useQuery({
+    queryKey: ["children", session.account.id],
+    queryFn: ({ signal }) => api<{ items: Child[] }>("/children", { signal }),
+    retry: false,
+  });
+  const setup = useQuery({
+    queryKey: ["guardian-setup", session.account.id],
+    queryFn: ({ signal }) => api<{ gate: string }>("/onboarding/guardian", { signal }),
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const consentActive = setup.data?.gate === "READY";
+  // An existing learner with this name is linked on approval, so only new learners need class and subjects.
+  const needsEducation = !children.data?.items.some((c) => !c.guardianVerificationId && c.alias.trim().toLowerCase() === application.learnerName.trim().toLowerCase());
   async function refresh() {
     const result = await Promise.all([
       refreshQueue(),
@@ -822,18 +805,17 @@ function OwnerVerification({
     ) || [];
   useEffect(() => {
     root.current?.focus();
-  }, [formStep, reviewing]);
+  }, [editing]);
   const saved = (value: unknown) => {
     const v = value as Verification;
     setId(v.id);
     setEditing(false);
-    setReviewing(false);
     setConfirmed(false);
     setFile(null);
     if (fileRef.current) fileRef.current.value = "";
   };
-  async function saveApplication() {
-    if (locked || !reviewing || !confirmed) return;
+  async function saveApplication(learnerEducation: Application["learnerEducation"]) {
+    if (locked) return;
     const body: Application = {
       guardianName: application.guardianName.trim(),
       learnerName: application.learnerName.trim(),
@@ -846,6 +828,7 @@ function OwnerVerification({
           : null,
       acknowledgmentMethod: application.acknowledgmentMethod,
       documentNamesGuardian: application.documentNamesGuardian,
+      learnerEducation,
       adultDeclaration: true,
       authorityDeclaration: true,
       verificationPermission: true,
@@ -856,7 +839,7 @@ function OwnerVerification({
         ? `/guardian-verifications/${id}/revisions`
         : "/guardian-verifications",
       body: id ? { expectedVersion: r!.version, application: body } : body,
-      message: "Relationship details saved for verification.",
+      message: "Details saved. Next, upload the school report and send it.",
       onSaved: saved,
     });
   }
@@ -902,12 +885,12 @@ function OwnerVerification({
         <VerificationProgress
           step={
             editing
-              ? formStep
+              ? 0
               : r?.status === "APPROVED"
-                ? 5
+                ? 3
                 : r?.status === "PENDING"
-                  ? 4
-                  : 3
+                  ? 2
+                  : 1
           }
           stopped={
             !!r &&
@@ -948,140 +931,93 @@ function OwnerVerification({
         <>
           {editing ? (
             <form
+              noValidate
               onSubmit={(e) => {
                 e.preventDefault();
-                if (reviewing) saveApplication();
-                else if (formStep < 2) setFormStep(formStep + 1);
-                else if (adult && permission) {
-                  setReviewing(true);
-                  setConfirmed(false);
-                  root.current?.focus();
+                if (!adult || !permission) {
+                  decision.invalid("Confirm both permission statements before saving.");
+                  return;
                 }
+                const checked = needsEducation ? checkEducation(education) : { errors: {}, education: undefined };
+                setEducationErrors(checked.errors);
+                if (Object.keys(checked.errors).length) {
+                  document.getElementById("education-" + Object.keys(checked.errors)[0])?.focus();
+                  return;
+                }
+                saveApplication(checked.education ?? null);
               }}
             >
-              {!reviewing ? (
-                <>
-                  <ApplicationFields
-                    value={application}
-                    setValue={setApplication}
-                    disabled={locked}
-                    step={formStep}
-                  />
-                  {formStep === 2 && (
-                    <fieldset disabled={locked}>
-                      <legend>
-                        {appText("Permission for this verification")}
-                      </legend>
-                      <label className="care-check">
-                        <input
-                          type="checkbox"
-                          required
-                          checked={adult}
-                          onChange={(e) => setAdult(e.target.checked)}
-                        />
-                        <span>
-                          {appText(
-                            "I am an adult authorized to act for this learner, and I acknowledge this guardian relationship.",
-                          )}
-                        </span>
-                      </label>
-                      <label className="care-check">
-                        <input
-                          type="checkbox"
-                          required
-                          checked={permission}
-                          onChange={(e) => setPermission(e.target.checked)}
-                        />
-                        <span>
-                          {appText(
-                            "I permit private review of these relationship details and the school report for verification. This does not grant learning-data consent.",
-                          )}
-                        </span>
-                      </label>
-                    </fieldset>
-                  )}
-                  <FilterButtonGroup className="guardian-verification-actions">
-                    {formStep > 0 && (
-                      <FilterButton
-                        type="button"
-                        disabled={locked}
-                        onClick={() => setFormStep(formStep - 1)}
-                      >
-                        {appText("Back")}
-                      </FilterButton>
-                    )}
-                    <FilterButton accent type="submit" disabled={locked}>
-                      {appText(
-                        formStep < 2
-                          ? "Continue"
-                          : "Review relationship details",
-                      )}
-                    </FilterButton>
-                  </FilterButtonGroup>
-                </>
-              ) : (
-                <>
-                  <section className="guardian-relationship-review" aria-label={appText("Student and guardian details")}>
-                    <h4>{appText("Check the names before sending")}</h4>
-                    <dl>
-                      <div><dt>{appText("Guardian")}</dt><dd>{application.guardianName}</dd></div>
-                      <div><dt>{appText("Learner")}</dt><dd>{application.learnerName}</dd></div>
-                    </dl>
-                    <LearningManagementBadge label={appText(guardianManagementLabels[application.managementMode])} items={[appText("The student sees this choice before acknowledging the relationship. Management permissions are separate from learning-data consent.")]} />
-                    <p>
-                      {appText(
-                        application.acknowledgmentMethod === "STAFF_CALL"
-                          ? "Acknowledgment will be reviewed during a staff call."
-                          : "The named student must acknowledge from their separate account.",
-                      )}
-                    </p>
-                  </section>
-                  <div className="guardian-review-confirmation">
-                  <label className="care-check">
-                    <input
-                      type="checkbox"
-                      required
-                      disabled={locked}
-                      checked={confirmed}
-                      onChange={(e) => setConfirmed(e.target.checked)}
-                    />
-                    <span>
-                      {appText(
-                        "I reviewed the names, management choice and verification permission.",
-                      )}
-                    </span>
-                  </label>
-                  <FilterButtonGroup className="guardian-verification-actions">
-                    <FilterButton accent type="submit" disabled={locked || !confirmed}>
-                      {appText("Save relationship details")}
-                    </FilterButton>
-                    <FilterButton
-                      disabled={locked}
-                      type="button"
-                      onClick={(event) => {
-                        event.preventDefault();
-                        setConfirmed(false);
-                        setReviewing(false);
+              <ApplicationFields
+                value={application}
+                setValue={setApplication}
+                disabled={locked}
+              >
+                {needsEducation ? (
+                  <fieldset className="learner-education-fields" disabled={locked}>
+                    <legend>{appText("Class and subjects")}</legend>
+                    <p className="wizard-help">{appText("We create the student's profile from these details when staff approve. You can edit them later.")}</p>
+                    <EducationFields
+                      values={education}
+                      errors={educationErrors}
+                      change={(name, v) => {
+                        setEducation((current) => ({ ...current, [name]: v }));
+                        setEducationErrors((current) => ({ ...current, [name]: "" }));
                       }}
-                    >
-                      {appText("Back to details")}
-                    </FilterButton>
-                  </FilterButtonGroup>
-                  </div>
-                </>
-              )}
+                      onStageChange={() => setEducationErrors({})}
+                    />
+                  </fieldset>
+                ) : (
+                  <Notice>{appText("{0} already has a learner profile. Approval links this verification to it.", [application.learnerName.trim()])}</Notice>
+                )}
+              </ApplicationFields>
+              <fieldset disabled={locked}>
+                <legend>
+                  {appText("Permission for this verification")}
+                </legend>
+                <label className="care-check">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={adult}
+                    onChange={(e) => setAdult(e.target.checked)}
+                  />
+                  <span>
+                    {appText(
+                      "I am an adult authorized to act for this learner, and I acknowledge this guardian relationship.",
+                    )}
+                  </span>
+                </label>
+                <label className="care-check">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={permission}
+                    onChange={(e) => setPermission(e.target.checked)}
+                  />
+                  <span>
+                    {appText(
+                      "I permit private review of these relationship details and the school report for verification. This does not grant learning-data consent.",
+                    )}
+                  </span>
+                </label>
+              </fieldset>
+              <FilterButtonGroup className="guardian-verification-actions">
+                <FilterButton accent type="submit" disabled={locked}>
+                  {appText("Save and continue")}
+                </FilterButton>
+              </FilterButtonGroup>
             </form>
           ) : (
             r && (
               <>
                 <VerificationSummary record={r} />
-                {!r.studentAcknowledgedAt&&["DRAFT","CHANGES_REQUESTED","PENDING"].includes(r.status)&&<aside className="guardian-student-confirmation-notice" role="note">
+                {!r.studentAcknowledgedAt&&editable(r)&&<aside className="guardian-student-confirmation-notice" role="note">
                   <Info size={18} aria-hidden="true"/><div><strong>{appText("Student confirmation required")}</strong><p>{appText(r.acknowledgmentMethod==="STUDENT_ACCOUNT"
                     ? "Ask {0} to sign in and confirm you as their guardian before staff approval."
                     : "Before approval, {0} must confirm you as their guardian during the staff call.",[r.learnerName])}</p></div>
                   {r.acknowledgmentMethod==="STAFF_CALL"&&<InfoTooltip label={appText("Student sign-in confirmation")} items={[appText("To confirm by sign-in instead, choose the student's separate email account in relationship details.")]}/>}
                 </aside>}
-                {!r.studentAcknowledgedAt&&["DRAFT","CHANGES_REQUESTED","PENDING"].includes(r.status)&&<StudentAccessGuidance />}
+                {!r.studentAcknowledgedAt&&editable(r)&&<StudentAccessGuidance />}
                 {r.status === "APPROVED" && !r.studentAccountId && <StudentAccessGuidance learnerId={r.learnerId || undefined} blocked={locked} />}
                 {editable(r) && (
                   <>
@@ -1096,9 +1032,8 @@ function OwnerVerification({
                           verificationPermission: true,
                           policyVersion: "guardian-verification-v1",
                         } as Application);
-                        setFormStep(0);
+                        setEducation(educationValues(r.learnerEducation));
                         setEditing(true);
-                        setReviewing(false);
                         setAdult(false);
                         setPermission(false);
                       }}
@@ -1141,6 +1076,21 @@ function OwnerVerification({
                       </Button>
                       {(reading || uploading) && <div className="report-upload-progress" role="status"><LoaderCircle className="upload-spinner" size={18} aria-hidden="true" />{appText(reading ? "Preparing document…" : "Uploading document…")}<span className="upload-progress-track" aria-hidden="true" /></div>}
                     </section>
+                    {!consentActive && (
+                      <label className="care-check">
+                        <input
+                          type="checkbox"
+                          disabled={locked}
+                          checked={learningConsent}
+                          onChange={(e) => setLearningConsent(e.target.checked)}
+                        />
+                        <span>
+                          {appText(
+                            "Learning permission (optional now): I am the learner's parent or lawful guardian. I agree to the use of education details and tuition needs for tuition matching and learning records. It takes effect only if staff approve, and I can withdraw it in Family access.",
+                          )}
+                        </span>
+                      </label>
+                    )}
                     <label className="care-check">
                       <input
                         type="checkbox"
@@ -1162,7 +1112,7 @@ function OwnerVerification({
                 {r.status === "APPROVED" && (
                   <section className="guardian-evidence-step">
                     <h4>
-                      {appText(
+                      {r.learnerId ? appText("{0} is registered", [r.learnerName]) : appText(
                         "Student setup",
                       )} <InfoTooltip label={appText("Student setup")} items={[appText("Complete learning permission and education details here. Student sign-in remains subject to acknowledgment and access permissions.")]} />
                     </h4>
@@ -1205,7 +1155,7 @@ function OwnerVerification({
                       onClick={() =>
                         decision.run({
                           path: `/guardian-verifications/${id}/submissions`,
-                          body: { expectedVersion: r.version, confirmed: true },
+                          body: { expectedVersion: r.version, confirmed: true, learningConsent: !consentActive && learningConsent },
                           message:
                             "Verification submitted. Follow acknowledgment, scan and staff-review progress here.",
                           onSaved: saved,

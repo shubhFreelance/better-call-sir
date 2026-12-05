@@ -29,7 +29,7 @@ test("guardian verification lists every learner with their relationship status a
   await roster.getByRole("button", { name: /^Riya/ }).click();
   await roster.getByRole("button", { name: "Continue verification" }).click();
   await expect(page.getByRole("button", { name: "Close verification" })).toBeVisible();
-  await expect(roster.getByRole("button", { name: "Verify a new learner" })).toBeDisabled();
+  await expect(roster.getByRole("button", { name: "Register a new student", exact: true })).toBeDisabled();
 });
 
 test("choosing an unverified learner opens the verification with the guardian and learner names filled in", async ({ page }) => {

@@ -1915,7 +1915,7 @@ function GuardianVerificationPage() {
         eyebrow=""
         title={appText(studentView ? "Confirm your guardian" : "Guardian verification")}
         subtitle={appText(
-          studentView ? "Confirm someone you recognize as your guardian. This step does not grant access to your learning records." : "Verify the relationship before managing a student’s profile. Learning permission is a separate step.",
+          studentView ? "Confirm someone you recognize as your guardian. This step does not grant access to your learning records." : "Register a new student and verify your relationship in three short steps.",
         )}
       />
       <GuardianVerificationWorkspace

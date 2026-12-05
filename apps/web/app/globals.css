@@ -5734,7 +5734,7 @@ fieldset.catalog-filters { min-inline-size:0; margin-inline:0; }
 .guardian-requests > .staff-heading h2 { font-size: 23px; line-height: 1.3; margin: 0 0 12px; }
 .guardian-requests > .staff-heading p { font-size: 14px; max-width: 70ch; line-height: 1.7; }
 .guardian-requests > .staff-heading button { min-height: 48px; flex-shrink: 0; }
-.guardian-verification-steps { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 20px; list-style: none; padding: 24px; margin: 0; background: var(--green); border-radius: 16px; }
+.guardian-verification-steps { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 20px; list-style: none; padding: 24px; margin: 0; background: var(--green); border-radius: 16px; }
 .guardian-verification-steps li { display: flex; align-items: start; gap: 10px; min-width: 0; }
 .guardian-verification-steps li > span { display: grid; place-items: center; width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; background: var(--white); color: var(--primary); font-size: 13px; font-weight: 700; }
 .guardian-verification-steps strong { font-size: 14px; line-height: 1.5; }
@@ -7406,3 +7406,13 @@ html body .app-modal .staff-editor .staff-summary { background:#FFFFEB; padding:
 .staff-workspace .staff-manage { margin-top:10px; }
 .staff-workspace .staff-manage summary { cursor:pointer; color:#034F46; min-height:36px; display:list-item; font-size:12px; font-weight:600; padding:8px 0; }
 .staff-workspace .staff-directory .staff-person { padding:12px 0; }
+/* Guardian registration: where new students are added, and what a submitted request waits for. */
+.guardian-registration-note {display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border:1px solid #DAE5DC;border-radius:12px;background:#F0F6EB;color:#034F46;}
+.guardian-registration-note>svg {flex-shrink:0;margin-top:2px;}
+.guardian-registration-note strong {display:block;font-size:13px;font-weight:700;}
+.guardian-registration-note p {margin:4px 0 0;color:#344A43;font-size:12px;line-height:1.6;}
+.guardian-waiting-list {display:grid;gap:8px;margin:0 0 12px;padding:0;list-style:none;}
+.guardian-waiting-list li {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:10px;background:#FFFFFF;color:#034F46;font-size:13px;font-weight:600;}
+.guardian-verification-editor .learner-education-fields {grid-template-columns:minmax(0,1fr);gap:0;margin:16px 0;}
+.guardian-verification-editor .learner-education-fields .field {margin-bottom:14px;}
+.guardian-verification-editor .learner-education-fields > p {margin:0 0 12px;}

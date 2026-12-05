@@ -381,14 +381,14 @@ async function staffFields(page: Page) {
     .check();
 }
 export function guardianVerificationTests() {
-  for(const [method,hindi] of [['STUDENT_ACCOUNT',false],['STAFF_CALL',false],['STUDENT_ACCOUNT',true]] as const)test(`pending verification counts the real remaining steps (${method}, ${hindi?'Hindi':'English'})`,async({page})=>{
+  for(const [method,hindi] of [['STUDENT_ACCOUNT',false],['STAFF_CALL',false],['STUDENT_ACCOUNT',true]] as const)test(`pending verification shows one waiting card with what is still open (${method}, ${hindi?'Hindi':'English'})`,async({page})=>{
     const f=await setup(page,{status:'PENDING'});Object.assign(f.state(),{learnerName:'Sumi',acknowledgmentMethod:method});await openOwner(page);if(hindi)await page.getByRole('button',{name:'Switch English and Hindi',exact:true}).click();
-    const t=(s:string)=>hindi?hindiMessages[s]||s:s,card=page.locator('.guardian-review-notice');await expect(card.getByRole('heading',{name:t('2 steps remaining'),exact:true})).toBeVisible();await expect(card.locator('[aria-current="step"]')).toContainText(t('Student confirmation'));await expect(card).toContainText(t('Waiting for {0}').replace('{0}','Sumi'));await expect(card).toContainText(t(method==='STUDENT_ACCOUNT'?'Ask your child to sign in with the email in this request and confirm you as their guardian.':'Your child must confirm the relationship during the staff video or phone call.'));
-    f.state().studentAcknowledgedAt=new Date().toISOString();f.state().version++;await page.getByRole('button',{name:t('Refresh verification details'),exact:true}).click();await expect(card.getByRole('heading',{name:t('1 step remaining'),exact:true})).toBeVisible();await expect(card.locator('[aria-current="step"]')).toContainText(t('Staff review'));await expect(card.locator('[data-state="complete"]')).toHaveCount(1);await expect(card).toContainText(t('Student confirmation recorded'));await expect(card).toContainText(t('Awaiting staff approval'));
+    const t=(s:string)=>hindi?hindiMessages[s]||s:s,card=page.locator('.guardian-review-notice');const row=(name:string)=>card.locator('.guardian-waiting-list li').filter({hasText:t(name)});await expect(card.getByRole('heading',{name:t('Waiting for'),exact:true})).toBeVisible();await expect(card.locator('.guardian-waiting-list li')).toHaveCount(3);await expect(row('Student confirmation')).toContainText(t(method==='STUDENT_ACCOUNT'?'Waiting for sign-in':'During the staff call'));await expect(row('Staff review')).toContainText(t('Waiting'));await expect(card).toContainText(t("When staff approve, {0}'s profile is created automatically and you are notified. You can explore teachers while waiting.").replace('{0}','Sumi'));await expect(card).toContainText(t(method==='STUDENT_ACCOUNT'?'Ask your child to sign in with the email in this request and confirm you as their guardian.':'Your child must confirm the relationship during the staff video or phone call.'));
+    f.state().studentAcknowledgedAt=new Date().toISOString();f.state().version++;await page.getByRole('button',{name:t('Refresh verification details'),exact:true}).click();await expect(row('Student confirmation')).toContainText(t('Done'));await expect(card).toContainText(t("Your child's confirmation is saved. No need to confirm again."));
     await page.setViewportSize({width:hindi?320:390,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect((await new AxeBuilder({page}).include('.guardian-review-notice').analyze()).violations).toEqual([]);await card.screenshot({path:`test-results/guardian-remaining-steps-${method}-${hindi?'hi':'en'}.png`});expect(f.writes).toHaveLength(0);
   });
   for(const [method,hindi] of [["STUDENT_ACCOUNT",false],["STAFF_CALL",false],["STUDENT_ACCOUNT",true]] as const)test(`guardian sees concise student confirmation guidance before approval (${method}, ${hindi?'Hindi':'English'})`,async({page})=>{
-    const f=await setup(page,{status:'PENDING'});Object.assign(f.state(),{learnerName:'Sumi',acknowledgmentMethod:method,studentEmail:method==='STUDENT_ACCOUNT'?'sumi@example.test':null});
+    const f=await setup(page);Object.assign(f.state(),{learnerName:'Sumi',acknowledgmentMethod:method,studentEmail:method==='STUDENT_ACCOUNT'?'sumi@example.test':null});
     if(hindi)await page.getByRole('button',{name:'Switch English and Hindi',exact:true}).click();
     const t=(s:string)=>hindi?hindiMessages[s]||s:s;
     await page.getByRole('button',{name:t('View verification'),exact:true}).first().click();const notice=page.locator('.guardian-student-confirmation-notice');await expect(notice).toContainText(t('Student confirmation required'));const message=method==='STUDENT_ACCOUNT'?'Ask {0} to sign in and confirm you as their guardian before staff approval.':'Before approval, {0} must confirm you as their guardian during the staff call.';await expect(notice).toContainText(t(message).replace('{0}','Sumi'));await page.setViewportSize({width:390,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect((await new AxeBuilder({page}).include('.guardian-student-confirmation-notice').analyze()).violations).toEqual([]);await notice.screenshot({path:`test-results/guardian-confirmation-notice-${method}-${hindi?'hi':'en'}.png`});
@@ -396,9 +396,8 @@ export function guardianVerificationTests() {
     f.state().studentAcknowledgedAt=new Date().toISOString();f.state().version++;await page.getByRole('button',{name:t('Refresh verification details'),exact:true}).click();await expect(notice).toHaveCount(0);await expect(guidance).toHaveCount(0);expect(f.writes).toHaveLength(0);
   });
   test('guardian confirmation form explains signup before approval and invitations after setup',async({page})=>{
-    const f=await setup(page,{empty:true});await page.getByRole('button',{name:'Start guardian verification',exact:true}).click();
+    const f=await setup(page,{empty:true});await page.getByRole('button',{name:'Register a new student',exact:true}).first().click();
     await page.getByLabel("Guardian's full name",{exact:true}).fill('Synthetic Parent');await page.getByLabel("Learner's name on the school report",{exact:true}).fill('Sumi');
-    await page.getByRole('button',{name:'Continue',exact:true}).click();await page.getByRole('button',{name:'Continue',exact:true}).click();
     const guidance=page.locator('.guardian-student-access-options');await expect(guidance.locator('li')).toHaveCount(2);await expect(guidance).toContainText('Enter that same email in this request.');await expect(guidance.getByRole('button',{name:'Generate invitation code',exact:true})).toBeDisabled();await expect(guidance.getByRole('link')).toHaveCount(0);
     await page.getByRole('combobox',{name:/How will the student confirm this relationship/}).selectOption('STUDENT_ACCOUNT');await expect(page.getByText("Use your child's own email, even if they still need to sign up. They sign in and confirm or decline this relationship. Do not enter your own email.",{exact:true})).toBeVisible();
     await page.setViewportSize({width:390,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect((await new AxeBuilder({page}).include('.guardian-student-access-options').analyze()).violations).toEqual([]);expect(f.writes).toHaveLength(0);
@@ -427,38 +426,37 @@ export function guardianVerificationTests() {
       const f=await setup(page,{empty:true});if(hindi) await page.getByRole("button",{name:"Switch English and Hindi",exact:true}).click();await page.setViewportSize({width,height:1000});
       const t=(text:string)=>hindi?hindiMessages[text]||text:text,card=page.locator(".guardian-verification-page");
       await expect(card.locator(".page-title")).toHaveCSS("background-color","rgb(3, 79, 70)");
-      await expect(card.locator(".guardian-verification-guidance")).toContainText(t("Verify each child separately. Saving education details does not send a verification request."));
-      await expect(card.locator(".guardian-verification-steps > li")).toHaveCount(4);
+      await expect(card.locator(".guardian-registration-note")).toContainText(t("This page is the only place to add a new student. There is no separate student sign-up for children: these three steps verify your relationship and create the student's profile."));
+      await expect(card.locator(".guardian-verification-steps > li")).toHaveCount(3);
       await expect(card.locator(".guardian-verification-steps")).toHaveCSS("background-color","rgb(238, 245, 243)");
       const info=card.locator(".guardian-verification-title .info-tooltip-trigger");await info.scrollIntoViewIfNeeded();await info.focus();await info.press("Enter");
-      await expect(page.getByRole("tooltip")).toContainText(t("Verify your relationship with each child separately. Approval for another child remains valid. Submit this request to send it to staff; saving education details does not submit verification."));await page.keyboard.press("Escape");
-      const start=card.getByRole("button",{name:t("Start guardian verification"),exact:true});await expect(start).toHaveCSS("background-color","rgb(240, 215, 255)");await start.hover();await expect(start).toHaveCSS("background-color","rgb(231, 195, 250)");
+      await expect(page.getByRole("tooltip")).toContainText(t("Register each child separately. A child you have already verified does not need to be registered again."));await page.keyboard.press("Escape");
+      const start=card.locator(".guardian-verification-intro").getByRole("button",{name:t("Register a new student"),exact:true});await expect(start).toHaveCSS("background-color","rgb(240, 215, 255)");await start.hover();await expect(start).toHaveCSS("background-color","rgb(231, 195, 250)");
       if(hindi) await checkHindi(page);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
       const a=await new AxeBuilder({page}).include(".guardian-verification-page").analyze();expect(a.violations.filter(v=>["serious","critical"].includes(v.impact||""))).toEqual([]);
       await card.screenshot({path:`test-results/guardian-verification-overview-${width}.png`,style:"nextjs-portal{display:none!important}"});
       await start.focus();await page.keyboard.press("Enter");await expect(card.locator(".guardian-verification-editor")).toBeVisible();expect(f.writes).toHaveLength(0);
     });
   }
-  for(const hindi of [false,true]) test(`guardian review names are enclosed with filter-button actions (${hindi?"Hindi phone":"English desktop"})`,async({page})=>{
-    const f=await setup(page,{empty:true});await page.getByRole("button",{name:"Start guardian verification",exact:true}).click();
-    await page.getByLabel("Guardian's full name",{exact:true}).fill("Synthetic Parent");await page.getByLabel("Learner's name on the school report",{exact:true}).fill("Synthetic Child");
-    await page.getByRole("button",{name:"Continue",exact:true}).click();await page.getByRole("radio",{name:/Guardian and student manage together/}).check();await page.getByRole("button",{name:"Continue",exact:true}).click();
-    await page.getByRole("checkbox",{name:"I am an adult authorized to act for this learner, and I acknowledge this guardian relationship.",exact:true}).check();
-    await page.getByRole("checkbox",{name:"I permit private review of these relationship details and the school report for verification. This does not grant learning-data consent.",exact:true}).check();
-    await page.getByRole("button",{name:"Review relationship details",exact:true}).click();
+  for(const hindi of [false,true]) test(`guardian registers a new student on one page with class and subjects (${hindi?"Hindi phone":"English desktop"})`,async({page})=>{
+    const f=await setup(page,{empty:true});await page.getByRole("button",{name:"Register a new student",exact:true}).first().click();
     if(hindi) await page.getByRole("button",{name:"Switch English and Hindi",exact:true}).click();await page.setViewportSize({width:hindi?320:1440,height:1000});
-    const t=(s:string)=>hindi?hindiMessages[s]||s:s,summary=page.locator(".guardian-relationship-review"),actions=page.locator(".guardian-verification-actions");
-    await expect(summary.locator("dd")).toHaveText(["Synthetic Parent","Synthetic Child"]);await expect(summary).toHaveCSS("background-color","rgb(255, 255, 235)");
-    for(const row of await summary.locator("dl > div").all()) {const alignment=await row.evaluate(el=>({label:el.querySelector("dt")!.getBoundingClientRect().left,name:el.querySelector("dd")!.getBoundingClientRect().left}));expect(Math.abs(alignment.label-alignment.name)).toBeLessThanOrEqual(1);}
-    const confirmation=page.locator(".guardian-review-confirmation"),checkbox=confirmation.locator(".care-check");
-    await expect(confirmation).toHaveCSS("padding","16px");const box=await checkbox.boundingBox(),buttons=await actions.boundingBox();expect(buttons!.y-box!.y-box!.height).toBeGreaterThanOrEqual(16);
-    await expect(actions).toHaveCSS("background-color","rgb(238, 245, 243)");
-    const save=actions.getByRole("button",{name:t("Save relationship details"),exact:true}),back=actions.getByRole("button",{name:t("Back to details"),exact:true});
-    await expect(save).toBeDisabled();await expect(save).toHaveAttribute("type","submit");await expect(back).toHaveAttribute("type","button");await back.hover();await expect(back).toHaveCSS("background-color","rgb(238, 245, 243)");
+    const t=(s:string)=>hindi?hindiMessages[s]||s:s,editor=page.locator(".guardian-verification-editor");
+    await expect(editor.locator('.verification-progress [aria-current="step"]')).toHaveText(new RegExp(t("About your learner")));
+    await page.getByLabel(t("Guardian's full name"),{exact:true}).fill("Synthetic Parent");await page.getByLabel(t("Learner's name on the school report"),{exact:true}).fill("Synthetic Child");
+    await page.getByRole("radio",{name:new RegExp(t("Guardian and student manage together"))}).check();
+    await page.getByRole("checkbox",{name:t("I am an adult authorized to act for this learner, and I acknowledge this guardian relationship."),exact:true}).check();
+    await page.getByRole("checkbox",{name:t("I permit private review of these relationship details and the school report for verification. This does not grant learning-data consent."),exact:true}).check();
+    const save=editor.getByRole("button",{name:t("Save and continue"),exact:true});await expect(save).toHaveAttribute("type","submit");
+    await save.click();expect(f.writes).toHaveLength(0);await expect(page.locator("#education-grade-error")).toBeVisible();
     if(hindi) await checkHindi(page);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     const a=await new AxeBuilder({page}).include(".guardian-verification-editor").analyze();expect(a.violations.filter(v=>["serious","critical"].includes(v.impact||""))).toEqual([]);
-    await page.locator(".guardian-verification-editor").screenshot({path:`test-results/guardian-review-${hindi?"hi-phone":"en-desktop"}.png`,style:"nextjs-portal{display:none!important}"});
-    await back.click();expect(f.writes).toHaveLength(0);await expect(page.getByRole("button",{name:t("Review relationship details"),exact:true})).toBeVisible();
+    await page.locator("#education-grade").selectOption("6");await page.locator("#education-board").fill("cbse");await page.locator("#education-institutionName").fill("Synthetic School");await page.locator("#education-subjects").fill("Maths, Science");
+    await editor.screenshot({path:`test-results/guardian-registration-${hindi?"hi-phone":"en-desktop"}.png`,style:"nextjs-portal{display:none!important}"});
+    await save.click();await expect.poll(()=>f.writes.length).toBe(1);
+    expect(f.writes[0].body).toMatchObject({guardianName:"Synthetic Parent",learnerName:"Synthetic Child",managementMode:"SHARED",verificationPermission:true,learnerEducation:{stage:"SCHOOL",grade:6,board:"CBSE",institutionName:"Synthetic School",subjects:["Maths","Science"]}});
+    await expect(editor.locator('.verification-progress [aria-current="step"]')).toHaveText(new RegExp(t("Report and submit")));
+    await expect(page.getByRole("heading",{name:t("Upload the school report"),exact:true})).toBeVisible();
   });
   test("guardian overview request link opens its named verification without a history search",async({page})=>{
     const f=await setup(page,{empty:true});
@@ -600,12 +598,11 @@ export function guardianVerificationTests() {
       }),
     ).toHaveCount(0);
     await page
-      .getByRole("button", { name: "Start guardian verification", exact: true })
+      .getByRole("button", { name: "Register a new student", exact: true }).first()
       .click();
     const editor = page.locator(".guardian-verification-editor");
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
     await expect(editor.locator('[aria-current="step"]')).toHaveText(
-      /Relationship details/,
+      /About your learner/,
     );
     const geometry = await editor.evaluate((el) => ({
       padding: getComputedStyle(el).paddingLeft,
@@ -616,15 +613,14 @@ export function guardianVerificationTests() {
       page
         .getByRole("list", { name: "Guardian verification steps", exact: true })
         .getByRole("listitem"),
-    ).toHaveCount(6);
+    ).toHaveCount(3);
     const steps=editor.locator('.step-progress');
     await expect(steps).toHaveCSS('background-color','rgb(238, 245, 243)');
     await expect(steps.locator('[aria-current=step]')).toHaveCSS('background-color','rgb(240, 215, 255)');
     await expect(steps.getByRole('button')).toHaveCount(0);
     await steps.screenshot({path:'test-results/guardian-step-progress-desktop.png'});
-    await expect(editor.getByRole("radio")).toHaveCount(0);
     await expect(editor.locator('[aria-current="step"]')).toHaveText(
-      /Relationship details/,
+      /About your learner/,
     );
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(
@@ -637,7 +633,6 @@ export function guardianVerificationTests() {
     });
     await page.setViewportSize({ width: 360, height: 850 });
     await expect(editor).toHaveCSS("padding-left", "20px");
-    expect(await steps.evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(' ').length)).toBe(2);
     await steps.screenshot({path:'test-results/guardian-step-progress-phone.png'});
     expect(
       await page.evaluate(
@@ -656,9 +651,9 @@ export function guardianVerificationTests() {
 
   for (const [status, label] of [
     ["PENDING", "Staff review"],
-    ["APPROVED", "Student setup"],
+    ["APPROVED", "complete"],
     ["REJECTED", null],
-    ["CHANGES_REQUESTED", "Report and confirmation"],
+    ["CHANGES_REQUESTED", "Report and submit"],
   ] as const) {
     test(`verification tracker follows server status ${status} without inventing completion`, async ({
       page,
@@ -675,7 +670,11 @@ export function guardianVerificationTests() {
         for(const description of await page.locator('.guardian-review-notice p').all())await expect(description).toHaveCSS("font-size","12px");
         await expect(page.locator('.guardian-verification-actions .filter-button').filter({hasText:"Cancel verification request"})).toBeVisible();
       }
-      if (label) await expect(current).toHaveText(new RegExp(label));
+      if (label === "complete") {
+        await expect(current).toHaveCount(0);
+        await expect(page.getByText("All steps complete.")).toBeVisible();
+        await expect(page.locator('.verification-progress [data-state="complete"]')).toHaveCount(3);
+      } else if (label) await expect(current).toHaveText(new RegExp(label));
       else {
         await expect(current).toHaveCount(0);
         await expect(
@@ -773,100 +772,6 @@ export function guardianVerificationTests() {
       },
     );
 
-  test("guardian reviews the learner, management choice and separate verification permission before creating a request", async ({
-    page,
-  }) => {
-    const f = await setup(page, { empty: true });
-    await page
-      .getByRole("button", { name: "Start guardian verification", exact: true })
-      .click();
-    await page
-      .getByLabel("Guardian's full name", { exact: true })
-      .fill("Synthetic Parent");
-    await page
-      .getByLabel("Learner's name on the school report", { exact: true })
-      .fill("Synthetic Child");
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
-    await expect(
-      page.locator('.verification-progress [aria-current="step"]'),
-    ).toHaveText(/Learning choices/);
-    await page
-      .getByRole("radio", { name: /Guardian and student manage together/ })
-      .check();
-    await page.getByRole("button", { name: "Back", exact: true }).click();
-    await expect(
-      page.getByLabel("Guardian's full name", { exact: true }),
-    ).toHaveValue("Synthetic Parent");
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
-    await expect(
-      page.getByRole("radio", { name: /Guardian and student manage together/ }),
-    ).toBeChecked();
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
-    await expect(
-      page.locator('.verification-progress [aria-current="step"]'),
-    ).toHaveText(/Student confirmation/);
-    await page
-      .getByRole("checkbox", {
-        name: "I am an adult authorized to act for this learner, and I acknowledge this guardian relationship.",
-        exact: true,
-      })
-      .check();
-    await page
-      .getByRole("checkbox", {
-        name: "I permit private review of these relationship details and the school report for verification. This does not grant learning-data consent.",
-        exact: true,
-      })
-      .check();
-    await page
-      .getByRole("button", { name: "Review relationship details", exact: true })
-      .click();
-    expect(f.writes).toHaveLength(0);
-    await expect(page.locator(".guardian-relationship-review dd")).toHaveText(["Synthetic Parent","Synthetic Child"]);
-    await page
-      .getByRole("checkbox", {
-        name: "I reviewed the names, management choice and verification permission.",
-        exact: true,
-      })
-      .check();
-    await page
-      .getByRole("button", { name: "Back to details", exact: true })
-      .click();
-    expect(f.writes).toHaveLength(0);
-    await page
-      .getByRole("button", { name: "Review relationship details", exact: true })
-      .click();
-    await expect(
-      page.getByRole("button", {
-        name: "Save relationship details",
-        exact: true,
-      }),
-    ).toBeDisabled();
-    await page
-      .getByRole("checkbox", {
-        name: "I reviewed the names, management choice and verification permission.",
-        exact: true,
-      })
-      .check();
-    await page
-      .getByRole("button", { name: "Save relationship details", exact: true })
-      .click();
-    await expect(
-      page.getByText("Relationship details saved for verification."),
-    ).toBeVisible();
-    expect(f.writes).toHaveLength(1);
-    await expect(
-      page.locator('.verification-progress [aria-current="step"]'),
-    ).toHaveText(/Report and confirmation/);
-    expect(f.writes[0].body.managementMode).toBe("SHARED");
-    expect(f.writes[0].body.verificationPermission).toBe(true);
-    expect(f.writes[0].body).not.toHaveProperty("learningConsent");
-    await expect(
-      page.getByRole("heading", {
-        name: "Upload the school report",
-        exact: true,
-      }),
-    ).toBeVisible();
-  });
   test("uploaded report refreshes from quarantine to downloadable without re-upload or submission",async({page})=>{
     const f=await setup(page);await openOwner(page);
     await page.getByLabel("School marksheet or performance-card image",{exact:true}).setInputFiles({name:"report.png",mimeType:"image/png",buffer:image});
@@ -1328,7 +1233,7 @@ export function guardianVerificationTests() {
       .click();
     await expect(
       page.getByRole("heading", {
-        name: "How guardian verification works",
+        name: "How to register a new student",
         exact: true,
       }),
     ).toBeFocused();
@@ -1338,7 +1243,7 @@ export function guardianVerificationTests() {
   }) => {
     await setup(page, { empty: true });
     await page
-      .getByRole("button", { name: "Start guardian verification", exact: true })
+      .getByRole("button", { name: "Register a new student", exact: true }).first()
       .click();
     await page
       .getByRole("button", { name: "Switch English and Hindi", exact: true })
@@ -1354,7 +1259,7 @@ export function guardianVerificationTests() {
       expect(
         (await page
           .getByRole("button", {
-            name: hindiMessages["Continue"],
+            name: hindiMessages["Save and continue"],
             exact: true,
           })
           .boundingBox())!.height,

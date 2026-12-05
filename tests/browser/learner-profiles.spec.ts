@@ -465,6 +465,6 @@ test("adding another child starts a separate relationship request before educati
   await expect(add).toHaveAttribute("href","/guardian-verification?new=1");
   await add.click();
   await expect(page.getByLabel("Guardian's full name")).toBeVisible();
-  await expect(page.getByText(/Approval for another child remains valid/)).toBeVisible();
+  await expect(page.getByText(/This page is the only place to add a new student/)).toBeVisible();
   expect(state.writes).toHaveLength(0);
 });

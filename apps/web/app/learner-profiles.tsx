@@ -51,6 +51,264 @@ const gateMessages = {
     "You can view your linked profile. Your guardian currently manages education details.",
   READY: "",
 };
+type EducationContext = {
+  values: typeof initial;
+  errors: Record<string, string>;
+  change: (name: keyof typeof initial, value: string) => void;
+  appText: (text: string) => string;
+  appError: (text: string) => string;
+  readOnly?: boolean;
+};
+function educationField(
+  ctx: EducationContext,
+  name: keyof typeof fieldLabels,
+  control?: ReactNode,
+  hint?: string,
+) {
+  const { values, errors, change, appText, appError } = ctx;
+  const props = {
+      id: "education-" + name,
+      value: values[name],
+      onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
+        change(name, e.target.value),
+      "aria-invalid": !!errors[name],
+      "aria-describedby": errors[name]
+        ? "education-" + name + "-error"
+        : hint
+          ? "education-" + name + "-hint"
+          : undefined,
+    };
+    return (
+      <div className="field">
+        <label htmlFor={props.id}>
+          {name === "institutionName" && values.stage === "COLLEGE"
+            ? appText("College / institution name")
+            : appText(fieldLabels[name])}
+        </label>
+        {control || (
+          <Input
+            {...props}
+            readOnly={ctx.readOnly}
+            maxLength={
+              name === "alias"
+                ? 40
+                : name === "subjects"
+                  ? 1500
+                  : name === "board"
+                    ? 80
+                    : 160
+            }
+            type={name === "studyYear" ? "number" : "text"}
+            min={name === "studyYear" ? 1 : undefined}
+            max={name === "studyYear" ? 10 : undefined}
+          />
+        )}
+        {errors[name] ? (
+          <small id={props.id + "-error"} role="alert" className="field-error">
+            {appError(errors[name])}
+          </small>
+        ) : (
+          hint && (
+            <small id={props.id + "-hint"} className="wizard-help">
+              {appText(hint)}
+            </small>
+          )
+        )}
+      </div>
+    );
+}
+/** Field errors for the education inputs, or the API education shape when they are valid. */
+export function checkEducation(values: typeof initial, withAlias = false): { errors: Record<string, string>; education?: ProfileInput["education"] } {
+  const e: Record<string, string> = {};
+  for (const [name, max] of [
+    ...(withAlias ? [["alias", 40]] : []),
+    ["institutionName", 160],
+    ["subjects", 1500],
+    ...(values.stage === "SCHOOL"
+      ? [["board", 80]]
+      : values.stage === "COLLEGE"
+        ? [
+            ["courseName", 160],
+            ["university", 160],
+          ]
+        : []),
+  ] as [keyof typeof initial, number][])
+    if (!values[name].trim() || values[name].trim().length > max)
+      e[name] =
+        `Enter ${fieldLabels[name as keyof typeof fieldLabels].toLowerCase()} (up to ${max} characters).`;
+  const subjects = values.subjects
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (
+    !subjects.length ||
+    subjects.length > 20 ||
+    subjects.some((s) => s.length > 60) ||
+    new Set(subjects.map((s) => s.toLowerCase())).size !== subjects.length
+  )
+    e.subjects =
+      "Enter 1–20 distinct subjects, separated by commas. Each can have up to 60 characters.";
+  if (
+    values.stage === "SCHOOL" &&
+    (!/^\d+$/.test(values.grade) ||
+      Number(values.grade) < 1 ||
+      Number(values.grade) > 12)
+  )
+    e.grade = "Choose a class from 1 to 12.";
+  if (
+    values.stage === "EARLY_YEARS" &&
+    !["NURSERY", "KG1", "KG2"].includes(values.level)
+  )
+    e.level = "Choose Nursery, KG1 or KG2.";
+  if (
+    values.stage === "COLLEGE" &&
+    (!/^\d+$/.test(values.studyYear) ||
+      Number(values.studyYear) < 1 ||
+      Number(values.studyYear) > 10)
+  )
+    e.studyYear = "Enter a whole study year from 1 to 10.";
+  if (Object.keys(e).length) return { errors: e };
+  const common = { institutionName: values.institutionName.trim(), subjects };
+  const education: ProfileInput["education"] =
+    values.stage === "SCHOOL"
+      ? {
+          ...common,
+          stage: "SCHOOL",
+          grade: Number(values.grade),
+          board: values.board.trim().toUpperCase(),
+        }
+      : values.stage === "EARLY_YEARS"
+        ? {
+            ...common,
+            stage: "EARLY_YEARS",
+            level: values.level as "NURSERY" | "KG1" | "KG2",
+          }
+        : {
+            ...common,
+            stage: "COLLEGE",
+            courseName: values.courseName.trim(),
+            university: values.university.trim(),
+            studyYear: Number(values.studyYear),
+          };
+  return { errors: e, education };
+}
+/** Form values for a saved education, or blank ones. */
+export function educationValues(e?: ProfileInput["education"] | Profile["education"] | null): typeof initial {
+  if (!e) return initial;
+  return {
+    ...initial,
+    stage: e.stage,
+    institutionName: e.institutionName || "",
+    subjects: e.subjects.join(", "),
+    ...(e.stage === "SCHOOL"
+      ? { grade: String(e.grade ?? ""), board: e.board || "" }
+      : e.stage === "EARLY_YEARS"
+        ? { level: e.level || "" }
+        : {
+            courseName: e.courseName || "",
+            university: e.university || "",
+            studyYear: String(e.studyYear ?? ""),
+          }),
+  };
+}
+/** Education stage, class or course, school and subjects: shared by learner profiles and guardian verification. */
+export function EducationFields({ values, errors, change, onStageChange }: {
+  values: typeof initial;
+  errors: Record<string, string>;
+  change: (name: keyof typeof initial, value: string) => void;
+  onStageChange?: () => void;
+}) {
+  const { appText, appError } = useAppTranslation();
+  const field = (name: keyof typeof fieldLabels, control?: ReactNode, hint?: string) =>
+    educationField({ values, errors, change, appText, appError }, name, control, hint);
+  return (
+    <>
+    <div className="field">
+      <label htmlFor="education-stage">
+        {appText("Education stage")}
+      </label>
+      <select
+        id="education-stage"
+        value={values.stage}
+        onChange={(e) => {
+          change("stage", e.target.value);
+          onStageChange?.();
+        }}
+      >
+        <option value="EARLY_YEARS">
+          {appText("Early years — Nursery / KG")}{" "}
+        </option>
+        <option value="SCHOOL">
+          {appText("School — Classes 1–12")}
+        </option>
+        <option value="COLLEGE">
+          {appText("College / university")}
+        </option>
+      </select>
+    </div>
+    {values.stage === "EARLY_YEARS" &&
+      field(
+        "level",
+        <select
+          id="education-level"
+          value={values.level}
+          onChange={(e) => change("level", e.target.value)}
+          aria-invalid={!!errors.level}
+          aria-describedby={
+            errors.level ? "education-level-error" : undefined
+          }
+        >
+          <option value="">
+            {appText("Choose early years level")}
+          </option>
+          <option value="NURSERY">{appText("Nursery")}</option>
+          <option value="KG1">{appText("KG1")}</option>
+          <option value="KG2">{appText("KG2")}</option>
+        </select>,
+      )}
+    {values.stage === "SCHOOL" && (
+      <div className="wizard-fields">
+        {field(
+          "grade",
+          <select
+            id="education-grade"
+            value={values.grade}
+            onChange={(e) => change("grade", e.target.value)}
+            aria-invalid={!!errors.grade}
+            aria-describedby={
+              errors.grade ? "education-grade-error" : undefined
+            }
+          >
+            <option value="">{appText("Choose class")}</option>
+            {Array.from({ length: 12 }, (_, i) => (
+              <option key={i + 1} value={i + 1}>
+                {appText("Class")} {i + 1}
+              </option>
+            ))}
+          </select>,
+        )}
+        {field(
+          "board",
+          undefined,
+          "For example CBSE, ICSE, CGBSE or your state board.",
+        )}
+      </div>
+    )}
+    {field("institutionName")}
+    {values.stage === "COLLEGE" && (
+      <>
+        {field("courseName")} {field("university")}{" "}
+        {field("studyYear")}
+      </>
+    )}
+    {field(
+      "subjects",
+      undefined,
+      "Separate subjects with commas, for example English, Maths, Science.",
+    )}
+    </>
+  );
+}
 export function LearnerProfiles({ session, targetName, targetId }: { session: Session; targetName?: string; targetId?: string }) {
   const { appText, appError, appLocale, appCurriculum } = useAppTranslation();
 
@@ -139,23 +397,7 @@ export function LearnerProfiles({ session, targetName, targetId }: { session: Se
         setReview(null);
         return;
       }
-      const e = current.education;
-      setValues({
-        ...initial,
-        alias: current.alias,
-        stage: e.stage,
-        institutionName: e.institutionName || "",
-        subjects: e.subjects.join(", "),
-        ...(e.stage === "SCHOOL"
-          ? { grade: String(e.grade ?? ""), board: e.board || "" }
-          : e.stage === "EARLY_YEARS"
-            ? { level: e.level || "" }
-            : {
-                courseName: e.courseName || "",
-                university: e.university || "",
-                studyYear: String(e.studyYear ?? ""),
-              }),
-      });
+      setValues({ ...educationValues(current.education), alias: current.alias });
       setEditing(current);
       setAdding(true);
       setReview(null);
@@ -175,82 +417,13 @@ export function LearnerProfiles({ session, targetName, targetId }: { session: Se
     setErrors((e) => ({ ...e, [name]: "" }));
   }
   function prepare() {
-    const e: Record<string, string> = {};
-    for (const [name, max] of [
-      ["alias", 40],
-      ["institutionName", 160],
-      ["subjects", 1500],
-      ...(values.stage === "SCHOOL"
-        ? [["board", 80]]
-        : values.stage === "COLLEGE"
-          ? [
-              ["courseName", 160],
-              ["university", 160],
-            ]
-          : []),
-    ] as [keyof typeof initial, number][])
-      if (!values[name].trim() || values[name].trim().length > max)
-        e[name] =
-          `Enter ${fieldLabels[name as keyof typeof fieldLabels].toLowerCase()} (up to ${max} characters).`;
-    const subjects = values.subjects
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    if (
-      !subjects.length ||
-      subjects.length > 20 ||
-      subjects.some((s) => s.length > 60) ||
-      new Set(subjects.map((s) => s.toLowerCase())).size !== subjects.length
-    )
-      e.subjects =
-        "Enter 1–20 distinct subjects, separated by commas. Each can have up to 60 characters.";
-    if (
-      values.stage === "SCHOOL" &&
-      (!/^\d+$/.test(values.grade) ||
-        Number(values.grade) < 1 ||
-        Number(values.grade) > 12)
-    )
-      e.grade = "Choose a class from 1 to 12.";
-    if (
-      values.stage === "EARLY_YEARS" &&
-      !["NURSERY", "KG1", "KG2"].includes(values.level)
-    )
-      e.level = "Choose Nursery, KG1 or KG2.";
-    if (
-      values.stage === "COLLEGE" &&
-      (!/^\d+$/.test(values.studyYear) ||
-        Number(values.studyYear) < 1 ||
-        Number(values.studyYear) > 10)
-    )
-      e.studyYear = "Enter a whole study year from 1 to 10.";
+    const { errors: e, education } = checkEducation(values, true);
     setErrors(e);
     if (Object.keys(e).length) {
       document.getElementById("education-" + Object.keys(e)[0])?.focus();
       return;
     }
-    const common = { institutionName: values.institutionName.trim(), subjects };
-    const education: ProfileInput["education"] =
-      values.stage === "SCHOOL"
-        ? {
-            ...common,
-            stage: "SCHOOL",
-            grade: Number(values.grade),
-            board: values.board.trim().toUpperCase(),
-          }
-        : values.stage === "EARLY_YEARS"
-          ? {
-              ...common,
-              stage: "EARLY_YEARS",
-              level: values.level as "NURSERY" | "KG1" | "KG2",
-            }
-          : {
-              ...common,
-              stage: "COLLEGE",
-              courseName: values.courseName.trim(),
-              university: values.university.trim(),
-              studyYear: Number(values.studyYear),
-            };
-    setReview({ alias: values.alias.trim(), education });
+    setReview({ alias: values.alias.trim(), education: education! });
     setMessage("");
   }
   async function save() {
@@ -318,62 +491,8 @@ export function LearnerProfiles({ session, targetName, targetId }: { session: Se
       setBusy(false);
     }
   }
-  function field(
-    name: keyof typeof fieldLabels,
-    control?: ReactNode,
-    hint?: string,
-  ) {
-    const props = {
-      id: "education-" + name,
-      value: values[name],
-      onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
-        change(name, e.target.value),
-      "aria-invalid": !!errors[name],
-      "aria-describedby": errors[name]
-        ? "education-" + name + "-error"
-        : hint
-          ? "education-" + name + "-hint"
-          : undefined,
-    };
-    return (
-      <div className="field">
-        <label htmlFor={props.id}>
-          {name === "institutionName" && values.stage === "COLLEGE"
-            ? appText("College / institution name")
-            : appText(fieldLabels[name])}
-        </label>
-        {control || (
-          <Input
-            {...props}
-            readOnly={session.account.role === "STUDENT" && name === "alias"}
-            maxLength={
-              name === "alias"
-                ? 40
-                : name === "subjects"
-                  ? 1500
-                  : name === "board"
-                    ? 80
-                    : 160
-            }
-            type={name === "studyYear" ? "number" : "text"}
-            min={name === "studyYear" ? 1 : undefined}
-            max={name === "studyYear" ? 10 : undefined}
-          />
-        )}
-        {errors[name] ? (
-          <small id={props.id + "-error"} role="alert" className="field-error">
-            {appError(errors[name])}
-          </small>
-        ) : (
-          hint && (
-            <small id={props.id + "-hint"} className="wizard-help">
-              {appText(hint)}
-            </small>
-          )
-        )}
-      </div>
-    );
-  }
+  const field = (name: keyof typeof fieldLabels, control?: ReactNode, hint?: string) =>
+    educationField({ values, errors, change, appText, appError, readOnly: session.account.role === "STUDENT" && name === "alias" }, name, control, hint);
   return (
     <section className="learner-profiles">
       {!targetName && <>
@@ -383,7 +502,7 @@ export function LearnerProfiles({ session, targetName, targetId }: { session: Se
             ? appText("Your education profile.")
             : appText("Manage children & learners")}
           description={appText(
-            "Add each child separately: verify your relationship, review learning permission, then complete their education details. Approval for one child does not cover another.",
+            "New students are registered only on the guardian verification page: three short steps, and their profile is created when staff approve. Register each child separately.",
           )}
         />
         <div className="learner-profile-navigation">
@@ -394,7 +513,7 @@ export function LearnerProfiles({ session, targetName, targetId }: { session: Se
             <>
               <Button asChild variant="secondary" className="learner-verification-action">
                 <Link href="/guardian-verification">
-                  {appText("Verify another learner relationship")}
+                  {appText("Register a new student")}
                 </Link>
               </Button>
               <Button asChild variant="outline">
@@ -694,89 +813,7 @@ export function LearnerProfiles({ session, targetName, targetId }: { session: Se
                       undefined,
                       "For a newly verified relationship, use the learner name from the approved guardian review, up to 40 characters.",
                     )}
-                    <div className="field">
-                      <label htmlFor="education-stage">
-                        {appText("Education stage")}
-                      </label>
-                      <select
-                        id="education-stage"
-                        value={values.stage}
-                        onChange={(e) => {
-                          change("stage", e.target.value);
-                          setErrors({});
-                        }}
-                      >
-                        <option value="EARLY_YEARS">
-                          {appText("Early years — Nursery / KG")}{" "}
-                        </option>
-                        <option value="SCHOOL">
-                          {appText("School — Classes 1–12")}
-                        </option>
-                        <option value="COLLEGE">
-                          {appText("College / university")}
-                        </option>
-                      </select>
-                    </div>
-                    {values.stage === "EARLY_YEARS" &&
-                      field(
-                        "level",
-                        <select
-                          id="education-level"
-                          value={values.level}
-                          onChange={(e) => change("level", e.target.value)}
-                          aria-invalid={!!errors.level}
-                          aria-describedby={
-                            errors.level ? "education-level-error" : undefined
-                          }
-                        >
-                          <option value="">
-                            {appText("Choose early years level")}
-                          </option>
-                          <option value="NURSERY">{appText("Nursery")}</option>
-                          <option value="KG1">{appText("KG1")}</option>
-                          <option value="KG2">{appText("KG2")}</option>
-                        </select>,
-                      )}
-                    {values.stage === "SCHOOL" && (
-                      <div className="wizard-fields">
-                        {field(
-                          "grade",
-                          <select
-                            id="education-grade"
-                            value={values.grade}
-                            onChange={(e) => change("grade", e.target.value)}
-                            aria-invalid={!!errors.grade}
-                            aria-describedby={
-                              errors.grade ? "education-grade-error" : undefined
-                            }
-                          >
-                            <option value="">{appText("Choose class")}</option>
-                            {Array.from({ length: 12 }, (_, i) => (
-                              <option key={i + 1} value={i + 1}>
-                                {appText("Class")} {i + 1}
-                              </option>
-                            ))}
-                          </select>,
-                        )}
-                        {field(
-                          "board",
-                          undefined,
-                          "For example CBSE, ICSE, CGBSE or your state board.",
-                        )}
-                      </div>
-                    )}
-                    {field("institutionName")}
-                    {values.stage === "COLLEGE" && (
-                      <>
-                        {field("courseName")} {field("university")}{" "}
-                        {field("studyYear")}
-                      </>
-                    )}
-                    {field(
-                      "subjects",
-                      undefined,
-                      "Separate subjects with commas, for example English, Maths, Science.",
-                    )}
+                    <EducationFields values={values} errors={errors} change={change} onStageChange={() => setErrors({})} />
                   </fieldset>
                 </form>
               )}
