@@ -1555,6 +1555,8 @@ export const hindiMessages: Record<string, string> = {
   "Search the permanent record of staff actions and reads, with the reason for each.": "स्टाफ़ कार्रवाइयों और पठन का स्थायी रिकॉर्ड, हर एक के कारण सहित, खोजें।",
   "AI ranking": "AI रैंकिंग",
   "Teacher Pro preview": "Teacher Pro पूर्वावलोकन",
+  "Verify {0}": "{0} का सत्यापन करें",
+  "Your relationship with {0} is not verified yet. Verify it before managing their learning.": "{0} के साथ आपका संबंध अभी सत्यापित नहीं है। उनकी पढ़ाई सँभालने से पहले इसका सत्यापन करें।",
   "Choose a learner to see whether your relationship is already verified.": "यह देखने के लिए कोई विद्यार्थी चुनें कि आपका संबंध पहले से सत्यापित है या नहीं।",
   "Learner profiles could not be loaded.": "विद्यार्थी प्रोफ़ाइल लोड नहीं हो सकीं।",
   "No learners yet. Verify your first learner to begin.": "अभी कोई विद्यार्थी नहीं है। शुरू करने के लिए अपने पहले विद्यार्थी का सत्यापन करें।",

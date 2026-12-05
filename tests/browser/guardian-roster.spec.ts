@@ -12,14 +12,15 @@ async function guardianWithRoster(page: Page) {
   const verifications = [proof(1, "Aarav", "APPROVED", learnerId), proof(2, "Meera", "APPROVED"), proof(3, "Riya", "DRAFT"), proof(4, "Kabir", "PENDING"), proof(5, "Old attempt", "REJECTED")];
   await page.route(/\/api\/v1\/guardian-verifications(\?.*)?$/, (r) => r.request().method() === "GET" ? r.fulfill({ json: { items: verifications, nextCursor: null } }) : r.continue());
   await page.route(/\/api\/v1\/guardian-verifications\/71000000-0000-4000-8000-000000000003$/, (r) => r.fulfill({ json: verifications[2] }));
-  await page.route(/\/api\/v1\/children(\?.*)?$/, (r) => r.request().method() === "GET" ? r.fulfill({ json: { items: [{ id: learnerId, alias: "Aarav", grade: 8, board: "CBSE", educationStage: "SCHOOL" }], nextCursor: null } }) : r.continue());
+  await page.route(/\/api\/v1\/children(\?.*)?$/, (r) => r.request().method() === "GET" ? r.fulfill({ json: { items: [{ id: learnerId, alias: "Aarav", grade: 8, board: "CBSE", educationStage: "SCHOOL" }, { id: "20000000-0000-4000-8000-000000000098", alias: "Ishaan", grade: 6, board: "CBSE", educationStage: "SCHOOL" }], nextCursor: null } }) : r.continue());
 }
 
 test("guardian verification lists every learner with their relationship status and only offers verification for new learners", async ({ page }) => {
   await guardianWithRoster(page);
   await page.goto("/guardian-verification");
+  await expect(page.getByRole("button", { name: "Close verification" })).toHaveCount(0);
   const roster = page.getByRole("complementary", { name: "Your learners" });
-  for (const [name, status] of [["Aarav", "Verified"], ["Meera", "Verified · profile next"], ["Riya", "In progress"], ["Kabir", "Waiting for staff review"]])
+  for (const [name, status] of [["Aarav", "Verified"], ["Meera", "Verified · profile next"], ["Riya", "In progress"], ["Kabir", "Waiting for staff review"], ["Ishaan", "Not verified"]])
     await expect(roster.getByRole("button", { name: new RegExp(`^${name}`) })).toContainText(status);
   await expect(roster.getByRole("button", { name: /Old attempt/ })).toHaveCount(0);
   await roster.getByRole("button", { name: /^Aarav/ }).click();
@@ -29,4 +30,18 @@ test("guardian verification lists every learner with their relationship status a
   await roster.getByRole("button", { name: "Continue verification" }).click();
   await expect(page.getByRole("button", { name: "Close verification" })).toBeVisible();
   await expect(roster.getByRole("button", { name: "Verify a new learner" })).toBeDisabled();
+});
+
+test("choosing an unverified learner opens the verification with the guardian and learner names filled in", async ({ page }) => {
+  await guardianWithRoster(page);
+  await page.goto("/guardian-verification");
+  const roster = page.getByRole("complementary", { name: "Your learners" });
+  await roster.getByRole("button", { name: /^Ishaan/ }).click();
+  await expect(roster.getByRole("status")).toContainText("Your relationship with Ishaan is not verified yet.");
+  await roster.getByRole("button", { name: "Verify Ishaan" }).click();
+  await expect(page.getByLabel(/Guardian.s full name/)).toHaveValue("Kavita");
+  const learner = page.getByLabel(/Learner.s name on the school report/);
+  await expect(learner).toHaveValue("Ishaan");
+  await learner.fill("Ishaan Sharma");
+  await expect(learner).toHaveValue("Ishaan Sharma");
 });

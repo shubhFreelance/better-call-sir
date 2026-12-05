@@ -127,9 +127,15 @@ function GuardianRequests({
 }) {
   const { appText } = useAppTranslation(),
     heading = useRef<HTMLHeadingElement>(null),
-    [selected, setSelected] = useState<Verification | "new" | null>(null);
+    [selected, setSelected] = useState<Verification | "new" | null>(null),
+    [prefill, setPrefill] = useState<Partial<Application>>({});
+  // The signed-in guardian is the applicant; names stay editable to match the school report.
+  const startNew = (learnerName = "") => {
+    setPrefill({ guardianName: session.account.name.split(" · ")[0], learnerName });
+    setSelected("new");
+  };
   const params = useSearchParams();
-  useEffect(() => { if (params.get("new") === "1") setSelected("new"); }, [params]);
+  useEffect(() => { if (params.get("new") === "1") startNew(); }, [params]);
   const requestedId=params.get("request");
   const requested=useQuery({queryKey:["guardian-verification",session.account.id,requestedId],queryFn:({signal})=>api<Verification>("/guardian-verifications/"+requestedId,{signal}),enabled:!!requestedId&&/^[0-9a-f-]{36}$/i.test(requestedId),retry:false});
   useEffect(()=>{if(requested.data&&!requested.error)setSelected(requested.data);},[requested.data,requested.error]);
@@ -166,7 +172,7 @@ function GuardianRequests({
         {!selected && (
           <FilterButton accent
             disabled={!!history.error || history.isPending}
-            onClick={() => setSelected("new")}
+            onClick={() => startNew()}
           >
             {appText("Start guardian verification")}
           </FilterButton>
@@ -224,6 +230,7 @@ function GuardianRequests({
         <OwnerVerification
           key={selected === "new" ? "new" : selected.id}
           initial={selected === "new" ? null : selected}
+          prefill={selected === "new" ? prefill : undefined}
           session={session}
           queueUnavailable={!!history.error}
           refreshQueue={refresh}
@@ -287,7 +294,7 @@ function GuardianRequests({
       verifications={history.error ? [] : history.data?.items ?? []}
       busy={!!selected}
       onOpen={(v) => setSelected(v)}
-      onNew={() => setSelected("new")}
+      onNew={startNew}
     />
     </div>
   );
@@ -298,11 +305,11 @@ const roster: Record<RosterState, { badge: string; tone: "success" | "accent" | 
   PROFILE_NEXT: { badge: "Verified · profile next", tone: "accent", detail: "Your relationship with {0} is verified. Create their learner profile to continue." },
   IN_PROGRESS: { badge: "In progress", tone: "warning", detail: "Your verification for {0} is not submitted yet. Continue where you left off." },
   IN_REVIEW: { badge: "Waiting for staff review", tone: "warning", detail: "Staff are reviewing your relationship with {0}. You don't need to start again." },
-  NOT_RECORDED: { badge: "Added before checks", tone: "neutral", detail: "{0} was added before relationship checks were required, so no verification is recorded." },
+  NOT_RECORDED: { badge: "Not verified", tone: "warning", detail: "Your relationship with {0} is not verified yet. Verify it before managing their learning." },
 };
 /** Every learner linked to this guardian, with whether their relationship is already verified. */
 function LearnerRoster({ session, verifications, busy, onOpen, onNew }: {
-  session: Session; verifications: Verification[]; busy: boolean; onOpen: (v: Verification) => void; onNew: () => void;
+  session: Session; verifications: Verification[]; busy: boolean; onOpen: (v: Verification) => void; onNew: (learnerName?: string) => void;
 }) {
   const { appText } = useAppTranslation();
   const children = useQuery({
@@ -352,6 +359,11 @@ function LearnerRoster({ session, verifications, busy, onOpen, onNew }: {
                       {appText(r.state === "VERIFIED" ? "Manage learner profile" : "Create learner profile")}
                     </Link>
                   )}
+                  {r.state === "NOT_RECORDED" && (
+                    <FilterButton accent disabled={busy} onClick={() => onNew(r.name)}>
+                      {appText("Verify {0}", [r.name])}
+                    </FilterButton>
+                  )}
                   {(r.state === "IN_PROGRESS" || r.state === "IN_REVIEW") && r.verification && (
                     <FilterButton disabled={busy} onClick={() => onOpen(r.verification!)}>
                       {appText(r.state === "IN_PROGRESS" ? "Continue verification" : "View verification")}
@@ -363,7 +375,7 @@ function LearnerRoster({ session, verifications, busy, onOpen, onNew }: {
           );
         })}
       </ul>
-      <FilterButton accent disabled={busy} onClick={onNew}>
+      <FilterButton accent disabled={busy} onClick={() => onNew()}>
         <Plus size={16} aria-hidden="true" />
         {appText("Verify a new learner")}
       </FilterButton>
@@ -708,8 +720,10 @@ function OwnerVerification({
   refreshQueue,
   onSessionChange,
   close,
+  prefill,
 }: {
   initial: Verification | null;
+  prefill?: Partial<Application>;
   session: Session;
   queueUnavailable: boolean;
   refreshQueue: () => Promise<void>;
@@ -731,7 +745,7 @@ function OwnerVerification({
             verificationPermission: true,
             policyVersion: "guardian-verification-v1",
           } as Application)
-        : initialApplication(),
+        : { ...initialApplication(), ...prefill },
     ),
     [formStep, setFormStep] = useState(0),
     [editing, setEditing] = useState(!initial),

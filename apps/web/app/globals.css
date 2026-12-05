@@ -5814,6 +5814,8 @@ body:has(.guardian-verification-page) { background:#FFFFEB; }
 .guardian-roster-detail { display:grid; gap:8px; justify-items:start; margin-top:6px; padding:10px 12px; border-radius:10px; background:#EEF5F3; }
 .guardian-roster-detail p { margin:0; }
 .guardian-roster-empty,.guardian-roster-note { color:var(--muted); font-size:11px; }
+/* Six steps share the narrower column beside the roster: stack number over label and break only between words. */
+.guardian-requests .step-progress[data-many=true] li { flex-direction:column; justify-content:flex-start; gap:4px; padding:8px 4px; text-align:center; font-size:11px; overflow-wrap:normal; word-break:normal; }
 @media(max-width:1000px) { .guardian-requests-layout { grid-template-columns:minmax(0,1fr); } .guardian-roster { position:static; } }
 .guardian-requests .guardian-verification-title .info-tooltip-trigger { flex:none; min-height:44px; }
 .guardian-verification-workspace .guardian-verification-intro p { padding:0; margin:8px 0 0; border:0; background:transparent; font-size:12px; }
