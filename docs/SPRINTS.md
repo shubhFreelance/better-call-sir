@@ -1,5 +1,7 @@
 # Delivery board
 
+5 December 2026 - S1-07/F19 system health API: admin-only audited /admin/system-health with API, request latency/error, database, background-queue and email-queue health and OK/DEGRADED/DOWN thresholds; contract and integration test added.
+
 5 December 2026 - F19 administrator console redesign (part 1/2): all tabs use the Staff access layout with per-tab tooltips, labelled overview facts, compact rows and filter panels; accessible names and test selectors kept. Part 2 (system health monitoring) follows.
 
 5 December 2026 - H4/H5 consistent page banners: shared teal PageBanner on all guardian and student dashboard sections except Overview, replacing mismatched 20-54px titles; staff and teacher pages unchanged.

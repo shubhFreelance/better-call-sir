@@ -13,6 +13,7 @@ import {z} from 'zod';
 import {eligible, placementFee, verifiedAttendance, revisionRefund, window30, revisionPrice} from '../../policies';
 
 import {AppService,PersistenceModule,hash,token,uuid,version,text,fail,parse,same,development,HttpRequest,DB} from '../../shared';
+import {processStats,requestStats,thresholds,worst} from '../../metrics';
 
 @Controller('api/v1')
 class AdministrationController {
@@ -21,6 +22,27 @@ class AdministrationController {
   @Get('admin/console') async console(@Req() req:HttpRequest){
     const actor=await this.service.actor(req,['ADMIN']),fee=await this.db.commercialState.findUniqueOrThrow({where:{id:'hiring'}});const [flags,supply,accounts,pendingPrivacy]=await Promise.all([this.db.featureFlag.findMany({orderBy:{name:'asc'}}),this.db.teacher.groupBy({by:['region','status'],_count:true,orderBy:[{region:'asc'},{status:'asc'}],take:50}),this.db.account.count(),this.db.privacyRequest.count({where:{status:'PENDING'}})]);
     await this.service.audit(this.db,actor,req,'ADMIN_CONSOLE_READ','console','Administrator accessed runtime controls and regional supply snapshot');return {asOf:new Date(),mode:development()?'SYNTHETIC_DEVELOPMENT':'PRODUCTION',flags,accounts,pendingPrivacy,supply:supply.map(r=>({region:r.region,status:r.status,count:r._count})),supplyLimit:50,commercial:{placementExamples:[100000,600000,1000000].map(monthlyPaise=>({monthlyPaise,feePaise:Math.min(Math.round(monthlyPaise*fee.placementBasisPoints/10000),fee.placementCapPaise)})),revisionPrices:[20,40].map(minutes=>({minutes,amountPaise:revisionPrice(minutes)})),currency:'INR',editable:false},integrations:[{name:'Payments',mode:process.env.PAYMENT_PROVIDER_MODE==='razorpay'?'LIVE_CONFIGURED':'SANDBOX'},{name:'Private meetings',mode:process.env.MEETING_PROVIDER_MODE==='google-meet'?'LIVE_CONFIGURED':'SANDBOX'},{name:'Email OTP',mode:'DEVELOPMENT_ONLY'},{name:'Masked calls',mode:'DISABLED'}],release:{authorized:false,status:'BLOCKED',providerQualification:'PENDING'},staffAdministration:'INDEPENDENT_APPROVAL_REQUIRED'};
+  }
+  @Get('admin/system-health') async systemHealth(@Req() req:HttpRequest){
+    const actor=await this.service.actor(req,['ADMIN']),now=Date.now(),age=(at?:Date|null)=>at?Math.max(0,Math.round((now-at.getTime())/1000)):null;
+    // An unreachable database fails this request before here; external monitors use the public health/ready probe for that.
+    const started=performance.now();await this.db.$queryRaw`SELECT 1`;const latencyMs=Math.round(performance.now()-started);
+    const [backlog,failed,oldest,processed,pending,emailFailed,oldestEmail]=await Promise.all([
+      this.db.outbox.count({where:{processedAt:null}}),
+      this.db.outbox.count({where:{processedAt:null,attempts:{gte:5}}}),
+      this.db.outbox.findFirst({where:{processedAt:null},orderBy:{createdAt:'asc'},select:{createdAt:true}}),
+      this.db.outbox.findFirst({where:{processedAt:{not:null}},orderBy:{processedAt:'desc'},select:{processedAt:true}}),
+      this.db.emailDelivery.count({where:{status:{in:['QUEUED','SENDING']}}}),
+      this.db.emailDelivery.count({where:{status:{in:['FAILED','UNCERTAIN']},updatedAt:{gte:new Date(now-86_400_000)}}}),
+      this.db.emailDelivery.findFirst({where:{status:{in:['QUEUED','SENDING']}},orderBy:{createdAt:'asc'},select:{createdAt:true}}),
+    ]);
+    const proc=processStats(),requests=requestStats(now);
+    const api={status:thresholds.api(requests,proc.eventLoopDelayMs.p99),...proc,requests};
+    const database={status:thresholds.database(latencyMs),latencyMs};
+    const queue={status:thresholds.queue(age(oldest?.createdAt),failed),backlog,failed,oldestPendingSeconds:age(oldest?.createdAt),lastProcessedAt:processed?.processedAt??null};
+    const email={status:thresholds.queue(age(oldestEmail?.createdAt),emailFailed),pending,failedLastDay:emailFailed,oldestPendingSeconds:age(oldestEmail?.createdAt)};
+    await this.service.audit(this.db,actor,req,'SYSTEM_HEALTH_READ','health','Administrator viewed system health');
+    return {checkedAt:new Date(now),overall:worst(api.status,database.status,queue.status,email.status),api,database,queue,email};
   }
   @Get('admin/accounts') async accounts(@Req() req:HttpRequest,@Query() query:unknown){
     const actor=await this.service.actor(req,['ADMIN']),data=parse(z.object({id:uuid.optional(),role:z.enum(['GUARDIAN','STUDENT','INDEPENDENT_STUDENT','TEACHER','OPERATOR','REVIEWER','FINANCE','ADMIN']).optional(),limit:z.coerce.number().int().min(1).max(50).default(20),cursor:uuid.optional()}).strict(),query),where={...(data.id?{id:data.id}:{}),...(data.role?{role:data.role}:{})};if(data.cursor&&((data.id&&data.id!==data.cursor)||!await this.db.account.count({where:{...where,id:data.cursor}})))fail(404,'NOT_FOUND','Account cursor is outside this queue.');const rows=await this.db.account.findMany({where,orderBy:{id:'asc'},take:data.limit+1,...(data.cursor?{cursor:{id:data.cursor},skip:1}:{}),select:{id:true,name:true,role:true,region:true,verified:true,disabled:true}}),items=rows.slice(0,data.limit);await this.service.audit(this.db,actor,req,'ADMIN_ACCOUNTS_READ','accounts','Administrator accessed minimal account directory');return {items,nextCursor:rows.length>data.limit?items.at(-1)!.id:null};

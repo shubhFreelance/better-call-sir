@@ -23063,6 +23063,157 @@
         "parameters": []
       }
     },
+    "/admin/system-health": {
+      "get": {
+        "operationId": "get_SystemHealth",
+        "tags": [
+          "reports"
+        ],
+        "summary": "MFA-protected administrator system health: API process, request latency/errors, database, background and email queues",
+        "security": [
+          {
+            "cookieSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Backend-confirmed result. Pending states are not fulfilled services.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemHealth"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "failure": {
+                    "value": {
+                      "code": "VALIDATION",
+                      "message": "Validation",
+                      "requestId": "80000000-0000-4000-8000-000000000001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required/expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "failure": {
+                    "value": {
+                      "code": "SESSION_EXPIRED",
+                      "message": "Session required/expired",
+                      "requestId": "80000000-0000-4000-8000-000000000001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership, consent, CSRF or Origin denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "failure": {
+                    "value": {
+                      "code": "CONSENT_REQUIRED",
+                      "message": "Role, ownership, consent, CSRF or Origin denied",
+                      "requestId": "80000000-0000-4000-8000-000000000001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or inaccessible resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version, eligibility, reservation or retry conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "failure": {
+                    "value": {
+                      "code": "CONFLICT",
+                      "message": "Version, eligibility, reservation or retry conflict",
+                      "requestId": "80000000-0000-4000-8000-000000000001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "failure": {
+                    "value": {
+                      "code": "RATE_LIMIT",
+                      "message": "Rate limit",
+                      "requestId": "80000000-0000-4000-8000-000000000001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Provider unavailable or feature paused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "failure": {
+                    "value": {
+                      "code": "PROVIDER_UNAVAILABLE",
+                      "message": "Provider unavailable or feature paused",
+                      "requestId": "80000000-0000-4000-8000-000000000001"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": []
+      }
+    },
     "/admin/accounts": {
       "get": {
         "operationId": "get_AdminAccountList",
@@ -47339,6 +47490,262 @@
           "editable"
         ],
         "additionalProperties": false
+      },
+      "SystemHealth": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "checkedAt",
+          "overall",
+          "api",
+          "database",
+          "queue",
+          "email"
+        ],
+        "properties": {
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "overall": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "DEGRADED",
+              "DOWN"
+            ]
+          },
+          "api": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "status",
+              "uptimeSeconds",
+              "nodeVersion",
+              "memory",
+              "eventLoopDelayMs",
+              "requests"
+            ],
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "OK",
+                  "DEGRADED",
+                  "DOWN"
+                ]
+              },
+              "uptimeSeconds": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "nodeVersion": {
+                "type": "string"
+              },
+              "memory": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "rssMb",
+                  "heapUsedMb"
+                ],
+                "properties": {
+                  "rssMb": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "heapUsedMb": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                }
+              },
+              "eventLoopDelayMs": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "p50",
+                  "p99"
+                ],
+                "properties": {
+                  "p50": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "p99": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                }
+              },
+              "requests": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "windowMinutes",
+                  "total",
+                  "perMinute",
+                  "serverErrors",
+                  "clientErrors",
+                  "errorRatePercent",
+                  "p50Ms",
+                  "p95Ms",
+                  "p99Ms"
+                ],
+                "properties": {
+                  "windowMinutes": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "total": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "perMinute": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "serverErrors": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "clientErrors": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "errorRatePercent": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "p50Ms": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0
+                  },
+                  "p95Ms": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0
+                  },
+                  "p99Ms": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "database": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "status",
+              "latencyMs"
+            ],
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "OK",
+                  "DEGRADED",
+                  "DOWN"
+                ]
+              },
+              "latencyMs": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              }
+            }
+          },
+          "queue": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "status",
+              "backlog",
+              "failed",
+              "oldestPendingSeconds",
+              "lastProcessedAt"
+            ],
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "OK",
+                  "DEGRADED",
+                  "DOWN"
+                ]
+              },
+              "backlog": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "failed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "oldestPendingSeconds": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "lastProcessedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            }
+          },
+          "email": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "status",
+              "pending",
+              "failedLastDay",
+              "oldestPendingSeconds"
+            ],
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "OK",
+                  "DEGRADED",
+                  "DOWN"
+                ]
+              },
+              "pending": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "failedLastDay": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "oldestPendingSeconds": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              }
+            }
+          }
+        }
       },
       "AdminConsole": {
         "type": "object",
