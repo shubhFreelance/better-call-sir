@@ -1,5 +1,8 @@
 # Delivery board
 
+5 December 2026 - B1/H2 one verification per learner: duplicate approved or in-progress guardian verifications for the same learner are refused (create and revise).
+
+
 5 December 2026 - F24/H4 notifications redesign: compact info strip, shaded history heading with filter, status-badge rows and compact detail for every role; staff delivery recovery unchanged.
 
 5 December 2026 - F25 compact tab strips: all care-tabs strips and StatusFilters use 12px text at 44px height.

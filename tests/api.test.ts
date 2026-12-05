@@ -2449,3 +2449,14 @@ test('system health is administrator-only, contract-valid, audited and flags a s
  finally{await db.outbox.update({where:{id:job.id},data:{processedAt:new Date()}});}
  assert.equal(await db.audit.count({where:{actorId:account.id,action:'SYSTEM_HEALTH_READ'}}),2);
 });
+test('each learner is verified once: duplicate names are refused while approved or in progress, but new and retried learners are allowed',async()=>{
+ const g=await freshGuardian(),create=(learnerName:string)=>g.client.call('/guardian-verifications',guardianApplication({learnerName}));
+ const first=await create('Twin Learner');assert.equal(first.status,201,JSON.stringify(first.data));
+ let again=await create('  twin learner ');assert.equal(again.status,409);assert.equal(again.data.code,'VERIFICATION_IN_PROGRESS');
+ const other=await create('Second Learner');assert.equal(other.status,201);
+ await db.guardianVerification.update({where:{id:first.data.id},data:{status:'APPROVED'}});
+ again=await create('Twin Learner');assert.equal(again.status,409);assert.equal(again.data.code,'LEARNER_ALREADY_VERIFIED');
+ const renamed=await g.client.call('/guardian-verifications/'+other.data.id+'/revisions',{expectedVersion:other.data.version,application:guardianApplication({learnerName:'TWIN LEARNER'})});assert.equal(renamed.status,409);assert.equal(renamed.data.code,'LEARNER_ALREADY_VERIFIED');
+ await db.guardianVerification.update({where:{id:first.data.id},data:{status:'REJECTED'}});
+ assert.equal((await create('Twin Learner')).status,201);
+});
