@@ -2549,6 +2549,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/system-health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** MFA-protected administrator system health: API process, request latency/errors, database, background and email queues */
+        get: operations["get_SystemHealth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/accounts": {
         parameters: {
             query?: never;
@@ -6385,6 +6402,58 @@ export interface components {
             editable: false;
             /** Format: uuid */
             nextCursor?: string | null;
+        };
+        SystemHealth: {
+            /** Format: date-time */
+            checkedAt: string;
+            /** @enum {string} */
+            overall: "OK" | "DEGRADED" | "DOWN";
+            api: {
+                /** @enum {string} */
+                status: "OK" | "DEGRADED" | "DOWN";
+                uptimeSeconds: number;
+                nodeVersion: string;
+                memory: {
+                    rssMb: number;
+                    heapUsedMb: number;
+                };
+                eventLoopDelayMs: {
+                    p50: number;
+                    p99: number;
+                };
+                requests: {
+                    windowMinutes: number;
+                    total: number;
+                    perMinute: number;
+                    serverErrors: number;
+                    clientErrors: number;
+                    errorRatePercent: number;
+                    p50Ms: number | null;
+                    p95Ms: number | null;
+                    p99Ms: number | null;
+                };
+            };
+            database: {
+                /** @enum {string} */
+                status: "OK" | "DEGRADED" | "DOWN";
+                latencyMs: number | null;
+            };
+            queue: {
+                /** @enum {string} */
+                status: "OK" | "DEGRADED" | "DOWN";
+                backlog: number;
+                failed: number;
+                oldestPendingSeconds: number | null;
+                /** Format: date-time */
+                lastProcessedAt: string | null;
+            };
+            email: {
+                /** @enum {string} */
+                status: "OK" | "DEGRADED" | "DOWN";
+                pending: number;
+                failedLastDay: number;
+                oldestPendingSeconds: number | null;
+            };
         };
         AdminConsole: {
             /** Format: date-time */
@@ -21430,6 +21499,89 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminConsole"];
+                };
+            };
+            /** @description Validation */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Session required/expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Role, ownership, consent, CSRF or Origin denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Missing or inaccessible resource */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Version, eligibility, reservation or retry conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Provider unavailable or feature paused */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    get_SystemHealth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Backend-confirmed result. Pending states are not fulfilled services. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemHealth"];
                 };
             };
             /** @description Validation */

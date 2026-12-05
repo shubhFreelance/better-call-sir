@@ -12,6 +12,7 @@ import {z} from 'zod';
 import {eligible, placementFee, verifiedAttendance, revisionRefund, window30} from './policies';
 
 import {AppModule} from './app.module';
+import {recordRequest} from './metrics';
 import {AppService,HttpRequest,development} from './shared';
 
 @Catch()
@@ -40,6 +41,7 @@ async function bootstrap() {
   const service=app.get(AppService);
   app.use(async(req: HttpRequest,res: Response,next: (error?:unknown)=>void)=>{
     req.requestId=randomUUID();res.setHeader('X-Request-ID',req.requestId);
+    if(!req.path.startsWith('/api/v1/health/')){const started=performance.now();res.on('finish',()=>recordRequest(performance.now()-started,res.statusCode));}
     res.setHeader('Cache-Control','no-store');
     if (!['GET','HEAD','OPTIONS'].includes(req.method) && !['/api/v1/billing/webhooks/razorpay','/api/v1/notifications/webhooks/resend'].includes(req.path) && req.get('Origin')!== (process.env.WEB_ORIGIN || 'http://localhost:3000')) {res.status(403).json({code:'ORIGIN',message:'Request origin is not allowed.',requestId:req.requestId});return;}
     try{if(!req.path.startsWith('/api/v1/health/'))await service.limit('request:'+req.ip,3000);next();}catch(error){next(error);}
