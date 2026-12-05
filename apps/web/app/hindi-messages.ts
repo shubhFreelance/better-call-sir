@@ -1555,6 +1555,8 @@ export const hindiMessages: Record<string, string> = {
   "Search the permanent record of staff actions and reads, with the reason for each.": "स्टाफ़ कार्रवाइयों और पठन का स्थायी रिकॉर्ड, हर एक के कारण सहित, खोजें।",
   "AI ranking": "AI रैंकिंग",
   "Teacher Pro preview": "Teacher Pro पूर्वावलोकन",
+  "Emails and sign-in codes sent to your account, and how far each delivery got.": "आपके खाते पर भेजे गए ईमेल और साइन-इन कोड, और हर डिलीवरी कहाँ तक पहुँची।",
+  "Deliveries that need staff review, with their recorded outcome.": "स्टाफ़ समीक्षा वाली डिलीवरी, उनके दर्ज परिणाम के साथ।",
   "Background jobs": "पृष्ठभूमि कार्य",
   "Check system health again": "सिस्टम स्वास्थ्य फिर जाँचें",
   "Checked {0} IST": "{0} IST पर जाँचा गया",

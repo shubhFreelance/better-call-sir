@@ -4,7 +4,9 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, Info, Eye, CircleCheck, CircleX, Clock3, CirclePause } from "lucide-react";
+import { StatusBadge } from "../components/ui/status-controls";
+import { FilterButton } from "../components/ui/filter-button";
 import { PageBanner } from "../components/ui/page-banner";
 import { api, type Session, type components } from "@bcs/api-client";
 import { Button } from "../components/ui/button";
@@ -48,6 +50,12 @@ const failure: Record<string, string> = {
   WORKER_INTERRUPTED:
     "The worker was interrupted; the original delivery identity is preserved.",
 };
+const tones: Record<string, "success" | "accent" | "warning" | "danger" | "neutral"> = {
+  DELIVERED: "success", ACCEPTED: "accent", QUEUED: "accent", SENDING: "accent",
+  DELAYED: "warning", UNKNOWN: "warning", BOUNCED: "danger", COMPLAINED: "danger", FAILED: "danger",
+};
+const statusIcon = (status: string) =>
+  tones[status] === "success" ? CircleCheck : tones[status] === "danger" ? CircleX : tones[status] ? Clock3 : CirclePause;
 function topic(row: S["EmailDelivery"]) {
   return row.kind === "OTP"
     ? "Sign-in code"
@@ -120,8 +128,9 @@ export function NotificationWorkspace({
       ) : (
         <>
           <div className="delivery-guidance">
-            <strong>{appText("Accepted is different from delivered")}</strong>
+            <Info size={18} aria-hidden="true" />
             <p>
+              <strong>{appText("Accepted is different from delivered")}</strong>{" "}
               {appText(
                 "Provider acceptance means an email was received for processing. Delivered requires a signed delivery receipt. Development previews send no email.",
               )}
@@ -131,6 +140,7 @@ export function NotificationWorkspace({
             <>
               <Button
                 variant="outline"
+                className="delivery-close"
                 disabled={locked}
                 onClick={() => setSelected("")}
               >
@@ -154,11 +164,18 @@ export function NotificationWorkspace({
             aria-label={appText("Email delivery history")}
           >
             <div className="delivery-list-heading">
-              <h2>
-                {appText(
-                  staff ? "Recovery queue" : "Your notification history",
-                )}
-              </h2>
+              <div>
+                <h2>
+                  {appText(
+                    staff ? "Recovery queue" : "Your notification history",
+                  )}
+                </h2>
+                <p>
+                  {appText(
+                    staff ? "Deliveries that need staff review, with their recorded outcome." : "Emails and sign-in codes sent to your account, and how far each delivery got.",
+                  )}
+                </p>
+              </div>
               <div className="delivery-filter">
                 <label htmlFor="email-delivery-status">
                   {appText("Delivery status")}
@@ -203,16 +220,17 @@ export function NotificationWorkspace({
                           <h3>{appText(topic(r))}</h3>
                           <p>{date(r.createdAt)}</p>
                         </div>
-                        <span className="delivery-status">
-                          {appText(states[r.status])}
-                        </span>
-                        <Button
-                          variant="outline"
-                          disabled={!!selected || locked}
-                          onClick={() => setSelected(r.id)}
-                        >
-                          {appText("View delivery record")}
-                        </Button>
+                        <div className="admin-row-side">
+                          <StatusBadge label={appText(states[r.status])} tone={tones[r.status] || "neutral"} icon={statusIcon(r.status)} />
+                          <FilterButton
+                            aria-pressed={selected === r.id}
+                            disabled={!!selected || locked}
+                            onClick={() => setSelected(r.id)}
+                          >
+                            <Eye size={14} aria-hidden="true" />
+                            {appText("View delivery record")}
+                          </FilterButton>
+                        </div>
                       </li>
                     ))}
                   </ul>
@@ -342,7 +360,7 @@ function DeliveryDetail({
             <h2 tabIndex={-1} ref={heading}>
               {appText(topic(r))}
             </h2>
-            <span className="delivery-status">{appText(states[r.status])}</span>
+            <StatusBadge label={appText(states[r.status])} tone={tones[r.status] || "neutral"} icon={statusIcon(r.status)} />
           </header>
           <dl className="delivery-facts">
             <div>

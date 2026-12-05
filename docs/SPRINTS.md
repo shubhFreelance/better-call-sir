@@ -1,5 +1,7 @@
 # Delivery board
 
+5 December 2026 - F24/H4 notifications redesign: compact info strip, shaded history heading with filter, status-badge rows and compact detail for every role; staff delivery recovery unchanged.
+
 5 December 2026 - F25 compact tab strips: all care-tabs strips and StatusFilters use 12px text at 44px height.
 
 5 December 2026 - F19 administrator console part 2/2: System health tab (overall status, API/database/background-job/email cards with explained thresholds) over the audited system health API.
