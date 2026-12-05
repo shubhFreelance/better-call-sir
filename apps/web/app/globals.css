@@ -143,6 +143,15 @@ svg {
   width: min(1180px, calc(100% - 80px));
   margin: auto;
 }
+/* Keep the footer at the viewport bottom on short pages. */
+.app-shell:not([hidden]) {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.app-shell > #main {
+  flex: 1;
+}
 .dev-strip {
   background: var(--soft);
   text-align: center;

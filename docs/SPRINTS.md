@@ -1,5 +1,7 @@
 # Delivery board
 
+5 December 2026 - F25 UI conformance: design audit found screens consistent with the palette and owner rules; fixed the short-page footer gap by making the app shell fill the viewport. Staff consoles behind MFA remain unaudited.
+
 5 December 2026 - CI recovery 2/6 (S1-07 CI evidence): CI unit, integration and security steps now include the five test files npm test runs but CI skipped.
 
 5 December 2026 - CI recovery 1/6 (S1-07 CI evidence): integration runtime-role test compares against the actual teacher count instead of a stale hard-coded four. Hosted CI has failed at this step since 18 October; later steps remain unverified until the next blockers are cleared.

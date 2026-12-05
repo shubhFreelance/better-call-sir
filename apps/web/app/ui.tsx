@@ -3496,6 +3496,7 @@ function AppContent() {
           </main>
         )}
         <div
+          className="app-shell"
           hidden={!!transition}
           onInvalidCapture={(event) => {
             const field = event.target;
