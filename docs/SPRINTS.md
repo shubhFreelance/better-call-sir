@@ -1,5 +1,7 @@
 # Delivery board
 
+6 December 2026 - B14/H2 evidence access record part 1/2: append-only staff scan-view log with browser and timing, close confirmation, own-history and super-admin access/decision APIs.
+
 5 December 2026 - H2 guardian registration part 1/2: verification stores learner education and submission-time learning permission; approval creates or links the learner profile.
 
 5 December 2026 - B1/H2 one verification per learner: duplicate approved or in-progress guardian verifications for the same learner are refused (create and revise).

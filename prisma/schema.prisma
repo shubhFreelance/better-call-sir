@@ -858,6 +858,22 @@ model GuardianVerification {
  @@index([region,status,id])
  @@index([studentEmail,id])
 }
+/// One opening of a guardian report scan by staff. Append-only apart from recording when it closed.
+model EvidenceView {
+ id String @id @db.Uuid
+ evidenceId String @db.Uuid
+ verificationId String @db.Uuid
+ viewerId String @db.Uuid
+ viewerRole String
+ browser String
+ userAgent String
+ createdAt DateTime @default(now())
+ imageLoaded Boolean @default(false)
+ closedAt DateTime?
+ secondsOpen Int?
+ @@index([viewerId,createdAt])
+ @@index([createdAt,id])
+}
 model GuardianEvidence {
  id String @id @default(uuid()) @db.Uuid
  verificationId String @db.Uuid
