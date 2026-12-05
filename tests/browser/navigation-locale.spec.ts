@@ -183,16 +183,16 @@ test("unconfirmed Hindi sign-out keeps account access and explains recovery", as
   const state = await mock(page, true, true);
   await page.goto("/support");
   await page.getByRole("button", { name: "Switch English and Hindi" }).click();
-  const dialog = page.waitForEvent("dialog");
-  const click = page
-    .getByRole("button", { name: "साइन आउट", exact: true })
-    .click();
-  const notice = await dialog;
-  expect(notice.message()).toBe(
+  const dialogs: string[] = [];
+  page.on("dialog", (dialog) => {
+    dialogs.push(dialog.message());
+    void dialog.dismiss();
+  });
+  await page.getByRole("button", { name: "साइन आउट", exact: true }).click();
+  await expect(page.locator(".action-toast")).toContainText(
     "साइन आउट की पुष्टि नहीं हुई। अपना खाता जाँचकर फिर कोशिश करें।",
   );
-  await notice.accept();
-  await click;
+  expect(dialogs).toEqual([]);
   await expect(page).toHaveURL(/\/support$/);
   await expect(page.getByRole("link", { name: /मेरा डैशबोर्ड/ })).toBeVisible();
   expect(state.writes).toHaveLength(1);

@@ -5,6 +5,7 @@ import {Megaphone, BarChart3} from "lucide-react";
 import {PromotionsWorkspace} from "./promotions-workspace";
 import {SponsoredTeachers} from "./sponsored-teachers";
 import { RefreshButton } from "../components/ui/refresh-button";
+import { ActionToast } from "../components/ui/action-toast";
 import { SignedInIdentity } from "../components/ui/signed-in-identity";
 import { useAccountEntry } from "./account-entry";
 import { LandingMotion } from "./landing-motion";
@@ -153,6 +154,7 @@ import {
 import {
   api,
   ApiError,
+  configureSession,
   Account,
   Session,
   Teacher,
@@ -173,6 +175,7 @@ const Auth = createContext<{
   failStudentSwitch: (message: string, uncertain: boolean) => void;
   hindi: boolean;
   setHindi: (v: boolean) => void;
+  sessionEnded: boolean;
 }>({
   session: null,
   loading: true,
@@ -181,6 +184,7 @@ const Auth = createContext<{
   failStudentSwitch: () => {},
   hindi: false,
   setHindi: () => {},
+  sessionEnded: false,
 });
 const useAuth = () => useContext(Auth);
 const date = (value: string, withTime = true, locale = "en-IN") =>
@@ -354,23 +358,30 @@ function Header() {
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const router = useRouter();
+  const [logoutFailure, setLogoutFailure] = useState({ id: 0, message: "" });
   async function logout() {
     try {
       await api("/auth/logout", { method: "POST", csrf: session?.csrfToken });
-      setSession(null);
-      setOpen(false);
-      client.clear();
-      router.push("/");
     } catch (e) {
-      alert(
-        hindi
-          ? "साइन आउट की पुष्टि नहीं हुई। अपना खाता जाँचकर फिर कोशिश करें।"
-          : (e as Error).message,
-      );
+      // 401: the server session has already ended, so signing out locally completes it.
+      if (!(e instanceof ApiError && e.status === 401)) {
+        setLogoutFailure((current) => ({
+          id: current.id + 1,
+          message: hindi
+            ? "साइन आउट की पुष्टि नहीं हुई। अपना खाता जाँचकर फिर कोशिश करें।"
+            : (e as Error).message,
+        }));
+        return;
+      }
     }
+    setSession(null);
+    setOpen(false);
+    client.clear();
+    router.push("/");
   }
   return (
     <>
+      <ActionToast key={logoutFailure.id} message={logoutFailure.message} error />
       <div className="dev-strip" lang={hindi ? "hi" : "en"}>
         <span className="dev-dot" aria-hidden="true" />
         {hindi
@@ -1833,15 +1844,18 @@ function LoginPrompt() {
 
   const path = usePathname();
   const searchParams = useSearchParams();
+  const { sessionEnded } = useAuth();
   const next = path + (searchParams.size ? `?${searchParams}` : "");
   return (
     <main className="container narrow section">
       <PageTitle
         eyebrow={appText("YOUR FAMILY, YOUR SPACE")}
-        title={appText("Sign in to continue.")}
-        subtitle={appText(
-          "Private learning journeys are available only to the right account.",
-        )}
+        title={sessionEnded ? appText("Your session ended.") : appText("Sign in to continue.")}
+        subtitle={
+          sessionEnded
+            ? appText("To keep your account private, you were signed out. Sign in again to pick up where you left off.")
+            : appText("Private learning journeys are available only to the right account.")
+        }
       />
       <Link className="button" href={`/login?next=${encodeURIComponent(next)}`}>
         {appText("Sign in with email")} <ArrowRight size={18} />
@@ -3373,9 +3387,35 @@ function AppContent() {
     if (!next || (session && session.account.id !== next.account.id))
       setPublicSearch({ filters: { ...emptyTeacherFilters } });
     setSession(next);
+    setSessionEnded(false);
     setTransition(null);
     setSwitchMessage("");
   }
+  const [sessionEnded, setSessionEnded] = useState(false);
+  const sessionRef = useRef(session),
+    changeSessionRef = useRef(changeSession);
+  sessionRef.current = session;
+  changeSessionRef.current = changeSession;
+  useEffect(() => {
+    configureSession({
+      session: () => sessionRef.current,
+      // Staff keep their server-enforced inactivity limit: background polling must not renew them.
+      refreshable: (current) => !["ADMIN", "OPERATOR", "REVIEWER", "FINANCE"].includes(current.account.role),
+      recovered: (next) => {
+        sessionRef.current = next;
+        setSession(next);
+      },
+      ended: () => {
+        if (!sessionRef.current) return;
+        sessionRef.current = null;
+        void client.cancelQueries();
+        client.clear();
+        changeSessionRef.current(null);
+        setSessionEnded(true);
+      },
+    });
+    return () => configureSession(null);
+  }, [client]);
   function beginStudentSwitch(studentId?: string) {
     if (!session) return;
     void client.cancelQueries();
@@ -3458,6 +3498,7 @@ function AppContent() {
           setHindi,
           beginStudentSwitch,
           failStudentSwitch,
+          sessionEnded,
         }}
       >
         {transition && (

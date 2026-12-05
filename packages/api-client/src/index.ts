@@ -14,7 +14,8 @@ export interface Membership {cancelAtPeriodEnd:boolean;status:string;periodEnd:s
 export interface Call {id:string;teacherId:string;placementId:string;startsAt:string;status:string;version:number}
 export interface Dashboard {role:string;window:{start:string;end:string;timezone:string;metricVersion:string};metrics:Record<string,number>;children?:Child[];lessons?:Lesson[];placements?:Placement[];teachers?:Teacher[];requests?:TuitionRequest[];reservations?:Reservation[];membership?:Membership|null;calls?:Call[];consent?:{withdrawnAt:string|null}|null;profile?:Teacher;opportunities?:Candidate[];invoices?:{id:string;amountPaise:number;status:string}[];cases?:{id:string;category:string;description:string;status:string}[];flags?:{name:string;enabled:boolean;version:number}[];audit?:{id:string;action:string;reason:string;createdAt:string}[];jobs?:{pending:number;failed:number}}
 export class ApiError extends Error {constructor(public status:number,public code:string,message:string,public fieldErrors?:Record<string,string[]>){super(message);}}
-export async function api<T>(path:string,options:{method?:string;body?:unknown;csrf?:string;key?:string;signal?:AbortSignal}={}):Promise<T> {
+type RequestOptions={method?:string;body?:unknown;csrf?:string;key?:string;signal?:AbortSignal};
+async function request<T>(path:string,options:RequestOptions={}):Promise<T> {
   const base=process.env.NEXT_PUBLIC_API_BASE||'/api/v1';
   if(base!=='/api/v1'||!path.startsWith('/')||path.startsWith('//')||!new URL(base+path,'https://api.invalid').pathname.startsWith(base+'/'))throw new ApiError(400,'INVALID_REQUEST','Use the same-origin application API.');
   const timeout=AbortSignal.timeout(15000),signal=options.signal?AbortSignal.any([options.signal,timeout]):timeout;
@@ -32,12 +33,12 @@ async function recoverSession(session: Session): Promise<Session> {
   if (!pending) {
     const recover = async () => {
       let next: Session;
-      try { next = await api<Session>('/auth/session'); }
+      try { next = await request<Session>('/auth/session'); }
       catch (error) {
         if (!expiredSession(error)) throw error;
         // Cross-tab locking avoids refresh-token replay revoking the entire session family.
         if (typeof navigator === 'undefined' || !navigator.locks) throw error;
-        next = await api<Session>('/auth/refresh', {method:'POST',csrf:session.csrfToken});
+        next = await request<Session>('/auth/refresh', {method:'POST',csrf:session.csrfToken});
       }
       if (next.account.id !== session.account.id) throw new ApiError(401,'SESSION_REVOKED','A different account is active. Return to sign-in before continuing.');
       return next;
@@ -52,14 +53,37 @@ async function recoverSession(session: Session): Promise<Session> {
   if (next.account.id !== session.account.id) throw new ApiError(401,'SESSION_REVOKED','A different account is active. Return to sign-in before continuing.');
   return next;
 }
-export async function sessionApi<T>(session: Session, path: string, options: Parameters<typeof api>[1] = {}, onRecovered?: (session: Session) => void): Promise<T> {
-  try { return await api<T>(path, options); }
+const staleSession = (error: unknown) => expiredSession(error) || (error instanceof ApiError && error.status === 403 && error.code === 'CSRF');
+export async function sessionApi<T>(session: Session, path: string, options: RequestOptions = {}, onRecovered?: (session: Session) => void): Promise<T> {
+  try { return await request<T>(path, options); }
   catch (error) {
-    if (!(expiredSession(error) || (error instanceof ApiError && error.status === 403 && error.code === 'CSRF')) || options.signal?.aborted) throw error;
+    if (!staleSession(error) || options.signal?.aborted) throw error;
     const next = await recoverSession(session);
     if (options.signal?.aborted) throw options.signal.reason;
     onRecovered?.(next);
-    return api<T>(path, {...options, ...(options.csrf ? {csrf:next.csrfToken} : {})});
+    return request<T>(path, {...options, ...(options.csrf ? {csrf:next.csrfToken} : {})});
+  }
+}
+
+type SessionHooks = {session: () => Session | null; refreshable: (session: Session) => boolean; recovered: (session: Session) => void; ended: () => void};
+let hooks: SessionHooks | null = null;
+/** Lets every api() call refresh an expired access token once, like sessionApi, and report sessions that cannot be recovered. */
+export function configureSession(next: SessionHooks | null) { hooks = next; }
+export async function api<T>(path:string,options:RequestOptions={}):Promise<T> {
+  try { return await request<T>(path, options); }
+  catch (error) {
+    const session = hooks?.session();
+    if (!hooks || !session || !(error instanceof ApiError) || options.signal?.aborted) throw error;
+    if (!staleSession(error) || !hooks.refreshable(session)) {
+      if (error.status === 401 && error.code.startsWith('SESSION_')) hooks.ended();
+      throw error;
+    }
+    let next: Session;
+    try { next = await recoverSession(session); }
+    catch (failure) { if (failure instanceof ApiError && failure.status === 401) hooks.ended(); throw failure; }
+    if (options.signal?.aborted) throw options.signal.reason;
+    hooks.recovered(next);
+    return request<T>(path, {...options, ...(options.csrf ? {csrf:next.csrfToken} : {})});
   }
 }
 

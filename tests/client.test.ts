@@ -167,6 +167,26 @@ test("without browser refresh locking, an expired session requires sign-in inste
  Object.defineProperty(navigator,'locks',{configurable:true,value:undefined});
  try{globalThis.fetch=async(url)=>{calls++;assert(!String(url).endsWith('/auth/refresh'));return new Response(JSON.stringify({code:'SESSION_REQUIRED',message:'Sign in to continue.'}),{status:401});};await assert.rejects(sessionApi(session,'/onboarding/teacher/drafts',{method:'POST',csrf:'csrf'}),(e:any)=>e.code==='SESSION_REQUIRED');assert.equal(calls,2);}finally{globalThis.fetch=original;if(locks)Object.defineProperty(navigator,'locks',locks);else delete(navigator as any).locks;}
 });
+test("configured api() refreshes family sessions once, never renews staff and reports sessions that cannot recover",async()=>{
+ const {api,configureSession}=await import('../packages/api-client/src');const original=globalThis.fetch,locks=Object.getOwnPropertyDescriptor(navigator,'locks');
+ Object.defineProperty(navigator,'locks',{configurable:true,value:{request:async(_name:string,fn:()=>Promise<unknown>)=>fn()}});
+ const family={account:{id:'family-owner',name:'Synthetic',role:'GUARDIAN',verified:true},csrfToken:'old'},staff={...family,account:{...family.account,id:'staff-owner',role:'ADMIN'}};
+ let current:any=family,ended=0,refreshes=0;const recovered:string[]=[],writes:RequestInit[]=[];
+ configureSession({session:()=>current,refreshable:s=>s.account.role!=='ADMIN',recovered:s=>{recovered.push(s.csrfToken);current=s;},ended:()=>{ended++;current=null;}});
+ try{
+  let live=false;globalThis.fetch=async(url,init)=>{if(String(url).endsWith('/auth/session'))return new Response(JSON.stringify(live?{...family,csrfToken:'new'}:{code:'SESSION_REQUIRED',message:'Sign in.'}),{status:live?200:401});
+   if(String(url).endsWith('/auth/refresh')){refreshes++;live=true;return new Response(JSON.stringify({...family,csrfToken:'new'}));}
+   writes.push(init!);return new Response(JSON.stringify(live?{saved:true}:{code:'SESSION_REQUIRED',message:'Sign in.'}),{status:live?200:401});};
+  assert.deepEqual(await api('/requests',{method:'POST',csrf:'old',key:'same-key',body:{a:1}}),{saved:true});
+  assert.equal(refreshes,1);assert.deepEqual(recovered,['new']);assert.equal(ended,0);assert.equal(writes.length,2);
+  assert.equal((writes[1].headers as any)['X-CSRF-Token'],'new');assert.equal((writes[1].headers as any)['Idempotency-Key'],'same-key');assert.equal(writes[1].body,writes[0].body);
+  current=staff;refreshes=0;globalThis.fetch=async(url)=>{if(String(url).endsWith('/auth/refresh'))refreshes++;return new Response(JSON.stringify({code:'SESSION_EXPIRED',message:'Staff session expired.'}),{status:401});};
+  await assert.rejects(api('/admin/queue'),(e:any)=>e.code==='SESSION_EXPIRED');assert.equal(refreshes,0);assert.equal(ended,1);
+  current=family;globalThis.fetch=async(url)=>String(url).endsWith('/auth/refresh')?new Response(JSON.stringify({code:'REFRESH_REPLAY',message:'Sign in again.'}),{status:401}):new Response(JSON.stringify({code:'SESSION_REQUIRED',message:'Sign in.'}),{status:401});
+  await assert.rejects(api('/dashboard'),(e:any)=>e.code==='REFRESH_REPLAY');assert.equal(ended,2);
+  current=null;await assert.rejects(api('/dashboard'),(e:any)=>e.code==='SESSION_REQUIRED');assert.equal(ended,2);
+ }finally{configureSession(null);globalThis.fetch=original;if(locks)Object.defineProperty(navigator,'locks',locks);else delete (navigator as any).locks;}
+});
 test("cancelled saves and repeated expiry never start an unbounded refresh or mutation retry",async()=>{
  const {sessionApi}=await import('../packages/api-client/src');const original=globalThis.fetch;const session={account:{id:'bounded-owner',name:'Synthetic',role:'GUARDIAN',verified:false},csrfToken:'csrf'};let calls=0;
  try{

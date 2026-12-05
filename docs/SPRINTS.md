@@ -1,5 +1,7 @@
 # Delivery board
 
+5 December 2026 - S1-05 session lifecycle UX: shared api() refreshes expired family/student/teacher access once; staff excluded to preserve inactivity limits; ended sessions show a translated sign-in screen instead of errors or native alerts. Reload after access expiry still requires sign-in (backend CSRF design).
+
 5 December 2026 - F25 UI conformance: design audit found screens consistent with the palette and owner rules; fixed the short-page footer gap by making the app shell fill the viewport. Staff consoles behind MFA remain unaudited.
 
 5 December 2026 - CI recovery 2/6 (S1-07 CI evidence): CI unit, integration and security steps now include the five test files npm test runs but CI skipped.
