@@ -52,17 +52,17 @@ jobs:
       - id: typecheck
         run: npm run typecheck > test-results/typecheck.txt 2>&1
       - id: unit
-        run: npm exec -- tsx --test --test-reporter=junit tests/policies.test.ts tests/calendar.test.ts tests/ranking.test.ts tests/email-otp.test.ts tests/email-delivery.test.ts tests/email-smtp.test.ts tests/recurring.test.ts tests/payments.test.ts tests/meetings.test.ts tests/mfa.test.ts > test-results/unit.xml
+        run: npm exec -- tsx --test --test-reporter=junit tests/policies.test.ts tests/calendar.test.ts tests/ranking.test.ts tests/email-otp.test.ts tests/email-delivery.test.ts tests/email-smtp.test.ts tests/recurring.test.ts tests/payments.test.ts tests/meetings.test.ts tests/mfa.test.ts tests/enquiry-schedule.test.ts tests/promotions.test.ts tests/test-migrations.test.ts > test-results/unit.xml
       - id: integration
         env:
           PG_TOOLS_CONTAINER: ${{ job.services.postgres.id }}
-        run: npm exec -- tsx --test --test-concurrency=1 --test-reporter=junit tests/api.test.ts > test-results/integration.xml
+        run: npm exec -- tsx --test --test-concurrency=1 --test-reporter=junit tests/api.test.ts tests/promotion-api.test.ts > test-results/integration.xml
       - id: contract
         run: npm exec -- tsx --test --test-reporter=junit tests/contract.test.ts > test-results/contract.xml
       - id: mock
         run: npm exec -- tsx --test --test-reporter=junit tests/mock.test.ts > test-results/mock.xml
       - id: security-tests
-        run: npm exec -- tsx --test --test-reporter=junit tests/security.test.ts tests/ci-evidence.test.ts tests/client.test.ts > test-results/security-tests.xml
+        run: npm exec -- tsx --test --test-reporter=junit tests/security.test.ts tests/ci-evidence.test.ts tests/client.test.ts tests/localization.test.ts > test-results/security-tests.xml
       - id: release-gate
         run: npm exec -- tsx --test --test-reporter=junit tests/release.test.ts > test-results/release-gate.xml
       - id: browser
