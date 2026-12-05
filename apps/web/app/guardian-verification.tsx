@@ -20,7 +20,7 @@ import { InfoTooltip } from "../components/ui/info-tooltip";
 import { LearningManagementBadge } from "../components/ui/learning-management-badge";
 import { StatusBadge } from "../components/ui/status-controls";
 import { GuardianDocumentPreview } from "./guardian-document-preview";
-import { Info, LoaderCircle, UploadCloud } from "lucide-react";
+import { CircleCheck, Clock3, Info, LoaderCircle, Plus, UploadCloud } from "lucide-react";
 type Child = components["schemas"]["Child"];
 type Verification = components["schemas"]["GuardianVerification"];
 type Application = components["schemas"]["GuardianVerificationInput"];
@@ -145,6 +145,7 @@ function GuardianRequests({
     if (r.error) throw new Error("Verification records could not be loaded.");
   }
   return (
+    <div className="guardian-requests-layout">
     <section className="care-workspace guardian-requests">
       {requested.error && <Notice error>{appText("Verification records could not be loaded.")}</Notice>}
       <aside className="guardian-verification-guidance" role="note">{appText("Verify each child separately. Saving education details does not send a verification request.")}</aside>
@@ -281,6 +282,93 @@ function GuardianRequests({
         </>
       )}
     </section>
+    <LearnerRoster
+      session={session}
+      verifications={history.error ? [] : history.data?.items ?? []}
+      busy={!!selected}
+      onOpen={(v) => setSelected(v)}
+      onNew={() => setSelected("new")}
+    />
+    </div>
+  );
+}
+type RosterState = "VERIFIED" | "PROFILE_NEXT" | "IN_PROGRESS" | "IN_REVIEW" | "NOT_RECORDED";
+const roster: Record<RosterState, { badge: string; tone: "success" | "accent" | "warning" | "neutral"; detail: string }> = {
+  VERIFIED: { badge: "Verified", tone: "success", detail: "You have already verified your relationship with {0}. You don't need to verify again." },
+  PROFILE_NEXT: { badge: "Verified · profile next", tone: "accent", detail: "Your relationship with {0} is verified. Create their learner profile to continue." },
+  IN_PROGRESS: { badge: "In progress", tone: "warning", detail: "Your verification for {0} is not submitted yet. Continue where you left off." },
+  IN_REVIEW: { badge: "Waiting for staff review", tone: "warning", detail: "Staff are reviewing your relationship with {0}. You don't need to start again." },
+  NOT_RECORDED: { badge: "Added before checks", tone: "neutral", detail: "{0} was added before relationship checks were required, so no verification is recorded." },
+};
+/** Every learner linked to this guardian, with whether their relationship is already verified. */
+function LearnerRoster({ session, verifications, busy, onOpen, onNew }: {
+  session: Session; verifications: Verification[]; busy: boolean; onOpen: (v: Verification) => void; onNew: () => void;
+}) {
+  const { appText } = useAppTranslation();
+  const children = useQuery({
+    queryKey: ["children", session.account.id],
+    queryFn: ({ signal }) => api<{ items: Child[] }>("/children", { signal }),
+    retry: false,
+  });
+  const [picked, setPicked] = useState<string | null>(null);
+  const rows: { key: string; name: string; state: RosterState; verification?: Verification }[] = [
+    ...(children.error ? [] : children.data?.items ?? []).map((c) => {
+      const v = verifications.find((item) => item.learnerId === c.id);
+      return { key: c.id, name: c.alias, state: (v?.status === "APPROVED" ? "VERIFIED" : "NOT_RECORDED") as RosterState, verification: v };
+    }),
+    ...verifications
+      .filter((v) => !v.learnerId)
+      .flatMap((v) => {
+        const state: RosterState | null = v.status === "APPROVED" ? "PROFILE_NEXT" : v.status === "PENDING" ? "IN_REVIEW" : ["DRAFT", "CHANGES_REQUESTED"].includes(v.status) ? "IN_PROGRESS" : null;
+        return state ? [{ key: v.id, name: v.learnerName, state, verification: v }] : [];
+      }),
+  ];
+  return (
+    <aside className="guardian-roster" aria-label={appText("Your learners")}>
+      <h3>{appText("Your learners")}</h3>
+      <p>{appText("Choose a learner to see whether your relationship is already verified.")}</p>
+      {children.isPending && <p role="status">{appText("Loading learner profiles…")}</p>}
+      {children.error && (
+        <p role="alert">
+          {appText("Learner profiles could not be loaded.")}{" "}
+          <Button variant="outline" onClick={() => children.refetch()}>{appText("Retry")}</Button>
+        </p>
+      )}
+      {!children.isPending && !rows.length && <p className="guardian-roster-empty">{appText("No learners yet. Verify your first learner to begin.")}</p>}
+      <ul>
+        {rows.map((r) => {
+          const meta = roster[r.state], open = picked === r.key;
+          return (
+            <li key={r.key}>
+              <button type="button" aria-expanded={open} onClick={() => setPicked(open ? null : r.key)}>
+                <span>{r.name}</span>
+                <StatusBadge label={appText(meta.badge)} tone={meta.tone} icon={r.state === "VERIFIED" || r.state === "PROFILE_NEXT" ? CircleCheck : r.state === "NOT_RECORDED" ? Info : Clock3} />
+              </button>
+              {open && (
+                <div className="guardian-roster-detail" role="status">
+                  <p>{appText(meta.detail, [r.name])}</p>
+                  {(r.state === "VERIFIED" || r.state === "PROFILE_NEXT") && (
+                    <Link className="inline-link" href="/dashboard/learners">
+                      {appText(r.state === "VERIFIED" ? "Manage learner profile" : "Create learner profile")}
+                    </Link>
+                  )}
+                  {(r.state === "IN_PROGRESS" || r.state === "IN_REVIEW") && r.verification && (
+                    <FilterButton disabled={busy} onClick={() => onOpen(r.verification!)}>
+                      {appText(r.state === "IN_PROGRESS" ? "Continue verification" : "View verification")}
+                    </FilterButton>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <FilterButton accent disabled={busy} onClick={onNew}>
+        <Plus size={16} aria-hidden="true" />
+        {appText("Verify a new learner")}
+      </FilterButton>
+      <p className="guardian-roster-note">{appText("Only new learners need verification. Each learner is verified once.")}</p>
+    </aside>
   );
 }
 function ApplicationFields({

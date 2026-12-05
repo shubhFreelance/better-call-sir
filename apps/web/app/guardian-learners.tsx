@@ -92,7 +92,7 @@ export function GuardianLearners({ session }: { session: Session }) {
               />
             </div>
             <FilterButton asChild accent>
-              <Link href="/guardian-verification?new=1">
+              <Link href="/guardian-verification">
                 <Plus size={16} aria-hidden="true" />
                 {appText("Verify learner")}
               </Link>

@@ -5799,6 +5799,22 @@ body:has(.guardian-verification-page) { background:#FFFFEB; }
 .guardian-requests > .guardian-verification-intro { padding:20px; border:1px solid #D9E4DF; border-radius:16px; background:#FFF; gap:20px; }
 .guardian-requests .guardian-verification-title { display:flex; align-items:center; gap:8px; }
 .guardian-requests .guardian-verification-title h2 { margin:0; color:#034F46; font-size:20px; }
+/* Learner roster beside the verification page: one row per learner with its relationship status. */
+.guardian-requests-layout { display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:24px; align-items:start; }
+.guardian-roster { position:sticky; top:24px; display:grid; gap:10px; padding:18px; border:1px solid #DDE5DD; border-radius:18px; background:#FFF; font-size:12px; line-height:1.65; }
+.guardian-roster h3 { margin:0; font-size:17px; color:var(--primary); }
+.guardian-roster > p { margin:0; }
+.guardian-roster ul { display:grid; gap:8px; margin:4px 0; padding:0; list-style:none; }
+.guardian-roster li > button { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; min-height:44px; padding:10px 12px; border:1px solid #DDE5DD; border-radius:12px; background:#FFFFEB; color:#17201F; font:inherit; font-size:13px; font-weight:600; text-align:left; cursor:pointer; }
+.guardian-roster li > button:hover { border-color:var(--primary); }
+.guardian-roster li > button[aria-expanded=true] { border-color:var(--primary); background:#F8EDFF; }
+.guardian-roster li > button:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+.guardian-roster li > button > span:first-child { min-width:0; overflow-wrap:anywhere; }
+.guardian-roster .status-badge { flex-shrink:0; white-space:nowrap; }
+.guardian-roster-detail { display:grid; gap:8px; justify-items:start; margin-top:6px; padding:10px 12px; border-radius:10px; background:#EEF5F3; }
+.guardian-roster-detail p { margin:0; }
+.guardian-roster-empty,.guardian-roster-note { color:var(--muted); font-size:11px; }
+@media(max-width:1000px) { .guardian-requests-layout { grid-template-columns:minmax(0,1fr); } .guardian-roster { position:static; } }
 .guardian-requests .guardian-verification-title .info-tooltip-trigger { flex:none; min-height:44px; }
 .guardian-verification-workspace .guardian-verification-intro p { padding:0; margin:8px 0 0; border:0; background:transparent; font-size:12px; }
 .guardian-requests .guardian-verification-ready { padding:14px 16px; margin:0; border:1px solid #E3C8F4; border-radius:12px; background:#F8EDFF; color:#45534A; font-size:12px; line-height:1.7; }

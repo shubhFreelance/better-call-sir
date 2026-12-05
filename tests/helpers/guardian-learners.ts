@@ -120,7 +120,7 @@ export function guardianLearnerChecks() {
       ).toHaveAttribute("href", "/guardian-verification?request=proof1");
       await expect(
         own.getByRole("link", { name: t("Verify learner"), exact: true }),
-      ).toHaveAttribute("href", "/guardian-verification?new=1");
+      ).toHaveAttribute("href", "/guardian-verification");
       await expect(
         own.getByText(t("Verification choice"), { exact: true }),
       ).toHaveCount(0);
