@@ -1,5 +1,7 @@
 # Delivery board
 
+5 December 2026 - F25 compact tab strips: all care-tabs strips and StatusFilters use 12px text at 44px height.
+
 5 December 2026 - F19 administrator console part 2/2: System health tab (overall status, API/database/background-job/email cards with explained thresholds) over the audited system health API.
 
 5 December 2026 - S1-07/F19 system health API: admin-only audited /admin/system-health with API, request latency/error, database, background-queue and email-queue health and OK/DEGRADED/DOWN thresholds; contract and integration test added.
