@@ -20,7 +20,7 @@ import { InfoTooltip } from "../components/ui/info-tooltip";
 import { LearningManagementBadge } from "../components/ui/learning-management-badge";
 import { StatusBadge } from "../components/ui/status-controls";
 import { GuardianDocumentPreview } from "./guardian-document-preview";
-import { CircleCheck, Clock3, Info, LoaderCircle, Plus, UploadCloud, UserPlus } from "lucide-react";
+import { CircleCheck, CircleX, Clock3, Eye, Info, LoaderCircle, Plus, ShieldCheck, UploadCloud, UserPlus } from "lucide-react";
 type Child = components["schemas"]["Child"];
 type Verification = components["schemas"]["GuardianVerification"];
 type Application = components["schemas"]["GuardianVerificationInput"];
@@ -1264,14 +1264,19 @@ function StudentAcknowledgments({
     ) : null;
   return (
     <section className="care-workspace guardian-acknowledgment">
-      <h2 ref={heading} tabIndex={-1}>
-        {appText("Your guardian relationship")}
-      </h2>
-      <p className="guardian-relationship-guidance">
-        {appText(
-          "Only acknowledge someone you recognize as your guardian. You can decline a relationship that is wrong.",
-        )}
-      </p>
+      <header className="guardian-ack-heading">
+        <ShieldCheck size={20} aria-hidden="true" />
+        <div>
+          <h2 ref={heading} tabIndex={-1}>
+            {appText("Your guardian relationship")}
+          </h2>
+          <p className="guardian-relationship-guidance">
+            {appText(
+              "Only acknowledge someone you recognize as your guardian. You can decline a relationship that is wrong.",
+            )}
+          </p>
+        </div>
+      </header>
       <Feedback decision={decision} floating />
       {decision.conflict && !decision.uncertain && (
         <RefreshButton
@@ -1299,33 +1304,38 @@ function StudentAcknowledgments({
         </Notice>
       ) : (
         <>
-          {history.data?.items.map((r) => (
-            <article className="staff-person guardian-relationship-card" key={r.id}>
-              <div>
-                <strong>
-                  {r.status === "DELETED"
-                    ? appText("Deleted guardian")
-                    : r.guardianName}
-                </strong>
-                <p>
-                  {r.status === "DELETED"
-                    ? appText("Deleted learner")
-                    : r.learnerName}{" "}
-                </p>
-              </div>
-              <StatusBadge label={appText(statuses[r.status])} tone="neutral" icon={Info}/>
-              <FilterButton
-                disabled={!!selected || decision.locked}
-                onClick={() => {
-                  setSelected(r);
-                  setConfirmed(false);
-                  setAction("ACKNOWLEDGE");
-                }}
-              >
-                {appText("Review guardian relationship")}
-              </FilterButton>
-            </article>
-          ))}
+          {history.data?.items.map((r) => {
+            const [badge, tone, icon] = relationshipState(r), waiting = tone === "warning";
+            return (
+              <article className="staff-person guardian-relationship-card" key={r.id} data-selected={selected?.id === r.id}>
+                <div>
+                  <strong>
+                    {r.status === "DELETED"
+                      ? appText("Deleted guardian")
+                      : r.guardianName}
+                  </strong>
+                  <p>
+                    {appText("Guardian of {0}", [r.status === "DELETED" ? appText("Deleted learner") : r.learnerName])}
+                    {" · "}
+                    {appText(relationships[r.relationship] ?? "Other authorized adult")}
+                  </p>
+                </div>
+                <StatusBadge label={appText(badge)} tone={tone} icon={icon} />
+                <FilterButton
+                  accent={waiting}
+                  disabled={!!selected || decision.locked}
+                  onClick={() => {
+                    setSelected(r);
+                    setConfirmed(false);
+                    setAction("ACKNOWLEDGE");
+                  }}
+                >
+                  <Eye size={16} aria-hidden="true" />
+                  {appText("Review guardian relationship")}
+                </FilterButton>
+              </article>
+            );
+          })}
           <HistoryPages
             label={appText("Guardian acknowledgment history")}
             history={history}
@@ -1348,15 +1358,20 @@ function StudentAcknowledgments({
               className="guardian-management-summary"
               aria-label={appText("Review guardian relationship")}
             >
-              <h3>{current.guardianName}</h3>
-              <p>{current.learnerName}</p>
-              <LearningManagementBadge label={appText(guardianManagementLabels[current.managementMode])} items={[appText("Acknowledgment confirms the relationship you recognize. It does not make you an adult or replace separate guardian consent.")]} />
-              <p>
+              <h3>{appText("Is {0} your guardian?", [current.guardianName])}</h3>
+              <dl className="guardian-ack-facts">
+                <div><dt>{appText("Guardian")}</dt><dd>{current.guardianName}</dd></div>
+                <div><dt>{appText("Learner")}</dt><dd>{current.learnerName}</dd></div>
+                <div><dt>{appText("Your relationship")}</dt><dd>{appText(relationships[current.relationship] ?? "Other authorized adult")}</dd></div>
+                <div><dt>{appText("Who manages learning")}</dt><dd>{appText(guardianManagementLabels[current.managementMode])}</dd></div>
+              </dl>
+              <p className="guardian-ack-note">
+                <Info size={16} aria-hidden="true" />
                 {appText(
                   "Acknowledgment confirms the relationship you recognize. It does not make you an adult or replace separate guardian consent.",
                 )}
               </p>
-              {ready && (
+              {ready ? (
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -1375,50 +1390,59 @@ function StudentAcknowledgments({
                       });
                   }}
                 >
-                  <fieldset disabled={decision.locked}>
-                    <label>
-                      {appText("Your decision")}
-                      <select
-                        value={action}
-                        onChange={(e) => setAction(e.target.value)}
-                      >
-                        <option value="ACKNOWLEDGE">
-                          {appText("This is my guardian")}
-                        </option>
-                        <option value="DECLINE">
-                          {appText("This relationship is incorrect")}
-                        </option>
-                      </select>
-                    </label>
-                    <label className="care-check">
-                      <input
-                        type="checkbox"
-                        required
-                        checked={confirmed}
-                        onChange={(e) => setConfirmed(e.target.checked)}
-                      />
-                      <span>
-                        {appText(
-                          "I reviewed this person, the management choice and my decision.",
-                        )}
-                      </span>
-                    </label>
-                    <Button type="submit" disabled={!confirmed}>
-                      {appText("Confirm relationship decision")}
-                    </Button>
+                  <fieldset disabled={decision.locked} className="guardian-ack-choices">
+                    <legend>{appText("Your decision")}</legend>
+                    {([["ACKNOWLEDGE", "This is my guardian", CircleCheck], ["DECLINE", "This relationship is incorrect", CircleX]] as const).map(([value, label, Icon]) => (
+                      <label key={value} className="guardian-ack-choice" data-tone={value === "DECLINE" ? "danger" : "success"}>
+                        <input type="radio" name="guardian-ack-decision" value={value} checked={action === value} onChange={() => setAction(value)} />
+                        <Icon size={18} aria-hidden="true" />
+                        <span>{appText(label)}</span>
+                      </label>
+                    ))}
                   </fieldset>
+                  <label className="care-check">
+                    <input
+                      type="checkbox"
+                      required
+                      disabled={decision.locked}
+                      checked={confirmed}
+                      onChange={(e) => setConfirmed(e.target.checked)}
+                    />
+                    <span>
+                      {appText(
+                        "I reviewed this person, the management choice and my decision.",
+                      )}
+                    </span>
+                  </label>
+                  <FilterButtonGroup>
+                    <FilterButton accent type="submit" disabled={!confirmed || decision.locked}>
+                      {appText("Confirm relationship decision")}
+                    </FilterButton>
+                    <FilterButton
+                      disabled={decision.busy || decision.uncertain}
+                      onClick={() => {
+                        setSelected(null);
+                        requestAnimationFrame(() => heading.current?.focus());
+                      }}
+                    >
+                      {appText("Close relationship review")}
+                    </FilterButton>
+                  </FilterButtonGroup>
                 </form>
+              ) : (
+                <FilterButtonGroup>
+                  <FilterButton
+                    disabled={decision.busy || decision.uncertain}
+                    onClick={() => {
+                      setSelected(null);
+                      requestAnimationFrame(() => heading.current?.focus());
+                    }}
+                  >
+                    {appText("Close relationship review")}
+                  </FilterButton>
+                </FilterButtonGroup>
               )}
-              <FilterButtonGroup>
-                <FilterButton
-                  disabled={decision.busy || decision.uncertain}
-                  onClick={() => {
-                    setSelected(null);
-                    requestAnimationFrame(() => heading.current?.focus());
-                  }}
-                >
-                  {appText("Close relationship review")}
-                </FilterButton>
+              <div className="guardian-ack-refresh">
                 <RefreshButton
                   disabled={decision.locked}
                   onClick={async () => {
@@ -1431,13 +1455,22 @@ function StudentAcknowledgments({
                     }
                   }}
                  label={appText("Refresh account status")} />
-              </FilterButtonGroup>
+              </div>
             </section>
           )}
         </>
       )}
     </section>
   );
+}
+const relationships: Record<string, string> = { PARENT: "Parent", SIBLING: "Adult sibling", OTHER: "Other authorized adult" };
+/** What a guardian relationship request means for the student right now. */
+function relationshipState(r: Invitation): [string, "success" | "warning" | "danger" | "neutral", typeof Info] {
+  if (r.status === "DELETED") return ["Deleted", "neutral", Info];
+  if (["REJECTED", "CANCELLED", "REVOKED"].includes(r.status)) return [statuses[r.status], "danger", CircleX];
+  if (r.status === "APPROVED") return ["Approved", "success", CircleCheck];
+  if (r.studentAcknowledgedAt) return ["You confirmed", "success", CircleCheck];
+  return ["Waiting for you", "warning", Clock3];
 }
 function VerificationQueue({ session }: { session: Session }) {
   const { appText } = useAppTranslation(),

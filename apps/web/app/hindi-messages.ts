@@ -6601,4 +6601,9 @@ export const hindiMessages: Record<string, string> = {
   "Confirm both permission statements before saving.": "सहेजने से पहले दोनों अनुमति कथनों की पुष्टि करें।",
   "New students are registered only on the guardian verification page: three short steps, and their profile is created when staff approve. Register each child separately.": "नए विद्यार्थियों का पंजीकरण केवल अभिभावक सत्यापन पेज पर होता है: तीन छोटे चरण, और स्टाफ़ की मंज़ूरी पर उनकी प्रोफ़ाइल बनती है। हर बच्चे का पंजीकरण अलग से करें।",
   "Register a new student and verify your relationship in three short steps.": "तीन छोटे चरणों में नए विद्यार्थी का पंजीकरण करें और अपने संबंध की पुष्टि करें।",
+  "Guardian of {0}": "{0} के अभिभावक",
+  "Is {0} your guardian?": "क्या {0} आपके अभिभावक हैं?",
+  "Who manages learning": "पढ़ाई कौन संभालता है",
+  "Waiting for you": "आपका इंतज़ार",
+  "You confirmed": "आपने पुष्टि की",
 };

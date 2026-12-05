@@ -7416,3 +7416,32 @@ html body .app-modal .staff-editor .staff-summary { background:#FFFFEB; padding:
 .guardian-verification-editor .learner-education-fields {grid-template-columns:minmax(0,1fr);gap:0;margin:16px 0;}
 .guardian-verification-editor .learner-education-fields .field {margin-bottom:14px;}
 .guardian-verification-editor .learner-education-fields > p {margin:0 0 12px;}
+/* Student guardian relationship: compact heading panel, status rows and a decision panel. */
+.guardian-acknowledgment.care-workspace {gap:14px;padding:20px;}
+.guardian-ack-heading {display:flex;align-items:flex-start;gap:12px;padding:16px 18px;border:1px solid #D9E4DF;border-radius:14px;background:#EEF5F3;color:#034F46;}
+.guardian-ack-heading>svg {flex-shrink:0;margin-top:3px;}
+.guardian-acknowledgment .guardian-ack-heading h2 {margin:0;color:#034F46;font-size:17px;font-weight:700;line-height:1.35;letter-spacing:0;}
+.guardian-acknowledgment .guardian-ack-heading .guardian-relationship-guidance {margin:4px 0 0;padding:0;border:0;background:none;color:#52655F;font-size:12px;line-height:1.6;}
+html body .guardian-acknowledgment .guardian-relationship-card {padding:14px 16px;gap:12px;border:1px solid #E2E5D6;border-radius:12px;background:#FFFFFF;}
+.guardian-acknowledgment .guardian-relationship-card[data-selected=true] {border-color:#DAB7EC;box-shadow:0 0 0 2px #F0D7FF;}
+.guardian-acknowledgment .guardian-relationship-card strong {font-size:15px;}
+.guardian-acknowledgment .guardian-relationship-card p {margin:2px 0 0;font-size:12px;}
+.guardian-acknowledgment .history-controls {padding:6px 4px;background:none;font-size:12px;}
+.guardian-acknowledgment .history-controls p {font-size:12px;}
+html body .guardian-acknowledgment .guardian-management-summary {display:grid;gap:12px;padding:18px;border:1px solid #DAB7EC;border-radius:14px;background:#FFFFFF;}
+.guardian-acknowledgment .guardian-management-summary>h3 {margin:0;color:#034F46;font-size:15px;font-weight:700;}
+.guardian-ack-facts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin:0;padding:12px 14px;border-radius:10px;background:#FFFFEB;}
+.guardian-ack-facts dt {color:#52655F;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;}
+.guardian-ack-facts dd {margin:2px 0 0;color:#034F46;font-size:13px;font-weight:600;overflow-wrap:anywhere;}
+.guardian-acknowledgment .guardian-ack-note {display:flex;align-items:flex-start;gap:8px;margin:0;padding:10px 12px;border-radius:10px;background:#F8EDFF;color:#344A43;font-size:12px;line-height:1.6;}
+.guardian-ack-note>svg {flex-shrink:0;margin-top:2px;color:#034F46;}
+.guardian-acknowledgment form {display:grid;gap:12px;}
+.guardian-acknowledgment fieldset.guardian-ack-choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0;}
+.guardian-ack-choices legend {margin-bottom:8px;color:#034F46;font-size:13px;font-weight:700;}
+.guardian-acknowledgment label.guardian-ack-choice {display:flex;align-items:center;gap:10px;min-height:44px;padding:10px 14px;border:1px solid #E2E5D6;border-radius:10px;background:#FFFFFF;color:#034F46;font-size:13px;font-weight:600;cursor:pointer;}
+.guardian-ack-choice:has(input:checked)[data-tone=success] {border-color:#9CC7B5;background:#EEF5F3;}
+.guardian-ack-choice:has(input:checked)[data-tone=danger] {border-color:#E8B4B4;background:#FDF0F0;color:#8A2C2C;}
+.guardian-ack-choice:has(input:focus-visible) {outline:2px solid #034F46;outline-offset:2px;}
+.guardian-acknowledgment .care-check {padding:10px 12px;font-size:12px;}
+.guardian-ack-refresh {display:flex;justify-content:flex-end;}
+@media(max-width:640px){.guardian-ack-facts,.guardian-acknowledgment fieldset.guardian-ack-choices {grid-template-columns:minmax(0,1fr);}}

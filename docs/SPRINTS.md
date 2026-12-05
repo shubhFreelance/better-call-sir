@@ -1,5 +1,7 @@
 # Delivery board
 
+5 December 2026 - H2 student guardian relationship redesign: compact heading, status-badge rows, fact panel and choice cards.
+
 5 December 2026 - H2 guardian registration part 2/2: 3-step one-page form with class and subjects, permission at submission, waiting card, automatic profile on approval and explicit "new students are registered here" guidance.
 
 5 December 2026 - H2 guardian registration part 1/2: verification stores learner education and submission-time learning permission; approval creates or links the learner profile.
