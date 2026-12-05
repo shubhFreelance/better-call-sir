@@ -11,7 +11,8 @@ concurrency:
 jobs:
   development-acceptance:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # 829 browser cases outgrew 20 minutes (browser step alone was 15 min at 18 Oct size); still a hang backstop.
+    timeout-minutes: 60
     services:
       postgres:
         image: postgres:17.11-bookworm@sha256:3645570cccdfa447589da9f57dd740faa29b30938e861289a5574b6ca6b03826
