@@ -1,5 +1,7 @@
 # Delivery board
 
+5 December 2026 - B1/H2 one verification per learner: duplicate approved or in-progress guardian verifications for the same learner are refused (create and revise).
+
 5 December 2026 - S1-07/F19 system health API: admin-only audited /admin/system-health with API, request latency/error, database, background-queue and email-queue health and OK/DEGRADED/DOWN thresholds; contract and integration test added.
 
 11 November 2026 - Super admin legacy staff-creation approval fix complete: reproduced Staff1 as an unexpired pending CREATE owned by the active local demo Super admin, with stored proposer access version 0 versus current version 1 after the authorized upgrade. A freshly authenticated Super admin can explicitly re-confirm only their own pending CREATE under current authority; approval audits both versions while leaving the original proposal immutable. Ordinary and foreign-proposer stale requests, non-CREATE self-approval, expiry, disabled accounts, MFA, duplicate-email, version and idempotency controls remain enforced. Nine isolated HTTP staff/security cases and 16 contract checks pass; API compilation passes. Corrected the staff-directory test projection to include its existing read-only superAdmin field. No migration, pending Staff1 mutation, real staff approval, production build, main merge or deployment. Next remains critical Next.js dependency security remediation; existing grouped implementation, launch/decision and deferred backlog remains open.

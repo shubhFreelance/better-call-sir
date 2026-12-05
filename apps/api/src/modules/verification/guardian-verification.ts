@@ -57,6 +57,22 @@ const editing = ["DRAFT", "CHANGES_REQUESTED"];
 const staff = (a: Account) => ["ADMIN", "REVIEWER"].includes(a.role);
 const active = (v: GuardianVerification) =>
   !["CANCELLED", "REVOKED", "DELETED", "REJECTED"].includes(v.status);
+/** Each learner is verified once: refuse a second request while one for the same name is approved or in progress. */
+async function refuseDuplicateLearner(db: DB, guardianId: string, learnerName: string, exceptId?: string) {
+  const existing = await db.guardianVerification.findFirst({
+    where: {
+      guardianId,
+      ...(exceptId ? { id: { not: exceptId } } : {}),
+      learnerName: { equals: learnerName.trim(), mode: "insensitive" },
+      status: { in: ["DRAFT", "PENDING", "CHANGES_REQUESTED", "APPROVED"] },
+    },
+    select: { status: true },
+  });
+  if (existing?.status === "APPROVED")
+    fail(409, "LEARNER_ALREADY_VERIFIED", "You have already verified your relationship with this learner. No new verification is needed.");
+  if (existing)
+    fail(409, "VERIFICATION_IN_PROGRESS", "A verification for this learner is already in progress. Continue it instead of starting another.");
+}
 export async function guardianProof(
   db: DB,
   guardianId: string,
@@ -353,6 +369,7 @@ class GuardianVerificationController {
             "TOO_MANY_DRAFTS",
             "Complete or cancel an existing verification before starting another.",
           );
+        await refuseDuplicateLearner(db, actor.id, data.learnerName);
         const {
           adultDeclaration,
           authorityDeclaration,
@@ -433,6 +450,7 @@ class GuardianVerificationController {
           policyVersion,
           ...fields
         } = data.application;
+        await refuseDuplicateLearner(db, a.id, fields.learnerName, r.id);
         if (fields.studentEmail === a.email?.toLowerCase())
           fail(
             400,
