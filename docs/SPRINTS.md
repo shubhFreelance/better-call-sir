@@ -1,5 +1,7 @@
 # Delivery board
 
+5 December 2026 - H2/H5 learner profiles compact redesign: section headings 20px, names 16px, body 13px, inline education facts and a pencil edit icon (accessible name unchanged); measured against other guardian dashboard sections.
+
 5 December 2026 - H4 compact enquiry list: collapsed direct-enquiry rows use compact 15/12/11px typography with the date inline beside the status badge (93px to 68px rows); behaviour unchanged.
 
 5 December 2026 - CI recovery 3/6 follow-up (S1-07): integration tests reset rate buckets after each test so the fast hosted runner no longer trips the shared per-IP production limit across tests.

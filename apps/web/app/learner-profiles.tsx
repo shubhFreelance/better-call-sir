@@ -10,7 +10,7 @@ import { Button } from "../components/ui/button";
 import { FilterButton, FilterButtonGroup } from "../components/ui/filter-button";
 import { Input } from "../components/ui/input";
 import { Alert, AlertDescription } from "../components/ui/alert";
-import { Info } from "lucide-react";
+import { Info, Pencil } from "lucide-react";
 import { CardSearch } from "../components/ui/card-search";
 import { InfoTooltip } from "../components/ui/info-tooltip";
 type Profile = components["schemas"]["LearnerProfile"];
@@ -565,7 +565,24 @@ export function LearnerProfiles({ session, targetName, targetId }: { session: Se
                     <ul className="learner-education-list">
                       {query.data.items.filter(p => matchesName(p.alias) && (!targetName || p.alias.toLowerCase() === targetName.toLowerCase())).map((p) => (
                         <li key={p.id} className="saved-learner-card">
-                          <h3>{p.alias}</h3>
+                          <div className="saved-learner-heading">
+                            <h3>{p.alias}</h3>
+                            {(session.account.role === "GUARDIAN" ||
+                              !!studentManagement.data?.canManageLearning) && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="evidence-preview-trigger"
+                                aria-label={`${appText("Edit profile for")} ${p.alias}`}
+                                title={`${appText("Edit profile for")} ${p.alias}`}
+                                disabled={!ready || locked || adding}
+                                onClick={() => openEdit(p.id)}
+                              >
+                                <Pencil size={16} aria-hidden="true" />
+                              </Button>
+                            )}
+                          </div>
                           <EducationSummary education={p.education} />
                           <div className="saved-learner-info">
                             <Info size={18} aria-hidden="true" />
@@ -584,18 +601,6 @@ export function LearnerProfiles({ session, targetName, targetId }: { session: Se
                                   )}
                             </p>
                           </div>
-                          {(session.account.role === "GUARDIAN" ||
-                            !!studentManagement.data?.canManageLearning) && (
-                            <div className="saved-learner-actions">
-                              <Button
-                                variant="outline"
-                                disabled={!ready || locked || adding}
-                                onClick={() => openEdit(p.id)}
-                              >
-                                {appText("Edit profile for")} {p.alias}
-                              </Button>
-                            </div>
-                          )}
                         </li>
                       ))}
                     </ul>
