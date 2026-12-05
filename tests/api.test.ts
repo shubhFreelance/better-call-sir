@@ -2459,3 +2459,21 @@ test('each learner is verified once: duplicate names are refused while approved 
  await db.guardianVerification.update({where:{id:first.data.id},data:{status:'REJECTED'}});
  assert.equal((await create('Twin Learner')).status,201);
 });
+
+test('approval sets up the learner from the education and permission given at submission; a later withdrawal wins and an existing unverified learner is linked',async()=>{
+ const review=await guardianReviewer(),education={stage:'SCHOOL',grade:7,board:'cbse',institutionName:'Synthetic School',subjects:['Maths']};
+ const approve=async(g:any,app:any,learningConsent:boolean,beforeReview?:()=>Promise<unknown>)=>{
+  let v=(await g.client.call('/guardian-verifications',app)).data;v=await uploadGuardianReport(g.client,v);await clearGuardianReport(v);
+  const sent=await g.client.call(`/guardian-verifications/${v.id}/submissions`,{expectedVersion:v.version,confirmed:true,learningConsent});assert.equal(sent.status,201,JSON.stringify(sent.data));assert.equal(sent.data.learningConsentAt!==null,learningConsent);
+  await beforeReview?.();
+  const done=await review.call(`/admin/guardian-verifications/${v.id}/decisions`,guardianReview({expectedVersion:sent.data.version}));assert.equal(done.status,201,JSON.stringify(done.data));assert.equal(done.data.status,'APPROVED');return done.data;
+ };
+ const g=await freshGuardian(),done=await approve(g,guardianApplication({learnerName:'Auto Learner',learnerEducation:education}),true);
+ const validator=operationValidator('/admin/guardian-verifications/{id}/decisions','post','201');assert(validator(done),JSON.stringify(validator.errors));
+ const child=await db.child.findUniqueOrThrow({where:{id:done.learnerId}});assert.equal(child.alias,'Auto Learner');assert.equal(child.grade,7);assert.equal(child.board,'CBSE');assert.equal(child.guardianVerificationId,done.id);
+ assert.equal((await db.consent.findUniqueOrThrow({where:{guardianId:g.account.id}})).withdrawnAt,null);assert.equal((await g.client.call('/learner-profiles')).data.items.length,1);
+ const w=await freshGuardian(),paused=await approve(w,guardianApplication({learnerName:'Paused Learner',learnerEducation:education}),true,()=>db.consent.create({data:{guardianId:w.account.id,withdrawnAt:new Date(Date.now()+1000)}}));
+ assert.equal(paused.learnerId,null);assert.equal(await db.child.count({where:{guardianId:w.account.id}}),0);assert.notEqual((await db.consent.findUniqueOrThrow({where:{guardianId:w.account.id}})).withdrawnAt,null);
+ const e=await freshGuardian();await db.consent.create({data:{guardianId:e.account.id}});const legacy=await db.child.create({data:{guardianId:e.account.id,alias:'Legacy Learner',grade:5,board:'CBSE'}});
+ const linked=await approve(e,guardianApplication({learnerName:'legacy learner'}),false);assert.equal(linked.learnerId,legacy.id);assert.equal(await db.child.count({where:{guardianId:e.account.id}}),1);
+});

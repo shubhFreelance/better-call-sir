@@ -35855,6 +35855,10 @@
                   "confirmed": {
                     "type": "boolean",
                     "const": true
+                  },
+                  "learningConsent": {
+                    "type": "boolean",
+                    "description": "Learning permission given with the submission; it takes effect only when staff approve."
                   }
                 },
                 "required": [
@@ -53398,6 +53402,17 @@
           "documentNamesGuardian": {
             "type": "boolean"
           },
+          "learnerEducation": {
+            "description": "Education for a new learner profile, created when staff approve. Null for an existing learner.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LearnerEducationInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "adultDeclaration": {
             "type": "boolean",
             "const": true
@@ -53515,6 +53530,23 @@
           },
           "documentNamesGuardian": {
             "type": "boolean"
+          },
+          "learnerEducation": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LearnerEducationInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "learningConsentAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           },
           "currentEvidenceId": {
             "type": [

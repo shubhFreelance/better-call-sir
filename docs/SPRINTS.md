@@ -1,5 +1,7 @@
 # Delivery board
 
+5 December 2026 - H2 guardian registration part 1/2: verification stores learner education and submission-time learning permission; approval creates or links the learner profile.
+
 5 December 2026 - B1/H2 one verification per learner: duplicate approved or in-progress guardian verifications for the same learner are refused (create and revise).
 
 5 December 2026 - S1-07/F19 system health API: admin-only audited /admin/system-health with API, request latency/error, database, background-queue and email-queue health and OK/DEGRADED/DOWN thresholds; contract and integration test added.
