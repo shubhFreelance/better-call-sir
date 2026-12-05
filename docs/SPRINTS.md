@@ -1,5 +1,7 @@
 # Delivery board
 
+5 December 2026 - CI recovery 3/6 follow-up (S1-07): integration tests reset rate buckets after each test so the fast hosted runner no longer trips the shared per-IP production limit across tests.
+
 5 December 2026 - CI recovery 3/6 (S1-07 CI evidence): job timeout raised from 20 to 60 minutes so the browser suite can complete; duration to be measured on the next hosted run.
 
 5 December 2026 - S1-05 session lifecycle UX: shared api() refreshes expired family/student/teacher access once; staff excluded to preserve inactivity limits; ended sessions show a translated sign-in screen instead of errors or native alerts. Reload after access expiry still requires sign-in (backend CSRF design).
