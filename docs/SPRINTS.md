@@ -1,5 +1,7 @@
 # Delivery board
 
+6 December 2026 - Student ready-profile card hides Open dashboard when already on the dashboard.
+
 6 December 2026 - B14 scan history redesign: heading with count tiles, column rows, decision chip and opened-after-decision flag.
 
 6 December 2026 - B14/H2 evidence access record part 2/2: Scans I reviewed page for staff and super-admin Evidence access tab with decisions.

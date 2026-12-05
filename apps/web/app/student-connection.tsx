@@ -2,6 +2,7 @@
 import {StudentGuardianDetails} from "./student-guardian-details";
 import { RefreshButton } from "../components/ui/refresh-button";
 import Link from "next/link";
+import {usePathname} from "next/navigation";
 import {useState} from "react";
 import {useInfiniteQuery, useQuery} from "@tanstack/react-query";
 import {api, type Session, type components} from "@bcs/api-client";
@@ -34,6 +35,7 @@ export function StudentConnection({session, onSessionChange, compact=false}: {se
     catch {setRefreshError(true);} finally {setRefreshing(false);}
   }
   const rows=invitations.data?.pages.flatMap(page=>page.items)??[];
+  const onDashboard=usePathname()==="/dashboard";
   if(compact&&!linked&&(!rows.length||invitations.error))return null;
   return <section className="care-card student-connection" aria-label={appText("Your student access")}>
     <header className="student-access-header"><span className="student-access-symbol" aria-hidden="true"><Link2 size={24} /></span><h2>{appText(linked&&learner&&!context.error?"Your learning profile is ready":"Your student access")}</h2><InfoTooltip label={appText("Your student access")} items={[appText("Acknowledgment confirms the relationship you recognize. It does not make you an adult or replace separate guardian consent."),appText("Relationship approval is separate from learning permission and profile setup.")]} /></header>
@@ -45,7 +47,7 @@ export function StudentConnection({session, onSessionChange, compact=false}: {se
       <div className="student-access-ready-layout"><div className="student-access-profile-details"><h3>{learner.alias}</h3>
       {management.error?<p role="alert">{appText("Your learning permissions could not be confirmed. Open your permissions page before making decisions.")}</p>:management.data&&<p className="student-profile-management"><LearningManagementBadge label={appText(guardianManagementLabels[management.data.mode])} items={[appText("Your guardian has completed your education profile. Review your details and current permissions before choosing a teacher."),appText("Learning consent, account access and financial commencement remain with your guardian.")]} /></p>}
       </div><StudentGuardianDetails session={session} compact/></div>
-      <FilterButtonGroup className="student-profile-actions"><FilterButton asChild accent><Link href="/dashboard">{appText("Open dashboard")}</Link></FilterButton><FilterButton asChild><Link href="/dashboard/learning-management">{appText("Review learning permissions")}</Link></FilterButton><FilterButton asChild><Link href="/onboarding/student">{appText("Review education details")}</Link></FilterButton></FilterButtonGroup>
+      <FilterButtonGroup className="student-profile-actions">{!onDashboard&&<FilterButton asChild accent><Link href="/dashboard">{appText("Open dashboard")}</Link></FilterButton>}<FilterButton asChild accent={onDashboard}><Link href="/dashboard/learning-management">{appText("Review learning permissions")}</Link></FilterButton><FilterButton asChild><Link href="/onboarding/student">{appText("Review education details")}</Link></FilterButton></FilterButtonGroup>
     </section>}
     {!linked&&!invitations.error&&rows.map(row=>{
       const confirm=["DRAFT","PENDING"].includes(row.status)&&!row.studentAcknowledgedAt;

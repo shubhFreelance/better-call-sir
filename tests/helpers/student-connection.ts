@@ -177,3 +177,12 @@ test("teacher receives direct requests immediately with collapsed learning detai
  await card.locator("summary").click();await expect(card.getByText("Monday 5pm IST",{exact:true})).toBeVisible();
  await expect(card.getByRole("button",{name:"Accept enquiry",exact:true})).toBeVisible();
 });
+test("on the student dashboard the ready profile card does not offer Open dashboard",async({page})=>{
+ await dashboard(page,"STUDENT");
+ await page.route("**/api/v1/onboarding/student/context",route=>route.fulfill({json:{learner:{id:child,alias:"Synthetic Amit",education:{stage:"SCHOOL",grade:8,board:"CBSE",institutionName:"Synthetic School",subjects:["Maths"]}},progress:{},authority:"GUARDIAN_MANAGED"}}));
+ await page.route("**/api/v1/children/*/learning-management",route=>route.fulfill({json:{childId:child,mode:"SHARED",canManageLearning:true}}));
+ await page.goto("/dashboard");
+ const card=page.locator(".student-connection");await expect(card.getByRole("heading",{name:"Your learning profile is ready"})).toBeVisible();
+ await expect(card.getByRole("link",{name:"Open dashboard",exact:true})).toHaveCount(0);
+ await expect(card.getByRole("link",{name:"Review learning permissions",exact:true})).toHaveAttribute("data-accent","true");
+});
