@@ -7445,3 +7445,25 @@ html body .guardian-acknowledgment .guardian-management-summary {display:grid;ga
 .guardian-acknowledgment .care-check {padding:10px 12px;font-size:12px;}
 .guardian-ack-refresh {display:flex;justify-content:flex-end;}
 @media(max-width:640px){.guardian-ack-facts,.guardian-acknowledgment fieldset.guardian-ack-choices {grid-template-columns:minmax(0,1fr);}}
+/* Verification summary and report upload in the compact dashboard style. */
+html body .verification-summary-card {display:grid;gap:14px;padding:18px;border:1px solid #E2E5D6;border-radius:14px;background:#FFFFFF;}
+.verification-summary-head {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.verification-summary-head>div {display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;}
+.verification-summary-head h4 {margin:0;color:#034F46;font-size:15px;font-weight:700;overflow-wrap:anywhere;}
+.verification-summary-head .filter-button {min-height:44px;font-size:12px;}
+.verification-summary-card .verification-summary-fields {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;padding:12px 14px;border-radius:10px;background:#FFFFEB;}
+.verification-summary-card .verification-summary-management {display:block;margin:0;justify-content:initial;}
+.verification-summary-fields dt {color:#52655F;font-size:11px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;}
+.verification-summary-fields dd {margin:4px 0 0;color:#034F46;font-size:13px;font-weight:600;overflow-wrap:anywhere;}
+.verification-summary-fields .evidence-scan-status {display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;}
+html body .guardian-verification-editor .guardian-report-upload {display:grid;gap:12px;padding:18px;margin-block:16px;border:1px solid #D9E4DF;border-radius:14px;background:#EEF5F3;}
+.guardian-report-upload header {margin:0;}
+.guardian-verification-editor .guardian-report-upload header h4 {font-size:15px;}
+.guardian-report-upload .guardian-upload-hint {margin:0;color:#52655F;font-size:12px;line-height:1.6;}
+.guardian-report-upload > label {font-size:12px;}
+.guardian-report-upload input[type=file] {padding:12px;font-size:12px;}
+.guardian-report-upload > .filter-button {margin-top:0;width:100%;}
+@media(max-width:640px){.verification-summary-card .verification-summary-fields {grid-template-columns:minmax(0,1fr);}}
+html body .guardian-verification-editor .verification-summary-card, html body .guardian-staff-review .verification-summary-card {display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:18px;border:1px solid #E2E5D6;background:#FFFFFF;}
+html body .verification-summary-card .verification-summary-fields dt {margin:0;color:#52655F;font-size:11px;font-weight:600;}
+html body .verification-summary-card .verification-summary-fields dd {margin:4px 0 0;font-size:13px;line-height:1.5;}

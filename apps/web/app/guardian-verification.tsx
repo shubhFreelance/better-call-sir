@@ -20,7 +20,7 @@ import { InfoTooltip } from "../components/ui/info-tooltip";
 import { LearningManagementBadge } from "../components/ui/learning-management-badge";
 import { StatusBadge } from "../components/ui/status-controls";
 import { GuardianDocumentPreview } from "./guardian-document-preview";
-import { CircleCheck, CircleX, Clock3, Eye, Info, LoaderCircle, Plus, ShieldCheck, UploadCloud, UserPlus } from "lucide-react";
+import { CircleCheck, CircleX, Clock3, Eye, Info, LoaderCircle, Pencil, Plus, ShieldCheck, UploadCloud, UserPlus } from "lucide-react";
 type Child = components["schemas"]["Child"];
 type Verification = components["schemas"]["GuardianVerification"];
 type Application = components["schemas"]["GuardianVerificationInput"];
@@ -551,57 +551,36 @@ function ApplicationFields({
 }
 function VerificationSummary({ record: r,
   staff = false,
+  action,
 }: { record: Verification;
   staff?: boolean;
+  action?: React.ReactNode;
 }) {
   const { appText } = useAppTranslation();
+  const deleted = r.status === "DELETED",
+    [scan, scanTone, ScanIcon] = !r.evidence ? ["No image uploaded", "neutral", UploadCloud] as const
+      : r.evidence.status === "CLEAN" ? ["Scan cleared", "success", CircleCheck] as const
+      : r.evidence.status === "INFECTED" ? ["Unsafe file — replace the image", "danger", CircleX] as const
+      : r.evidence.status === "DELETED" ? ["Deleted", "neutral", Info] as const
+      : r.scanStatus === "RETRY_REQUIRED" ? ["Safety scan needs recovery", "danger", CircleX] as const
+      : ["Scan pending", "warning", Clock3] as const;
   return (
     <>
       <section className="staff-summary verification-summary-card">
-        <div className="verification-summary-management">
-          <LearningManagementBadge label={appText(guardianManagementLabels[r.managementMode])} items={[appText("The student sees this choice before acknowledging the relationship. Management permissions are separate from learning-data consent.")]} />
-        </div>
-      <dl className="verification-summary-fields">
-        <dt>{appText("Guardian")}</dt>
-        <dd>
-          {r.status === "DELETED"
-            ? appText("Deleted guardian")
-            : r.guardianName}
-        </dd>
-        <dt>{appText("Learner")}</dt>
-        <dd>
-          {r.status === "DELETED" ? appText("Deleted learner") : r.learnerName}
-        </dd>
-        <dt>{appText("Status")}</dt>
-        <dd>{appText(statuses[r.status])}</dd>
-        <dt>{appText("Student acknowledgment")}</dt>
-        <dd>
-          {appText(
-            r.studentAcknowledgedAt
-              ? "Acknowledgment recorded"
-              : "Awaiting student or staff-observed acknowledgment",
-          )}
-        </dd>
-        <dt>{appText("School report")}</dt>
-        <dd>
-          <span className="evidence-scan-status">
-          {r.evidence
-            ? appText(
-                r.evidence.status === "CLEAN"
-                  ? "Scan cleared"
-                  : r.evidence.status === "INFECTED"
-                    ? "Unsafe file — replace the image"
-                    : r.evidence.status === "DELETED"
-                      ? "Deleted"
-                      : r.scanStatus === "RETRY_REQUIRED"
-                        ? "Safety scan needs recovery"
-                        : "Scan pending",
-              )
-            : appText("No image uploaded")}
-          {r.evidence?.status === "CLEAN" && <GuardianDocumentPreview key={r.evidence.id} evidenceId={r.evidence.id} learnerName={r.learnerName} />}
-          </span>
-        </dd>
-      </dl>
+        <header className="verification-summary-head">
+          <div>
+            <h4>{deleted ? appText("Deleted learner") : r.learnerName}</h4>
+            <StatusBadge label={appText(statuses[r.status])} tone={r.status === "APPROVED" ? "success" : ["REJECTED", "REVOKED", "CANCELLED"].includes(r.status) ? "danger" : r.status === "DELETED" ? "neutral" : "warning"} icon={r.status === "APPROVED" ? CircleCheck : Clock3} />
+          </div>
+          {action}
+        </header>
+        <dl className="verification-summary-fields">
+          <div><dt>{appText("Guardian")}</dt><dd>{deleted ? appText("Deleted guardian") : r.guardianName}</dd></div>
+          <div><dt>{appText("Learner")}</dt><dd>{deleted ? appText("Deleted learner") : r.learnerName}</dd></div>
+          <div className="verification-summary-management"><dt>{appText("Who manages learning")}</dt><dd><LearningManagementBadge label={appText(guardianManagementLabels[r.managementMode])} items={[appText("The student sees this choice before acknowledging the relationship. Management permissions are separate from learning-data consent.")]} /></dd></div>
+          <div><dt>{appText("Student acknowledgment")}</dt><dd><StatusBadge label={appText(r.studentAcknowledgedAt ? "Acknowledgment recorded" : "Awaiting student or staff-observed acknowledgment")} tone={r.studentAcknowledgedAt ? "success" : "warning"} icon={r.studentAcknowledgedAt ? CircleCheck : Clock3} /></dd></div>
+          <div><dt>{appText("School report")}</dt><dd><span className="evidence-scan-status"><StatusBadge label={appText(scan)} tone={scanTone} icon={ScanIcon} />{r.evidence?.status === "CLEAN" && <GuardianDocumentPreview key={r.evidence.id} evidenceId={r.evidence.id} learnerName={r.learnerName} />}</span></dd></div>
+        </dl>
       </section>
       {r.evidence?.status === "QUARANTINED" && (
         <Notice>
@@ -1010,19 +989,8 @@ function OwnerVerification({
           ) : (
             r && (
               <>
-                <VerificationSummary record={r} />
-                {!r.studentAcknowledgedAt&&editable(r)&&<aside className="guardian-student-confirmation-notice" role="note">
-                  <Info size={18} aria-hidden="true"/><div><strong>{appText("Student confirmation required")}</strong><p>{appText(r.acknowledgmentMethod==="STUDENT_ACCOUNT"
-                    ? "Ask {0} to sign in and confirm you as their guardian before staff approval."
-                    : "Before approval, {0} must confirm you as their guardian during the staff call.",[r.learnerName])}</p></div>
-                  {r.acknowledgmentMethod==="STAFF_CALL"&&<InfoTooltip label={appText("Student sign-in confirmation")} items={[appText("To confirm by sign-in instead, choose the student's separate email account in relationship details.")]}/>}
-                </aside>}
-                {!r.studentAcknowledgedAt&&editable(r)&&<StudentAccessGuidance />}
-                {r.status === "APPROVED" && !r.studentAccountId && <StudentAccessGuidance learnerId={r.learnerId || undefined} blocked={locked} />}
-                {editable(r) && (
-                  <>
-                    <Button
-                      variant="outline"
+                <VerificationSummary record={r} action={editable(r) && (
+                    <FilterButton
                       disabled={locked}
                       onClick={() => {
                         setApplication({
@@ -1038,17 +1006,29 @@ function OwnerVerification({
                         setPermission(false);
                       }}
                     >
+                      <Pencil size={14} aria-hidden="true" />
                       {appText("Edit relationship details")}
-                    </Button>
+                    </FilterButton>
+                )} />
+                {!r.studentAcknowledgedAt&&editable(r)&&<aside className="guardian-student-confirmation-notice" role="note">
+                  <Info size={18} aria-hidden="true"/><div><strong>{appText("Student confirmation required")}</strong><p>{appText(r.acknowledgmentMethod==="STUDENT_ACCOUNT"
+                    ? "Ask {0} to sign in and confirm you as their guardian before staff approval."
+                    : "Before approval, {0} must confirm you as their guardian during the staff call.",[r.learnerName])}</p></div>
+                  {r.acknowledgmentMethod==="STAFF_CALL"&&<InfoTooltip label={appText("Student sign-in confirmation")} items={[appText("To confirm by sign-in instead, choose the student's separate email account in relationship details.")]}/>}
+                </aside>}
+                {!r.studentAcknowledgedAt&&editable(r)&&<StudentAccessGuidance />}
+                {r.status === "APPROVED" && !r.studentAccountId && <StudentAccessGuidance learnerId={r.learnerId || undefined} blocked={locked} />}
+                {editable(r) && (
+                  <>
                     <section className="guardian-evidence-step guardian-report-upload" aria-busy={reading || uploading}>
                       <header><UploadCloud size={24} aria-hidden="true" /><h4>{appText("Upload the school report")}</h4>
                         <InfoTooltip label={appText("Upload the school report")} items={[appText("Keep the learner and guardian names visible. Crop unrelated grades, identifiers and other pupils. The image stays private and must pass a safety scan.")]} />
                       </header>
-                      <small>
+                      <p className="guardian-upload-hint">
                         {appText(
                           "PNG or JPEG, up to 5 MiB. Report images are never public.",
                         )}
-                      </small>
+                      </p>
                       <label>
                         {appText("School marksheet or performance-card image")}
                         <Input
@@ -1059,7 +1039,7 @@ function OwnerVerification({
                           onChange={(e) => chooseFile(e.target.files?.[0])}
                         />
                       </label>
-                      <Button
+                      <FilterButton accent
                         disabled={locked || !file}
                         onClick={async () => {
                           setUploading(true);
@@ -1072,8 +1052,9 @@ function OwnerVerification({
                           }); } finally { setUploading(false); }
                         }}
                       >
+                        <UploadCloud size={16} aria-hidden="true" />
                         {appText("Upload school report")}
-                      </Button>
+                      </FilterButton>
                       {(reading || uploading) && <div className="report-upload-progress" role="status"><LoaderCircle className="upload-spinner" size={18} aria-hidden="true" />{appText(reading ? "Preparing document…" : "Uploading document…")}<span className="upload-progress-track" aria-hidden="true" /></div>}
                     </section>
                     {!consentActive && (
