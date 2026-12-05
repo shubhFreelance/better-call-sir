@@ -4,7 +4,8 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { Mail, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
+import { PageBanner } from "../components/ui/page-banner";
 import { api, type Session, type components } from "@bcs/api-client";
 import { Button } from "../components/ui/button";
 import { Textarea } from "../components/ui/textarea";
@@ -90,22 +91,28 @@ export function NotificationWorkspace({
     }).format(new Date(value));
   return (
     <section className="delivery-workspace">
-      <header className="delivery-header">
-        <div className="delivery-context">
-          {staff ? <ShieldCheck size={20} /> : <Mail size={20} />}
-          <span>
-            {appText(staff ? "Delivery operations" : "Account updates")}
-          </span>
-        </div>
-        <h1>
-          {appText(staff ? "Email delivery & recovery" : "Notifications")}
-        </h1>
-        <p>
-          {appText(
+      {staff ? (
+        <header className="delivery-header">
+          <div className="delivery-context">
+            <ShieldCheck size={20} />
+            <span>{appText("Delivery operations")}</span>
+          </div>
+          <h1>{appText("Email delivery & recovery")}</h1>
+          <p>
+            {appText(
+              "Follow the delivery record, from a queued update to a signed provider receipt.",
+            )}
+          </p>
+        </header>
+      ) : (
+        <PageBanner
+          icon={ShieldCheck}
+          title={appText("Notifications")}
+          description={appText(
             "Follow the delivery record, from a queued update to a signed provider receipt.",
           )}
-        </p>
-      </header>
+        />
+      )}
       {!allowed ? (
         <Notice error>
           {appText("Email recovery requires an authorized staff account.")}

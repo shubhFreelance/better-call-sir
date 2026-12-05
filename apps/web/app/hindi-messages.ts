@@ -1508,6 +1508,8 @@ export const hindiMessages: Record<string, string> = {
     "आपका प्रवेश समाप्त हो गया है। फिर साइन इन करें।",
   "Sign in to continue.": "जारी रखने के लिए साइन इन करें।",
   "Your session ended.": "आपका सत्र समाप्त हो गया।",
+  "Your guardian, their verification status and who manages your learning.":
+    "आपके अभिभावक, उनकी सत्यापन स्थिति और आपकी पढ़ाई के निर्णय कौन लेता है।",
   "To keep your account private, you were signed out. Sign in again to pick up where you left off.":
     "आपके खाते को निजी रखने के लिए आपको साइन आउट किया गया। जहाँ छोड़ा था वहीं से जारी रखने के लिए फिर से साइन इन करें।",
   "Your role cannot perform this action.":

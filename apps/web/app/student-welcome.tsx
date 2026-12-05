@@ -4,7 +4,8 @@ import { RefreshButton } from "../components/ui/refresh-button";
 import { useAppTranslation } from "./locale";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { BookOpen, Pencil, Plus } from "lucide-react";
+import { BookOpen, Pencil, Plus, Settings } from "lucide-react";
+import { PageBanner } from "../components/ui/page-banner";
 import { InfoTooltip } from "../components/ui/info-tooltip";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, type Session, type components } from "@bcs/api-client";
@@ -50,14 +51,11 @@ export function StudentWelcome({ session }: { session: Session }) {
   return (
     <div className="student-welcome">
       <ActionToast key={notice.id} message={notice.message ? appText(notice.message) : ""} error={notice.error} />
-      <header className="wizard-title">
-        <h1>{appText("Set up your student space.")}</h1>
-        <p>
-          {appText(
-            "Review your education and learning preferences before saving.",
-          )}{" "}
-        </p>
-      </header>
+      <PageBanner
+        icon={Settings}
+        title={appText("Set up your student space.")}
+        description={appText("Review your education and learning preferences before saving.")}
+      />
       <div>
         <div className="student-welcome-main">
           {query.isPending ? (

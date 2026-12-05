@@ -14,7 +14,8 @@ import {
 } from "@bcs/api-client";
 import { Button } from "../components/ui/button";
 import { FilterButton, FilterButtonGroup } from "../components/ui/filter-button";
-import { Eye } from "lucide-react";
+import { Eye, Users } from "lucide-react";
+import { PageBanner } from "../components/ui/page-banner";
 import { Modal } from "../components/ui/modal";
 import { LearningManagementBadge } from "../components/ui/learning-management-badge";
 import { Input } from "../components/ui/input";
@@ -128,17 +129,16 @@ export function ManagedStudentLearning({ session }: { session: Session }) {
   }
   return (
     <section className="care-workspace managed-learning-workspace">
-      <header>
-        <h1>{appText("My teacher choices")}</h1>
-        <p>
-          {appText(
-            "Choose a teacher for each subject, follow replies and keep your guardian involved when you want help.",
-          )}
-        </p>
-        <Link className="inline-link" href="/dashboard/learning-management">
-          {appText("Review who manages learning")}
-        </Link>
-      </header>
+      <PageBanner
+        icon={Users}
+        title={appText("My teacher choices")}
+        description={appText(
+          "Choose a teacher for each subject, follow replies and keep your guardian involved when you want help.",
+        )}
+      />
+      <Link className="inline-link managed-learning-review-link" href="/dashboard/learning-management">
+        {appText("Review who manages learning")}
+      </Link>
       {(dashboard.isPending || management.isPending || history.isPending) && (
         <p role="status">{appText("Loading your learning choices…")}</p>
       )}

@@ -9,6 +9,7 @@ import { Button } from "../components/ui/button";
 import { LearningManagementBadge } from "../components/ui/learning-management-badge";
 import { FilterButton, FilterButtonGroup } from "../components/ui/filter-button";
 import { ShieldCheck, UsersRound } from "lucide-react";
+import { PageBanner } from "../components/ui/page-banner";
 import { Notice, Feedback, useDecision } from "./tuition-workflow";
 import { useAppTranslation } from "./locale";
 type Mode = components["schemas"]["LearningManagement"]["mode"];
@@ -82,17 +83,13 @@ export function LearningManagementWorkspace({ session }: { session: Session }) {
   }, [editing]);
   return (
     <section className="care-workspace learning-management-workspace">
-      <header className="management-page-heading">
-        <UsersRound size={26} aria-hidden="true" />
-        <div>
-        <h1>{appText("Who manages learning?")}</h1>
-        <p>
-          {appText(
-            "A clear choice for your family. Learning decisions stay separate from consent, account access and financial commitments.",
-          )}
-        </p>
-        </div>
-      </header>
+      <PageBanner
+        icon={UsersRound}
+        title={appText("Who manages learning?")}
+        description={appText(
+          "A clear choice for your family. Learning decisions stay separate from consent, account access and financial commitments.",
+        )}
+      />
       {profiles.isPending && (
         <p role="status">{appText("Loading learner profiles…")}</p>
       )}

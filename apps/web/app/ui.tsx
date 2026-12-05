@@ -6,6 +6,7 @@ import {PromotionsWorkspace} from "./promotions-workspace";
 import {SponsoredTeachers} from "./sponsored-teachers";
 import { RefreshButton } from "../components/ui/refresh-button";
 import { ActionToast } from "../components/ui/action-toast";
+import { PageBanner } from "../components/ui/page-banner";
 import { SignedInIdentity } from "../components/ui/signed-in-identity";
 import { useAccountEntry } from "./account-entry";
 import { LandingMotion } from "./landing-motion";
@@ -305,15 +306,18 @@ function PageTitle({
   subtitle,
   action,
   lang,
+  icon,
 }: {
   eyebrow: string;
   title: string;
   subtitle: string;
   action?: ReactNode;
   lang?: "en" | "hi";
+  icon?: LucideIcon;
 }) {
   const { appText, appError, appLocale, appCurriculum } = useAppTranslation();
 
+  if (icon) return <PageBanner icon={icon} lang={lang} title={appText(title)} description={appText(subtitle)} />;
   return (
     <div className="page-title" lang={lang}>
       <div>
@@ -2660,6 +2664,11 @@ function DashboardPage({ tab }: { tab: string }) {
       {d && (
         <>
           <PageTitle
+            icon={
+              ["GUARDIAN", "STUDENT"].includes(session.account.role)
+                ? ({ "/dashboard/requests": Users, "/dashboard/arrangements": RefreshCw, "/dashboard/family": ShieldCheck, "/dashboard/privacy": ShieldCheck } as Record<string, LucideIcon>)[tab]
+                : undefined
+            }
             lang={tab.endsWith("privacy") ? (hindi ? "hi" : "en") : undefined}
             eyebrow={
               session.account.role === "ADMIN"
@@ -2726,6 +2735,8 @@ function DashboardPage({ tab }: { tab: string }) {
                     ? appText(
                         "Review teacher options, demo progress and your tuition agreement.",
                       )
+                    : tab.endsWith("arrangements")
+                      ? appText("Agreed tuition, help and replacement")
                     : tab.endsWith("privacy")
                       ? hindi
                         ? "हर अनुरोध की समीक्षा करें और मौजूदा स्थिति देखें।"

@@ -7,6 +7,7 @@ import {BookOpen,CheckCircle2,Clock3,Plus} from "lucide-react";
 import {FilterButton,FilterButtonGroup} from "../components/ui/filter-button";
 import {StatusBadge} from "../components/ui/status-controls";
 import {RefreshButton} from "../components/ui/refresh-button";
+import {PageBanner} from "../components/ui/page-banner";
 import {useHistory,HistoryPages} from "./history";
 import {useMonthlyBooking} from "./monthly-hiring";
 import {useAppTranslation} from "./locale";
@@ -26,7 +27,7 @@ export function GuardianEnquiryOverview({session,completedId,subject,learnerId,t
  const checking=selectedIntent&&!justSubmitted&&!!completedId&&current.isPending;
  const rows=[...(submitted?[submitted]:[]),...(requests.data?.items??[])].filter((row,index,all)=>all.findIndex(item=>item.id===row.id)===index);
  return <section className="guardian-enquiry-overview">
-  <header className="guardian-enquiry-overview-heading"><BookOpen size={24} aria-hidden="true"/><div><h1 ref={heading} tabIndex={-1}>{appText(justSubmitted?"Your tuition request is saved.":"Your subject enquiries")}</h1><p>{appText("Each subject has its own enquiry. Saved requests stay unchanged when you start another.")}</p></div></header>
+  <PageBanner icon={BookOpen} headingRef={heading} title={appText(justSubmitted?"Your tuition request is saved.":"Your subject enquiries")} description={appText("Each subject has its own enquiry. Saved requests stay unchanged when you start another.")}/>
   {checking&&<p role="status">{appText("Checking your selected subject…")}</p>}
   <div className="student-spaces-grid">
   {newSelection&&<article className="student-subject-card enquiry-selection-card" aria-label={appText("New enquiry: {0}",[appCurriculum(subject)])}>

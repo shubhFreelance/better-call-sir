@@ -343,7 +343,7 @@ export function learningManagementTests() {
     if(hindi) await chooseHindi(page);
     await fixture(page,{mode:"STUDENT_LED"});await page.setViewportSize({width:hindi?320:1440,height:1000});await page.goto("/dashboard/learning-management");
     const workspace=page.locator(".learning-management-workspace");
-    await expect(workspace.locator(".management-page-heading")).toHaveCSS("background-color","rgb(3, 79, 70)");
+    await expect(workspace.locator(".page-banner")).toHaveCSS("background-color","rgb(3, 79, 70)");
     await expect(workspace.locator(".management-current p")).toHaveCSS("font-size","13px");
     await expect(workspace.locator(".management-permission-note p")).toHaveCSS("font-size","12px");
     const info=workspace.locator(".management-current .info-tooltip-trigger");await info.focus();await info.press("Enter");await expect(page.getByRole("tooltip").locator("li")).toHaveCount(2);await page.keyboard.press("Escape");

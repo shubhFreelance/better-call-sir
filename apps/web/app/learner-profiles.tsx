@@ -10,7 +10,8 @@ import { Button } from "../components/ui/button";
 import { FilterButton, FilterButtonGroup } from "../components/ui/filter-button";
 import { Input } from "../components/ui/input";
 import { Alert, AlertDescription } from "../components/ui/alert";
-import { Info, Pencil } from "lucide-react";
+import { GraduationCap, Info, Pencil } from "lucide-react";
+import { PageBanner } from "../components/ui/page-banner";
 import { CardSearch } from "../components/ui/card-search";
 import { InfoTooltip } from "../components/ui/info-tooltip";
 type Profile = components["schemas"]["LearnerProfile"];
@@ -375,17 +376,16 @@ export function LearnerProfiles({ session, targetName, targetId }: { session: Se
   }
   return (
     <section className="learner-profiles">
-      {!targetName && <header className="wizard-title">
-        <h1>
-          {session.account.role === "STUDENT"
+      {!targetName && <>
+        <PageBanner
+          icon={GraduationCap}
+          title={session.account.role === "STUDENT"
             ? appText("Your education profile.")
             : appText("Manage children & learners")}
-        </h1>
-        <p>
-          {appText(
+          description={appText(
             "Add each child separately: verify your relationship, review learning permission, then complete their education details. Approval for one child does not cover another.",
-          )}{" "}
-        </p>
+          )}
+        />
         <div className="learner-profile-navigation">
           <Button asChild variant="ghost">
             <Link href="/dashboard">{appText("Back to dashboard")}</Link>
@@ -403,7 +403,7 @@ export function LearnerProfiles({ session, targetName, targetId }: { session: Se
             </>
           )}
         </div>
-      </header>}
+      </>}
       <div className="learner-profile-layout">
         <div className="learner-profile-intro">
           <h2>{appText("Start with the learner.")}</h2>

@@ -7,6 +7,8 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api, ApiError, type Session, type components } from "@bcs/api-client";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
+import { PageBanner } from "../components/ui/page-banner";
+import { Users } from "lucide-react";
 import { Notice, useDecision } from "./tuition-workflow";
 import { StudentFeedback } from "./independent-journey";
 import { StudentForm, EducationSummary } from "./independent-student";
@@ -64,13 +66,12 @@ export function StudentSupporters({
     );
   return (
     <section className="student-workspace" lang={hindi ? "hi" : "en"}>
-      <h1>
-        {owner
+      <PageBanner
+        icon={Users}
+        title={owner
           ? t("Choose your learning support", "पढ़ाई में मदद चुनें")
           : t("Supported students", "जिन विद्यार्थियों की आप मदद करते हैं")}
-      </h1>
-      <p>
-        {owner
+        description={owner
           ? t(
               "Keep managing your own learning, or invite someone you trust. You keep ownership of your account and can remove access at any time.",
               "अपनी पढ़ाई खुद सँभालें या भरोसेमंद व्यक्ति को बुलाएँ। खाते के मालिक आप रहेंगे और अनुमति कभी भी हटा सकते हैं।",
@@ -79,7 +80,7 @@ export function StudentSupporters({
               "Accept only invitations you recognize. This support is separate from your own family profiles and does not transfer account ownership.",
               "केवल पहचाने हुए आमंत्रण स्वीकारें। यह मदद आपकी पारिवारिक प्रोफ़ाइल से अलग है और खाते का मालिक नहीं बदलती।",
             )}
-      </p>
+      />
       <div className="student-support-explainer">
         <h2>
           {appText(t("Decide what help you want", "तय करें कि कैसी मदद चाहिए"))}
