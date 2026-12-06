@@ -36622,6 +36622,7 @@
                 "AWAITING",
                 "CONFIRMED",
                 "STARTED",
+                "PAUSED",
                 "CLOSED"
               ]
             }
@@ -36993,6 +36994,171 @@
             }
           }
         ]
+      }
+    },
+    "/staff/tuitions/{kind}/{id}/actions": {
+      "post": {
+        "operationId": "actOnStaffTuition",
+        "tags": [
+          "tuition-register"
+        ],
+        "summary": "Pause, resume, close or start a replacement on a tuition with a reason. Close and replace end the tuition; replace opens a new assisted enquiry for the same learner needs.",
+        "security": [
+          {
+            "cookieSession": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "action",
+                  "reason",
+                  "confirmed"
+                ],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "PAUSE",
+                      "RESUME",
+                      "CLOSE",
+                      "REPLACE"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  },
+                  "confirmed": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PLACEMENT",
+                "INDEPENDENT"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Backend-confirmed result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TuitionRegisterItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required/expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership, consent, CSRF or Origin denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or inaccessible resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version, eligibility, reservation or retry conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Provider unavailable or feature paused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/staff/tuitions/{kind}/{id}/notes": {
@@ -55331,7 +55497,9 @@
           "teacherConfirmed",
           "startedOn",
           "createdAt",
-          "closedAt"
+          "closedAt",
+          "pausedAt",
+          "pauseReason"
         ],
         "properties": {
           "kind": {
@@ -55354,6 +55522,7 @@
               "AWAITING",
               "CONFIRMED",
               "STARTED",
+              "PAUSED",
               "CLOSED"
             ]
           },
@@ -55416,6 +55585,19 @@
               "null"
             ],
             "format": "date-time"
+          },
+          "pausedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "pauseReason": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -55455,7 +55637,8 @@
               "awaiting",
               "confirmed",
               "started",
-              "closed"
+              "closed",
+              "paused"
             ],
             "properties": {
               "awaiting": {
@@ -55468,6 +55651,9 @@
                 "type": "integer"
               },
               "closed": {
+                "type": "integer"
+              },
+              "paused": {
                 "type": "integer"
               }
             }
@@ -55496,7 +55682,9 @@
           "createdAt",
           "closedAt",
           "timeline",
-          "notes"
+          "notes",
+          "pausedAt",
+          "pauseReason"
         ],
         "properties": {
           "kind": {
@@ -55519,6 +55707,7 @@
               "AWAITING",
               "CONFIRMED",
               "STARTED",
+              "PAUSED",
               "CLOSED"
             ]
           },
@@ -55651,6 +55840,19 @@
             "items": {
               "$ref": "#/components/schemas/TuitionStaffNote"
             }
+          },
+          "pausedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "pauseReason": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

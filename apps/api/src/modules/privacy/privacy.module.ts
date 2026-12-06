@@ -19,6 +19,7 @@ async function erase(db:DB,scope:string,resourceId:string,accountId:string){
  const independentIds=scope==='ACCOUNT'?(await db.studentArrangement.findMany({where:{OR:[{studentAccountId:accountId},...(erasedTeacher?[{teacherId:erasedTeacher.id}]:[])]},select:{id:true}})).map(a=>a.id):[];
  await db.tuitionBooking.deleteMany({where:{resourceId:{in:[...placementIds,...independentIds]}}});
  await db.tuitionStaffNote.deleteMany({where:{resourceId:{in:[...placementIds,...independentIds]}}});
+ await db.tuitionPause.deleteMany({where:{resourceId:{in:[...placementIds,...independentIds]}}});
  for(const id of placementIds)await db.idempotency.deleteMany({where:{operation:{contains:'/tuition-bookings/PLACEMENT/'+id}}});
  for(const id of independentIds)await db.idempotency.deleteMany({where:{operation:{contains:'/tuition-bookings/INDEPENDENT/'+id}}});
  await db.directEnquiry.updateMany({where:{id:{in:directIds}},data:{proposal:Prisma.DbNull,version:{increment:1}}});

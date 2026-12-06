@@ -3971,6 +3971,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/tuitions/{kind}/{id}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause, resume, close or start a replacement on a tuition with a reason. Close and replace end the tuition; replace opens a new assisted enquiry for the same learner needs. */
+        post: operations["actOnStaffTuition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/tuitions/{kind}/{id}/notes": {
         parameters: {
             query?: never;
@@ -8007,7 +8024,7 @@ export interface components {
             id: string;
             region: string;
             /** @enum {string} */
-            stage: "AWAITING" | "CONFIRMED" | "STARTED" | "CLOSED";
+            stage: "AWAITING" | "CONFIRMED" | "STARTED" | "PAUSED" | "CLOSED";
             status: string;
             learnerName: string;
             familyName: string;
@@ -8024,6 +8041,9 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             closedAt: string | null;
+            /** Format: date-time */
+            pausedAt: string | null;
+            pauseReason: string | null;
         };
         TuitionRegisterPage: {
             items: components["schemas"]["TuitionRegisterItem"][];
@@ -8035,6 +8055,7 @@ export interface components {
                 confirmed: number;
                 started: number;
                 closed: number;
+                paused: number;
             };
         };
         TuitionRegisterDetail: {
@@ -8044,7 +8065,7 @@ export interface components {
             id: string;
             region: string;
             /** @enum {string} */
-            stage: "AWAITING" | "CONFIRMED" | "STARTED" | "CLOSED";
+            stage: "AWAITING" | "CONFIRMED" | "STARTED" | "PAUSED" | "CLOSED";
             status: string;
             learnerName: string;
             familyName: string;
@@ -8077,6 +8098,9 @@ export interface components {
                 reason: string;
             }[];
             notes: components["schemas"]["TuitionStaffNote"][];
+            /** Format: date-time */
+            pausedAt: string | null;
+            pauseReason: string | null;
         };
         TuitionStaffNote: {
             /** Format: uuid */
@@ -28895,7 +28919,7 @@ export interface operations {
             query?: {
                 cursor?: string;
                 limit?: number;
-                stage?: "AWAITING" | "CONFIRMED" | "STARTED" | "CLOSED";
+                stage?: "AWAITING" | "CONFIRMED" | "STARTED" | "PAUSED" | "CLOSED";
                 search?: string;
                 /** @description ADMIN may filter a region; TUITION_MANAGER may name only its assigned region. */
                 region?: string;
@@ -29085,6 +29109,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TuitionContacts"];
+                };
+            };
+            /** @description Validation */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Session required/expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Role, ownership, consent, CSRF or Origin denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Missing or inaccessible resource */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Version, eligibility, reservation or retry conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Provider unavailable or feature paused */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    actOnStaffTuition: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                kind: "PLACEMENT" | "INDEPENDENT";
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    action: "PAUSE" | "RESUME" | "CLOSE" | "REPLACE";
+                    reason: string;
+                    /** @constant */
+                    confirmed: true;
+                };
+            };
+        };
+        responses: {
+            /** @description Backend-confirmed result. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TuitionRegisterItem"];
                 };
             };
             /** @description Validation */
