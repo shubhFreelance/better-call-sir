@@ -6754,4 +6754,8 @@ export const hindiMessages: Record<string, string> = {
   "Review assigned enquiries": "सौंपी गई पूछताछ देखें",
   "No enquiries yet. Families find you through search and promotions.": "अभी कोई पूछताछ नहीं। परिवार आपको खोज और प्रचार से ढूँढते हैं।",
   "Not accepted yet": "अभी स्वीकार नहीं",
+  "enquiries sent": "पूछताछ भेजी",
+  "enquiries received": "पूछताछ मिली",
+  "For {0}": "{0} के लिए",
+  "Sent": "भेजा गया",
 };

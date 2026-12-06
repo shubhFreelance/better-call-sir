@@ -8,7 +8,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from "../components
 import { currentMonth, useInsights } from "./promotion-insights";
 import { useAppTranslation } from "./locale";
 import { educationLabel } from "./learner-education";
-import { Kpi, QueueChart } from "./admin-overview";
+import { Kpi } from "./admin-overview";
 import { PageBanner } from "../components/ui/page-banner";
 import { RefreshButton } from "../components/ui/refresh-button";
 import { FilterButton } from "../components/ui/filter-button";
@@ -25,6 +25,51 @@ const outcome: Record<string, [string, "warning" | "success" | "danger" | "accen
   PROPOSAL_ACCEPTED: ["Accepted", "success", CircleCheck],
   DECLINED: ["Declined", "danger", CircleX],
 };
+
+// Status hues validated together (adjacent colour-blind separation >= 10); labels, icons and counts carry meaning too.
+const SEGMENTS = [
+  { key: "ACCEPTED", states: ["ACCEPTED", "PROPOSAL_ACCEPTED"], color: "#0F8A74" },
+  { key: "PENDING", states: ["PENDING"], color: "#D39A12" },
+  { key: "PROPOSED", states: ["PROPOSED"], color: "#8E5BB5" },
+  { key: "DECLINED", states: ["DECLINED"], color: "#C8414F" },
+] as const;
+/** Part-to-whole of enquiry outcomes: a headline total, one segmented bar and a legend with counts and shares. */
+function OutcomeCard({ counts, href, action, teacher = false }: { counts: Record<string, number>; href: string; action: string; teacher?: boolean }) {
+  const { appText } = useAppTranslation();
+  const rows = SEGMENTS.map((s) => ({ ...s, count: s.states.reduce((n, k) => n + (counts[k] ?? 0), 0), name: s.key === "PENDING" && teacher ? "Awaiting your reply" : outcome[s.key][0], icon: outcome[s.key][2] }));
+  const total = Object.values(counts).reduce((n, v) => n + v, 0);
+  const pct = (n: number) => (total ? Math.round((n / total) * 100) : 0);
+  return (
+    <section className="admin-queue outcome-card">
+      <header><h3>{appText("Enquiry outcomes")}</h3></header>
+      <p className="outcome-total"><strong>{total}</strong> <span>{appText(teacher ? "enquiries received" : "enquiries sent")}</span></p>
+      {total ? (
+        <>
+          <div className="outcome-bar" role="img" aria-label={rows.filter((r) => r.count).map((r) => `${appText(r.name)} ${r.count}`).join(", ")}>
+            {rows.filter((r) => r.count).map((r) => <span key={r.key} style={{ flexGrow: r.count, background: r.color }} title={`${appText(r.name)}: ${r.count}`} />)}
+          </div>
+          <ul className="outcome-legend">
+            {rows.filter((r) => r.count || r.key !== "PROPOSED").map((r) => {
+              const Icon = r.icon;
+              return (
+                <li key={r.key} data-empty={!r.count}>
+                  <span className="outcome-swatch" style={{ background: r.color }} aria-hidden="true" />
+                  <Icon size={14} aria-hidden="true" />
+                  <span className="outcome-name">{appText(r.name)}</span>
+                  <strong>{r.count}</strong>
+                  <small>{pct(r.count)}%</small>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      ) : (
+        <p className="admin-queue-empty">{appText(teacher ? "No enquiries yet. Families find you through search and promotions." : "No teacher enquiries yet. Find a teacher to send your first one.")}</p>
+      )}
+      <Link className="admin-queue-link" href={href}>{appText(action)}<ArrowRight size={14} aria-hidden="true" /></Link>
+    </section>
+  );
+}
 
 /** Guardian and student home: headline numbers, enquiry outcomes, learners and the latest enquiries, above the detailed sections. */
 export function FamilyOverview({ session }: { session: Session }) {
@@ -62,10 +107,7 @@ export function FamilyOverview({ session }: { session: Session }) {
         <Kpi icon={GraduationCap} name={appText("Active arrangements")} value={h?.counts.activeArrangements ?? 0} />
       </dl>
       <div className="family-overview-grid">
-        <QueueChart title="Enquiry outcomes" href={enquiriesHref} action="Open enquiries & teacher choices"
-          rows={(["PENDING", "PROPOSED", "ACCEPTED", "DECLINED"] as const)
-            .map((s) => ({ label: appText(outcome[s][0]), count: s === "ACCEPTED" ? count("ACCEPTED", "PROPOSAL_ACCEPTED") : count(s) }))
-            .filter((r, i) => r.count || i !== 1)} />
+        <OutcomeCard counts={counts} href={enquiriesHref} action="Open enquiries & teacher choices" />
         <section className="admin-queue family-learners">
           <header>
             <h3>{appText(guardian ? "Your learners" : "Your learning profile")}</h3>
@@ -78,7 +120,8 @@ export function FamilyOverview({ session }: { session: Session }) {
                   <span className="family-avatar" aria-hidden="true">{c.alias.slice(0, 1).toUpperCase()}</span>
                   <div>
                     <strong>{c.alias}</strong>
-                    <small>{appText(educationLabel(c))}{c.schoolSubjects?.length ? " · " + appText("{0} subjects", [String(c.schoolSubjects.length)]) : ""}</small>
+                    <small>{appText(educationLabel(c))}</small>
+                    {!!c.schoolSubjects?.length && <span className="family-chips">{c.schoolSubjects.slice(0, 3).map((x) => <span key={x}>{appText(x)}</span>)}{c.schoolSubjects.length > 3 && <span>+{c.schoolSubjects.length - 3}</span>}</span>}
                   </div>
                 </li>
               ))}
@@ -101,7 +144,7 @@ export function FamilyOverview({ session }: { session: Session }) {
                   <li key={e.id}>
                     <div>
                       <strong>{appText(e.subject)} · {e.teacherName}</strong>
-                      <small>{e.learner?.alias ? `${e.learner.alias} · ` : ""}{day(e.createdAt, appLocale)}</small>
+                      <small>{e.learner?.name ? appText("For {0}", [e.learner.name]) : appText("Sent")} · {day(e.createdAt, appLocale)}</small>
                     </div>
                     <StatusBadge label={appText(label)} tone={tone} icon={icon} />
                   </li>
@@ -199,10 +242,7 @@ export function TeacherOverview({ session }: { session: Session }) {
         </section>
       </div>
       <div className="teacher-overview-bottom">
-        <QueueChart title="Enquiry outcomes" href="/dashboard/enquiries" action="Review assigned enquiries"
-          rows={(["PENDING", "PROPOSED", "ACCEPTED", "DECLINED"] as const)
-            .map((s) => ({ label: appText(s === "PENDING" ? "Awaiting your reply" : outcome[s][0]), count: s === "ACCEPTED" ? count("ACCEPTED", "PROPOSAL_ACCEPTED") : count(s) }))
-            .filter((row, i) => row.count || i !== 1)} />
+        <OutcomeCard counts={counts} href="/dashboard/enquiries" action="Review assigned enquiries" teacher />
         <section className="admin-queue family-recent">
           <header>
             <h3>{appText("Latest enquiries")}</h3>
@@ -215,7 +255,7 @@ export function TeacherOverview({ session }: { session: Session }) {
                 return (
                   <li key={e.id}>
                     <div>
-                      <strong>{appText(e.subject)} · {(e.learner as { alias?: string } | null)?.alias ?? e.parentName}</strong>
+                      <strong>{appText(e.subject)} · {e.learner?.name ?? e.parentName}</strong>
                       <small>{appText("From {0}", [e.parentName])} · {day(e.createdAt, appLocale)}</small>
                     </div>
                     <StatusBadge label={appText(label)} tone={tone} icon={icon} />
