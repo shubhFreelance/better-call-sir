@@ -25,7 +25,17 @@ export const parse = <T>(schema: z.ZodType<T>, body: unknown): T => {
 };
 export const same = (a: string, b: string) => {const left=Buffer.from(a),right=Buffer.from(b);return left.length===right.length&&timingSafeEqual(left,right);};
 export const development = () => process.env.APP_MODE === 'development' && process.env.NODE_ENV !== 'production';
-export const privileged = (role:string) => ['ADMIN','OPERATOR','REVIEWER','FINANCE'].includes(role);
+export const privileged = (role:string) => ['ADMIN','OPERATOR','REVIEWER','FINANCE','TUITION_MANAGER'].includes(role);
+/** A readable browser and platform from the User-Agent header, e.g. "Edge on Windows". */
+// shortcut: pattern match for common browsers only; use a maintained parser if reports need versions.
+export function browserName(userAgent: string) {
+  const browser = /Edg\//.test(userAgent) ? "Edge" : /OPR\/|Opera/.test(userAgent) ? "Opera" : /Firefox\//.test(userAgent) ? "Firefox"
+    : /Chrome\//.test(userAgent) ? "Chrome" : /Safari\//.test(userAgent) ? "Safari" : "Unknown browser";
+  const platform = /Windows/.test(userAgent) ? "Windows" : /Android/.test(userAgent) ? "Android" : /iPhone|iPad/.test(userAgent) ? "iOS"
+    : /Mac OS X/.test(userAgent) ? "macOS" : /Linux/.test(userAgent) ? "Linux" : "unknown device";
+  return `${browser} on ${platform}`;
+}
+export const userAgentOf = (req: Pick<Request,'headers'>) => String(req.headers?.['user-agent'] ?? '').slice(0, 400);
 export type HttpRequest = Request & {requestId?:string;rawBody?:Buffer};
 export type DB = Prisma.TransactionClient;
 
@@ -86,7 +96,7 @@ export class AppService {
     return child;
   }
   async audit(db: DB, actor: Account, req: HttpRequest, action: string, id: string, reason: string, before?: Prisma.InputJsonValue, after?: Prisma.InputJsonValue) {
-    return db.audit.create({data:{actorId:actor.id,action,aggregateId:id,reason,requestId:req.requestId || randomUUID(),before,after}});
+    return db.audit.create({data:{actorId:actor.id,action,aggregateId:id,reason,requestId:req.requestId || randomUUID(),browser:userAgentOf(req)?browserName(userAgentOf(req)):null,before,after}});
   }
   async event(db: DB,type: string,id: string,version=1) {const job=await db.outbox.create({data:{type,aggregateId:id,payload:{version}}});await recordInbox(db,job);return job;}
   async once<T>(req: Request, actor: Account, operation: string, body: unknown, fn: (db: DB) => Promise<T>, authorize?: (db: DB) => Promise<unknown>, studentRecovery=false): Promise<T> {

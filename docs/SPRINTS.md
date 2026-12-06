@@ -1,5 +1,8 @@
 # Delivery board
 
+6 December 2026 - Tuition register API: Tuition manager role, register list/detail with recorded history, recorded contact views and private staff notes.
+
+
 6 December 2026 - Overview cards refined: segmented outcome bar with legend, divided learner and enquiry lists.
 
 6 December 2026 - Teacher overview: KPI strip, profile reach line chart, profile status, enquiry outcomes and latest enquiries.

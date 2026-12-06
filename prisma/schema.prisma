@@ -481,6 +481,7 @@ model Audit {
   before Json?
   after Json?
   requestId String
+  browser String?
   createdAt DateTime @default(now())
   @@index([aggregateId, createdAt])
 }
@@ -1087,4 +1088,14 @@ model PromotionActivity {
  @@index([promotionId, day])
  @@index([viewerId])
  @@index([day])
+}
+
+model TuitionStaffNote {
+ id String @id @default(uuid()) @db.Uuid
+ kind String
+ resourceId String @db.Uuid
+ authorId String @db.Uuid
+ body String
+ createdAt DateTime @default(now())
+ @@index([resourceId,createdAt])
 }
