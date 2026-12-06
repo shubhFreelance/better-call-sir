@@ -311,6 +311,8 @@ test("private evidence eye previews only on demand, retries denial and clears pr
     requests.push(route.request().url());
     return denied ? route.fulfill({status:403,json:{message:"Private server detail"}}) : route.fulfill({contentType:"application/octet-stream",headers:{"Cache-Control":"no-store"},body:imageBytes});
   });
+  const completions: {imageLoaded:boolean;secondsOpen:number}[] = [];
+  await page.route("**/api/v1/guardian-evidence-views/*/completions", route => { completions.push(route.request().postDataJSON()); return route.fulfill({status:201,json:{}}); });
   await page.goto("/dashboard/review");
   imageBytes=Buffer.from(await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=420;canvas.height=540;const ctx=canvas.getContext('2d')!;ctx.fillStyle='#fff';ctx.fillRect(0,0,420,540);ctx.fillStyle='#034F46';ctx.font='bold 22px sans-serif';ctx.fillText('Synthetic evidence',32,65);ctx.font='16px sans-serif';ctx.fillText('Private document preview test',32,110);return canvas.toDataURL('image/png').split(',')[1];}),'base64');
   const eye = page.getByRole("button",{name:"View private evidence: Identity",exact:true});
@@ -321,7 +323,7 @@ test("private evidence eye previews only on demand, retries denial and clears pr
   const deniedReads=requests.length;denied=false;await modal.getByRole("button",{name:"Retry",exact:true}).click();
   const image=modal.getByRole("img",{name:"Private evidence: Identity",exact:true});await expect(image).toBeVisible();expect(await image.evaluate((el:HTMLImageElement)=>el.naturalWidth)).toBe(420);
   expect(requests.length).toBeGreaterThan(deniedReads);expect(new Set(requests).size).toBe(requests.length);const loadedReads=requests.length;const blob=await image.getAttribute("src");
-  await modal.screenshot({path:"test-results/private-evidence-image.png"});await page.keyboard.press("Escape");await expect(modal).toHaveCount(0);await expect(eye).toBeFocused();expect(await page.evaluate(()=> (window as any).revokedPreviews)).toContain(blob);
+  await modal.screenshot({path:"test-results/private-evidence-image.png"});await page.keyboard.press("Escape");await expect(modal).toHaveCount(0);await expect(eye).toBeFocused();await expect.poll(()=>completions.map(c=>c.imageLoaded)).toEqual([false,true]);expect(await page.evaluate(()=> (window as any).revokedPreviews)).toContain(blob);
   await eye.click();await expect(page.getByRole("dialog").getByRole("img")).toBeVisible();expect(requests.length).toBeGreaterThan(loadedReads);
   await page.route(`**/api/v1/teachers/${teacher}/evidence*`,route=>route.fulfill({status:403,json:{code:'FORBIDDEN',message:'Private server detail'}}));
   await page.context().setOffline(true);await page.context().setOffline(false);await expect(modal).toHaveCount(0);await expect(eye).toHaveCount(0);expect(await page.evaluate(()=> (window as any).revokedPreviews.length)).toBeGreaterThanOrEqual(2);

@@ -2121,6 +2121,7 @@ function DashboardNavItem({
   onNavigate?: () => void;
 }) {
   const { appText } = useAppTranslation();
+  const subLinks = navSubLinks[href], subject = useSearchParams().get("subject");
   const {session: navSession} = useAuth();
   const [expanded, setExpanded] = useState(false);
   const descriptionId = `${mobile ? "mobile-" : ""}nav-description-${href.replace(/[^a-z]/gi, "-")}`;
@@ -2162,9 +2163,27 @@ function DashboardNavItem({
       >
         {appText(description)}
       </p>
+      {subLinks && (
+        <ul className="dashboard-subnav" aria-label={appText(label)}>
+          {subLinks.map(([value, text]) => {
+            const current = active && (subject ?? subLinks[0][0]) === value;
+            return (
+              <li key={value}>
+                <Link href={`${href}?subject=${value}`} scroll={false} className={current ? "active" : ""} aria-current={current ? "page" : undefined} onClick={onNavigate}>
+                  {appText(text)}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }
+/** Workspaces whose sidebar entry has sub-pages, selected by the subject query value. */
+const navSubLinks: Record<string, [string, string][]> = {
+  "/dashboard/evidence-views": [["guardians", "Guardians"], ["teachers", "Teachers"]],
+};
 
 function DashboardShell({
   children,

@@ -7506,3 +7506,14 @@ html body .verification-summary-card .verification-summary-fields dd {margin:4px
 @media(max-width:560px){.evidence-views .evidence-view-summary {grid-template-columns:minmax(0,1fr);}}
 .evidence-view-facts:has(> :nth-child(4)) {grid-template-columns:repeat(2,minmax(0,1fr));}
 .evidence-view-facts .evidence-view-browser {overflow-wrap:normal;}
+/* Sidebar sub-pages under a workspace (e.g. Scans I reviewed: Guardians, Teachers). */
+.dashboard-subnav {display:grid;gap:4px;margin:4px 0 2px;padding:0 0 0 38px;list-style:none;}
+.dashboard-subnav a {display:flex;align-items:center;min-height:44px;padding:6px 12px;border-radius:8px;color:#344A43;font-size:13px;font-weight:600;text-decoration:none;}
+.dashboard-subnav a:hover {background:#EEF5F3;}
+.dashboard-subnav a.active {background:#F0D7FF;color:#034F46;}
+.dashboard-subnav a:focus-visible {outline:2px solid #034F46;outline-offset:2px;}
+.evidence-view-tabs {margin-bottom:12px;}
+.evidence-view-list {display:grid;gap:12px;}
+html body .dashboard-nav-item .dashboard-subnav a {font-size:13px;font-weight:600;color:#344A43;background:transparent;border:1px solid transparent;}
+html body .dashboard-nav-item .dashboard-subnav a:hover {background:rgba(255,255,255,.6);}
+html body .dashboard-nav-item .dashboard-subnav a.active {background:#FFFFFF;border-color:#DAB7EC;color:#034F46;}

@@ -1,5 +1,7 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { api } from "@bcs/api-client";
+import { useAuth } from "../../app/ui";
 import { Eye, LoaderCircle, FileText } from "lucide-react";
 import { Button } from "./button";
 import { FilterButton } from "./filter-button";
@@ -22,6 +24,16 @@ export function PrivateDocumentPreview({
   const { appText } = useAppTranslation();
   const [open, setOpen] = useState(false),
     [attempt, setAttempt] = useState(0);
+  const { session } = useAuth(),
+    view = useRef({ id: "", openedAt: 0, loaded: false });
+  // Staff openings are recorded by the server; closing reports whether the document loaded and how long it stayed open.
+  const begin = () => { view.current = { id: crypto.randomUUID(), openedAt: Date.now(), loaded: false }; };
+  const finish = () => {
+    const { id, openedAt, loaded } = view.current;
+    if (!id || mediaType === "application/pdf" || !session || !["ADMIN", "REVIEWER"].includes(session.account.role)) return;
+    view.current.id = "";
+    void api(`/guardian-evidence-views/${id}/completions`, { method: "POST", csrf: session.csrfToken, key: crypto.randomUUID(), body: { imageLoaded: loaded, secondsOpen: Math.min(86400, Math.round((Date.now() - openedAt) / 1000)) } }).catch(() => {});
+  };
   useEffect(() => {
     if (disabled) setOpen(false);
   }, [disabled]);
@@ -38,13 +50,13 @@ export function PrivateDocumentPreview({
         aria-haspopup="dialog"
         aria-expanded={open && !disabled}
         disabled={disabled}
-        onClick={() => setOpen(true)}
+        onClick={() => { begin(); setOpen(true); }}
       >
         <Eye aria-hidden="true" size={18} />
       </Button>
       <Modal
         open={open && !disabled}
-        onOpenChange={setOpen}
+        onOpenChange={(next) => { if (!next) finish(); setOpen(next); }}
         title={title}
         description={appText(
           "This document is private and available only with current permission.",
@@ -75,7 +87,9 @@ export function PrivateDocumentPreview({
             evidenceId={evidenceId}
             mediaType={mediaType}
             title={title}
-            retry={() => setAttempt((value) => value + 1)}
+            previewId={view.current.id}
+            onLoaded={() => { view.current.loaded = true; }}
+            retry={() => { finish(); begin(); setAttempt((value) => value + 1); }}
           />
         )}
       </Modal>
@@ -88,11 +102,15 @@ function DocumentContent({
   mediaType,
   title,
   retry,
+  previewId,
+  onLoaded,
 }: {
   evidenceId: string;
   mediaType: string;
   title: string;
   retry: () => void;
+  previewId: string;
+  onLoaded: () => void;
 }) {
   const { appText } = useAppTranslation();
   const [url, setUrl] = useState(""),
@@ -103,7 +121,7 @@ function DocumentContent({
     async function load() {
       try {
         const response = await fetch(
-          `/api/v1/evidence/${encodeURIComponent(evidenceId)}/content?preview=${crypto.randomUUID()}`,
+          `/api/v1/evidence/${encodeURIComponent(evidenceId)}/content?preview=${previewId || crypto.randomUUID()}&request=${crypto.randomUUID()}`,
           {
             credentials: "same-origin",
             cache: "no-store",
@@ -152,6 +170,7 @@ function DocumentContent({
       src={url}
       alt={title}
       referrerPolicy="no-referrer"
+      onLoad={onLoaded}
       onError={() => setError(true)}
     />
   );

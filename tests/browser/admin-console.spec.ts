@@ -803,40 +803,57 @@ test("Hindi complete interface — प्रशासक नियंत्र�
   await page.setViewportSize({ width: 360, height: 800 });
   await checkHindi(page);
 });
-test("super admins see who opened each guardian report scan, in which browser, and who decided it; staff see their own scans", async ({ page }) => {
+test("super admins see who opened each guardian scan and teacher document, in which browser, and who decided it; staff see their own by tab", async ({ page }) => {
   await mock(page);
   await page.goto("/dashboard/admin");
   await expect(page.getByRole("tab", { name: "System health", exact: true })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Evidence access", exact: true })).toHaveCount(0);
   const asha = "8a000000-0000-4000-8000-000000000001", ua = "Mozilla/5.0 (Windows NT 10.0) Chrome/130.0 Safari/537.36 Edg/130.0";
-  const view = { id: "7a000000-0000-4000-8000-000000000001", evidenceId: "7a000000-0000-4000-8000-000000000002", verificationId: "7a000000-0000-4000-8000-000000000003", openedAt: "2026-12-05T01:15:00.000Z", closedAt: "2026-12-05T01:16:00.000Z", secondsOpen: 48, imageLoaded: true, browser: "Edge on Windows", userAgent: ua,
-    viewer: { id: asha, name: "Asha Verma", email: null, role: "REVIEWER" }, verification: { learnerName: "Kritrim", guardianName: "Kamla Mom", status: "APPROVED", decidedBy: { id: asha, name: "Asha Verma" }, decidedAt: "2026-12-05T01:20:00.000Z", currentEvidence: true } };
-  const log = { items: [view], nextCursor: null, summary: { views: 1, requests: 1, completed: 1 }, viewers: [{ id: asha, name: "Asha Verma", role: "REVIEWER", views: 1, lastViewedAt: view.openedAt }] };
-  const decisions = { items: [{ id: "7a000000-0000-4000-8000-000000000009", verificationId: view.verificationId, decision: "APPROVED", decidedAt: view.verification.decidedAt, reason: "Report names the guardian", staff: { id: asha, name: "Asha Verma", email: null, role: "REVIEWER" }, learnerName: "Kritrim", guardianName: "Kamla Mom", browser: "Edge on Windows" }], nextCursor: null };
-  for (const [name, value] of [["EvidenceAccessLog", log], ["GuardianVerificationDecisions", decisions]] as const) { const v = validator(name); expect(v(value), JSON.stringify(v.errors)).toBe(true); }
+  const base = { openedAt: "2026-12-05T01:15:00.000Z", closedAt: "2026-12-05T01:16:00.000Z", secondsOpen: 48, imageLoaded: true, browser: "Edge on Windows", userAgent: ua,
+    viewer: { id: asha, name: "Asha Verma", email: null, role: "REVIEWER" }, decidedBy: { id: asha, name: "Asha Verma" }, decidedAt: "2026-12-05T01:20:00.000Z", currentEvidence: true };
+  const guardianView = { ...base, id: "7a000000-0000-4000-8000-000000000001", subject: "GUARDIAN", subjectId: "7a000000-0000-4000-8000-000000000003", evidenceId: "7a000000-0000-4000-8000-000000000002", documentKind: null, mediaType: null, subjectName: "Kritrim", guardianName: "Kamla Mom", status: "APPROVED" };
+  const teacherView = { ...base, id: "7a000000-0000-4000-8000-000000000011", subject: "TEACHER", subjectId: "7a000000-0000-4000-8000-000000000013", evidenceId: "7a000000-0000-4000-8000-000000000012", documentKind: "QUALIFICATIONS", mediaType: "image/png", subjectName: "Neha Teacher", guardianName: null, status: "APPROVED", decidedAt: "2026-12-05T01:10:00.000Z" };
+  const page1 = (view: unknown) => ({ items: [view], nextCursor: null, summary: { views: 1, reviewed: 1, completed: 1 }, viewers: [{ id: asha, name: "Asha Verma", role: "REVIEWER", views: 1, lastViewedAt: base.openedAt }] });
+  const decision = (subject: string, name: string) => ({ items: [{ id: "7a000000-0000-4000-8000-000000000009", subject, subjectId: guardianView.subjectId, decision: "APPROVED", decidedAt: base.decidedAt, reason: "Checks complete", staff: { id: asha, name: "Asha Verma", email: null, role: "REVIEWER" }, subjectName: name, guardianName: subject === "GUARDIAN" ? "Kamla Mom" : null, browser: "Edge on Windows" }], nextCursor: null });
+  for (const [name, value] of [["EvidenceAccessLog", page1(guardianView)], ["EvidenceAccessLog", page1(teacherView)], ["GuardianVerificationDecisions", decision("TEACHER", "Neha Teacher")]] as const) { const v = validator(name); expect(v(value), JSON.stringify(v.errors)).toBe(true); }
   const filtered: string[] = [];
+  const teacherAsked = (url: string) => new URL(url).searchParams.get("subject") === "TEACHER";
   await page.route("**/api/v1/auth/session", (route) => route.fulfill({ json: { account: { id: actor, name: "Administrator · synthetic", role: "ADMIN", verified: true, superAdmin: true }, csrfToken: "synthetic-csrf" } }));
-  await page.route("**/api/v1/admin/evidence-views**", (route) => { filtered.push(new URL(route.request().url()).searchParams.get("viewerId") ?? ""); return route.fulfill({ json: log }); });
-  await page.route("**/api/v1/admin/guardian-verification-decisions**", (route) => route.fulfill({ json: decisions }));
-  await page.route("**/api/v1/staff/evidence-views**", (route) => route.fulfill({ json: { items: [view], nextCursor: null, summary: log.summary } }));
+  await page.route("**/api/v1/admin/evidence-views**", (route) => { const u = route.request().url(); filtered.push(new URL(u).searchParams.get("viewerId") ?? ""); return route.fulfill({ json: page1(teacherAsked(u) ? teacherView : guardianView) }); });
+  await page.route("**/api/v1/admin/guardian-verification-decisions**", (route) => route.fulfill({ json: teacherAsked(route.request().url()) ? decision("TEACHER", "Neha Teacher") : decision("GUARDIAN", "Kritrim") }));
+  await page.route("**/api/v1/staff/evidence-views**", (route) => { const { viewers, ...mine } = page1(teacherAsked(route.request().url()) ? teacherView : guardianView); return route.fulfill({ json: mine }); });
   await page.goto("/dashboard/admin");
   await page.getByRole("tab", { name: "Evidence access", exact: true }).click();
   const pane = page.getByRole("region", { name: "Evidence access", exact: true });
-  await expect(pane).toContainText("Asha Verma");
-  await expect(pane).toContainText("Edge on Windows");
+  await expect(pane.getByRole("tab", { name: "Guardians", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(pane.locator(".evidence-view-facts").first()).toContainText("48 s");
-  await expect(pane.locator(".status-badge").filter({ hasText: "Viewed fully" })).toBeVisible();
   await expect(pane.locator(".evidence-view-chip").first()).toContainText("Approved by Asha Verma");
   await expect(pane.getByRole("button", { name: "See uploaded document" })).toBeVisible();
   await pane.getByLabel("Staff member").selectOption(asha);
   await expect.poll(() => filtered.at(-1)).toBe(asha);
+  await pane.getByRole("tab", { name: "Teachers", exact: true }).click();
+  await expect(pane).toContainText("Neha Teacher");
+  await expect(pane).toContainText("Document: Qualifications");
+  await expect(pane.getByRole("button", { name: "View private evidence: Qualifications" })).toBeVisible();
+  await expect(pane.locator(".evidence-view-chip").filter({ hasText: "Opened after the decision" })).toBeVisible();
+  await expect(pane.getByRole("heading", { name: "Teacher screening decisions" })).toBeVisible();
   expect((await new AxeBuilder({ page }).include(".evidence-views").analyze()).violations.filter((v) => ["serious", "critical"].includes(v.impact || ""))).toEqual([]);
   await pane.screenshot({ path: "test-results/evidence-access-admin.png" });
   await page.goto("/dashboard/evidence-views");
-  const mine = page.locator(".evidence-views");
+  const mine = page.locator(".evidence-views"), subnav = page.locator(".dashboard-subnav").first();
   await expect(mine.getByRole("heading", { name: "Scans you reviewed" })).toBeVisible();
-  await expect(mine.locator(".evidence-view-summary")).toContainText("Viewed fully");
+  await expect(subnav.getByRole("link", { name: "Guardians", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(mine.locator(".evidence-view-summary")).toContainText("Requests reviewed");
   await expect(mine).toContainText("Kritrim");
-  await expect(mine.getByRole("button", { name: "See uploaded document" })).toHaveCount(0);
+  await subnav.getByRole("link", { name: "Teachers", exact: true }).click();
+  await expect(page).toHaveURL(/subject=teachers/);
+  await expect(mine.getByRole("tab", { name: "Teachers", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(mine.locator(".evidence-view-summary")).toContainText("Teachers reviewed");
+  await expect(mine).toContainText("Neha Teacher");
+  await expect(subnav.getByRole("link", { name: "Teachers", exact: true })).toHaveAttribute("aria-current", "page");
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await page.screenshot({ path: "test-results/evidence-access-teachers-page.png", style: "nextjs-portal{display:none!important}" });
+  await mine.getByRole("tab", { name: "Guardians", exact: true }).click();
+  await expect(page).toHaveURL(/subject=guardians/);
   await mine.screenshot({ path: "test-results/evidence-access-mine.png" });
 });
