@@ -36,7 +36,8 @@ const money = (n: number, locale = "en-IN") =>
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   }).format(n / 100);
-export function HiringOverview({ session }: { session: Session }) {
+/** summary=false hides the intro, update bar and totals when a page shows its own overview above. */
+export function HiringOverview({ session, summary = true }: { session: Session; summary?: boolean }) {
   const { appText, appError, appLocale, appCurriculum } = useAppTranslation();
 
   const arrangementId = useSearchParams().get("arrangement");
@@ -78,7 +79,7 @@ export function HiringOverview({ session }: { session: Session }) {
     locked = !!selected || decision.locked || !!monthlyLockedId;
   return (
     <div className="care-workspace hiring-overview">
-      <section className="hiring-intro">
+      {summary && <section className="hiring-intro">
         <div>
           <span className="hiring-mark">
             {admin ? (
@@ -141,7 +142,7 @@ export function HiringOverview({ session }: { session: Session }) {
             </>
           )}
         </div>
-      </section>
+      </section>}
       {query.isPending && (
         <p role="status">{appText("Loading your hiring overview…")}</p>
       )}
@@ -184,7 +185,7 @@ export function HiringOverview({ session }: { session: Session }) {
       <Feedback decision={decision} />
       {data && (
         <>
-          <div className="hiring-snapshot">
+          {summary && <div className="hiring-snapshot">
             <span>
               {appText("Current records · Updated")}{" "}
               {date(data.asOf, appLocale)} {appText("IST")}
@@ -194,7 +195,7 @@ export function HiringOverview({ session }: { session: Session }) {
               disabled={locked || query.isFetching}
               onClick={() => query.refetch()}
              label={appText("Refresh overview")} />
-          </div>
+          </div>}
           {guardian &&
             data.gate &&
             (!data.gate.verified ||
@@ -226,7 +227,7 @@ export function HiringOverview({ session }: { session: Session }) {
                 </Link>
               </Notice>
             )}
-          <dl className="hiring-counts">
+          {summary && <dl className="hiring-counts">
             {[
               { name: teacher ? "Assisted enquiries" : "Assisted enquiries", value: data.counts.enquiries, Icon: ClipboardList, tone: "lavender" },
               { name: teacher ? "Awaiting your response" : "Open enquiries", value: teacher ? data.counts.pendingResponses : data.counts.openEnquiries, Icon: MessageCircle, tone: "teal" },
@@ -238,7 +239,7 @@ export function HiringOverview({ session }: { session: Session }) {
                 <dd>{value}</dd>
               </div>
             ))}
-          </dl>
+          </dl>}
           {admin && data.operations ? (
             <AdminQueues operations={data.operations} />
           ) : (

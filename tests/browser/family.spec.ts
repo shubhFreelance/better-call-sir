@@ -869,7 +869,7 @@ test("an unreadable device-switch response checks the session instead of repeati
   expect(state.getSwitches()).toBe(1);
   await page.goto("/dashboard");
   await expect(
-    page.getByRole("heading", { name: "Your next step in learning." }),
+    page.getByRole("heading", { name: "Your student dashboard", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Private notes", exact: true }),
@@ -1013,7 +1013,7 @@ test("student overview and guardian-only access route never fetch family control
     page.getByRole("link", { name: "Learning preferences", exact: true }),
   ).toHaveAttribute("href", "/onboarding/student");
   await expect(
-    page.getByRole("heading", { name: "Your next step in learning." }),
+    page.getByRole("heading", { name: "Your student dashboard", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Learners & access", exact: true }),

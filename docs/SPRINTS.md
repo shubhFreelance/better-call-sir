@@ -1,5 +1,7 @@
 # Delivery board
 
+6 December 2026 - Guardian and student overview: KPI strip, enquiry outcome chart, learners and latest enquiries.
+
 6 December 2026 - Super admin overview redesign: KPI strip, queue charts, governance status rows, promotions and direct enquiries.
 
 6 December 2026 - Super admins see all staff scan openings and decisions on the scan history page.

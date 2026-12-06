@@ -14,7 +14,8 @@ import { PromiseTicker } from "./promise-ticker";
 import {ServiceFollowups} from "./service-followups";
 import { MyEvidenceViews } from "./evidence-views";
 import { StaffOverview } from "./staff-overview";
-import { AdminOverview } from "./admin-overview";
+import { AdminOverview } from "./admin-overview";
+import { FamilyOverview } from "./family-overview";
 import { NotificationWorkspace } from "./notification-workspace";
 import { TuitionMinimumWorkspace } from "./tuition-minimum-workspace";
 import { LearningManagementWorkspace } from "./learning-management";
@@ -2654,16 +2655,17 @@ function DashboardPage({ tab }: { tab: string }) {
       session.account.role,
     ) &&
     (tab === "/dashboard" || tab === "/dashboard/enquiries")
-  )
+  ) {
+    const family = tab === "/dashboard" && ["GUARDIAN", "STUDENT"].includes(session.account.role);
     return (
       <DashboardShell tab={tab}>
-        <PageTitle
+        {family ? <FamilyOverview session={session} /> : <PageTitle
           eyebrow={appText("")}
           title={appText(session.account.role === "TEACHER" ? "Your teaching dashboard" : session.account.role === "ADMIN" ? "Marketplace overview" : session.account.role === "STUDENT" ? "Your student dashboard" : "Parent or Guardian Dashboard")}
           subtitle={appText(
             "Welcome, {0}.", [session.account.name.split(" · ")[0]]
           )}
-        />
+        />}
         {["GUARDIAN","STUDENT"].includes(session.account.role) && tab === "/dashboard" && <CreateSpacesCard guardian={session.account.role === "GUARDIAN"}/>}
         {["GUARDIAN","STUDENT"].includes(session.account.role) && tab === "/dashboard" && <StudentConnection session={session} onSessionChange={setSession} compact/>}
         {session.account.role === "GUARDIAN" && tab === "/dashboard" && <GuardianPriorities session={session}/>}
@@ -2676,9 +2678,11 @@ function DashboardPage({ tab }: { tab: string }) {
         <HiringOverview
           key={`${session.account.id}:${session.account.role}`}
           session={session}
+          summary={!family}
         />
       </DashboardShell>
     );
+  }
   if (tab === "/dashboard/promotion-insights") return <DashboardShell tab={tab}><PromotionInsights session={session}/></DashboardShell>;
   if (tab === "/dashboard/promotions") return <DashboardShell tab={tab}><PromotionsWorkspace session={session}/></DashboardShell>;
   const d = query.data;

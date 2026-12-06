@@ -134,7 +134,11 @@ for (const hi of [false, true]) {
             exact: true,
           }),
         ).toBeVisible();
-      if (role === "ADMIN") {
+      if (["GUARDIAN", "STUDENT"].includes(role)) {
+        await expect(page.locator(".family-kpis .admin-kpi")).toHaveCount(6);
+        await expect(page.locator(".family-overview-grid .admin-queue")).toHaveCount(3);
+        await expect(page.locator(".overview-stat-card")).toHaveCount(0);
+      } else if (role === "ADMIN") {
         await expect(page.locator(".admin-kpi")).toHaveCount(6);
         await expect(page.locator(".admin-queue")).toHaveCount(3);
         await expect(page.locator(".admin-kpi").first()).toHaveCSS("background-color", "rgb(255, 255, 255)");

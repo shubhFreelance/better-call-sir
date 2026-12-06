@@ -7575,3 +7575,17 @@ html body .dashboard-nav-item .dashboard-subnav a.active {background:#FFFFFF;bor
 @media(max-width:900px){.admin-overview-pair {grid-template-columns:minmax(0,1fr);}}
 @media(max-width:560px){.admin-kpis {grid-template-columns:repeat(2,minmax(0,1fr));}.admin-governance li {grid-template-columns:minmax(0,1fr) auto;}.admin-governance li .status-badge {grid-column:1/-1;justify-self:start;}}
 .admin-queue .admin-queue-plot {margin:4px 0 0;}
+/* Guardian and student overview: KPI strip, outcome chart, learners and latest enquiries. */
+.family-overview {display:grid;gap:16px;margin-bottom:8px;}
+.family-overview-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
+.family-overview .admin-queue ul {display:grid;gap:8px;margin:0;padding:0;list-style:none;}
+.family-learners li {display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:#FFFFEB;}
+.family-avatar {display:grid;place-items:center;flex-shrink:0;width:32px;height:32px;border-radius:50%;background:#F0D7FF;color:#034F46;font-size:13px;font-weight:700;}
+.family-overview li strong {display:block;color:#034F46;font-size:13px;font-weight:700;overflow-wrap:anywhere;}
+.family-overview li small {color:#52655F;font-size:11px;}
+.family-recent li {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:#FFFFEB;}
+.family-recent li>div {min-width:0;}
+@media(max-width:1200px){.family-overview-grid {grid-template-columns:minmax(0,1fr);}}
+.admin-overview-bar>div {flex-wrap:wrap;}
+@media(max-width:560px){.admin-overview-bar>div {width:100%;}.admin-overview-bar>div>.filter-button {flex:1 1 100%;}}
+.family-learners li>div {flex:1;min-width:0;text-align:left;}

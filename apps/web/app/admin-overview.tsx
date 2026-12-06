@@ -20,7 +20,7 @@ const BAR = "#0F8A74";
 const label = (s: string) => s.toLowerCase().replaceAll("_", " ").replace(/^./, (v) => v.toUpperCase());
 const when = (s: string, locale: string) => new Intl.DateTimeFormat(locale, { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }).format(new Date(s));
 
-function Kpi({ icon: Icon, name, value, tone = "default" }: { icon: LucideIcon; name: string; value: number; tone?: "default" | "attention" }) {
+export function Kpi({ icon: Icon, name, value, tone = "default" }: { icon: LucideIcon; name: string; value: number; tone?: "default" | "attention" }) {
   return (
     <div className="admin-kpi" data-tone={tone}>
       <span aria-hidden="true"><Icon size={18} /></span>
@@ -30,7 +30,7 @@ function Kpi({ icon: Icon, name, value, tone = "default" }: { icon: LucideIcon; 
   );
 }
 /** One queue as labelled horizontal bars with the count at each bar end; the table semantics stay in the hidden list. */
-function QueueChart({ title, rows, href, action }: { title: string; rows: { label: string; count: number }[]; href: string; action: string }) {
+export function QueueChart({ title, rows, href, action }: { title: string; rows: { label: string; count: number }[]; href: string; action: string }) {
   const { appText } = useAppTranslation();
   const total = rows.reduce((n, r) => n + r.count, 0);
   return (
@@ -39,7 +39,7 @@ function QueueChart({ title, rows, href, action }: { title: string; rows: { labe
         <h3>{appText(title)}</h3>
         <span className="admin-queue-total">{appText("{0} total", [total.toLocaleString()])}</span>
       </header>
-      {rows.length ? (
+      {total ? (
         <>
           <ChartContainer config={{ count: { label: appText("Records") } }} aria-label={appText("{0} by state", [appText(title)])} className="admin-queue-plot" style={{ height: rows.length * 30 + 12 }}>
             <BarChart data={rows} layout="vertical" margin={{ left: 0, right: 36, top: 4, bottom: 4 }} accessibilityLayer>

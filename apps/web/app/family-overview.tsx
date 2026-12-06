@@ -1,236 +1,116 @@
 "use client";
+import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
+import { api, type Session, type components, type paths } from "@bcs/api-client";
+import { ArrowRight, ArrowUpRight, CalendarCheck, CircleCheck, CircleX, Clock3, GraduationCap, House, MessageCircle, Send, Users, type LucideIcon } from "lucide-react";
 import { useAppTranslation } from "./locale";
 import { educationLabel } from "./learner-education";
-import Link from "next/link";
-import { BookOpen, CalendarDays, ShieldCheck } from "lucide-react";
-import type { Dashboard, Session } from "@bcs/api-client";
-import { Alert, AlertDescription } from "../components/ui/alert";
-const date = (iso: string, locale = "en-IN") =>
-  new Intl.DateTimeFormat(locale, {
-    timeZone: "Asia/Kolkata",
-    day: "numeric",
-    month: "short",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(new Date(iso));
-export function FamilyOverview({
-  dashboard: d,
-  session,
-}: {
-  dashboard: Dashboard;
-  session: Session;
-}) {
-  const { appText, appError, appLocale, appCurriculum } = useAppTranslation();
+import { Kpi, QueueChart } from "./admin-overview";
+import { PageBanner } from "../components/ui/page-banner";
+import { RefreshButton } from "../components/ui/refresh-button";
+import { FilterButton } from "../components/ui/filter-button";
+import { StatusBadge } from "../components/ui/status-controls";
+type View = components["schemas"]["HiringDashboard"];
+type Inbox = paths["/direct-enquiries"]["get"]["responses"][200]["content"]["application/json"];
+const when = (s: string, locale: string) => new Intl.DateTimeFormat(locale, { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }).format(new Date(s));
+const day = (s: string, locale: string) => new Intl.DateTimeFormat(locale, { timeZone: "Asia/Kolkata", day: "numeric", month: "short" }).format(new Date(s));
+/** Direct enquiry states grouped the way families think about them. */
+const outcome: Record<string, [string, "warning" | "success" | "danger" | "accent", LucideIcon]> = {
+  PENDING: ["Awaiting teacher reply", "warning", Clock3],
+  PROPOSED: ["Alternative proposed", "accent", MessageCircle],
+  ACCEPTED: ["Accepted", "success", CircleCheck],
+  PROPOSAL_ACCEPTED: ["Accepted", "success", CircleCheck],
+  DECLINED: ["Declined", "danger", CircleX],
+};
 
+/** Guardian and student home: headline numbers, enquiry outcomes, learners and the latest enquiries, above the detailed sections. */
+export function FamilyOverview({ session }: { session: Session }) {
+  const { appText, appLocale } = useAppTranslation();
   const guardian = session.account.role === "GUARDIAN";
-  const lessons = (d.lessons || [])
-    .filter(
-      (l) =>
-        l.status === "SCHEDULED" && new Date(l.startsAt).getTime() > Date.now(),
-    )
-    .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
-    .slice(0, 3);
-  const active = new Set(
-    d.placements?.filter((p) => p.status === "ACTIVE").map((p) => p.teacherId),
-  );
-  const teachers = d.teachers?.filter((t) => active.has(t.id)) || [];
-  const consent = !!d.consent && !d.consent.withdrawnAt;
+  // Shares the cache with the hiring section below, so the page reads these records once.
+  const hiring = useQuery({ queryKey: ["hiring-dashboard", session.account.id, "section=ENQUIRIES"], queryFn: ({ signal }) => api<View>("/dashboard/hiring?section=ENQUIRIES", { signal }), retry: false, refetchOnWindowFocus: false });
+  const inbox = useQuery({ queryKey: ["direct-enquiries", session.account.id, "overview"], queryFn: ({ signal }) => api<Inbox>("/direct-enquiries?limit=4", { signal }), retry: false });
+  const h = hiring.data, counts = (inbox.data?.counts ?? {}) as Record<string, number>;
+  const count = (...states: string[]) => states.reduce((n, s) => n + (counts[s] ?? 0), 0);
+  const sent = Object.values(counts).reduce((n, v) => n + v, 0);
+  const learners = h?.learners ?? [];
+  const name = session.account.name.split(" · ")[0];
+  const enquiriesHref = guardian ? "/dashboard/requests" : "/dashboard/learning-choices";
   return (
     <div className="family-overview">
-      <section className="family-intro">
-        <BookOpen size={32} />
+      <PageBanner icon={House} title={appText(guardian ? "Parent or Guardian Dashboard" : "Your student dashboard")}
+        description={appText(guardian ? "Welcome, {0}. Your learners, teacher enquiries and tuition arrangements at a glance." : "Welcome, {0}. Your teacher enquiries and learning arrangements at a glance.", [name])} />
+      <div className="admin-overview-bar">
+        <p>{h ? <>{appText("Current records · Updated")} {when(h.asOf, appLocale)} {appText("IST")}</> : appText("Loading current records…")}</p>
         <div>
-          <h2>
-            {guardian
-              ? appText("Your family’s learning, together.")
-              : appText("Your next step in learning.")}
-          </h2>
-          <p>
-            {guardian
-              ? appText(
-                  "See what’s coming up, manage student access and keep your family’s learning moving.",
-                )
-              : appText(
-                  "Your classes and learning team are here. Your guardian manages purchases, consent and private family notes.",
-                )}
-          </p>
+          <RefreshButton label={appText("Refresh overview")} disabled={hiring.isFetching || inbox.isFetching} onClick={() => { hiring.refetch(); inbox.refetch(); }} />
+          <FilterButton asChild accent><Link href="/teachers">{appText("Find a teacher")}<ArrowUpRight size={14} aria-hidden="true" /></Link></FilterButton>
+          {guardian && <FilterButton asChild><Link href="/teachers?tab=assisted">{appText("Let us search for you")}</Link></FilterButton>}
         </div>
-      </section>
-      {guardian && (!session.account.verified || !consent) && (
-        <Alert role="status">
-          <AlertDescription>
-            {!session.account.verified
-              ? appText(
-                  "Guardian verification is pending. Learner entry and student authorization are unavailable until your account is approved.",
-                )
-              : appText(
-                  "Guardian consent is pending or withdrawn. New matching and student authorization are paused.",
-                )}{" "}
-            <Link className="inline-link" href="/onboarding/parent">
-              {appText("Review guardian onboarding")}{" "}
-            </Link>
-          </AlertDescription>
-        </Alert>
-      )}
-      <section
-        aria-label={
-          guardian
-            ? appText("Family activity")
-            : appText("Your learning activity")
-        }
-        className="family-activity"
-      >
-        <div>
-          <h3>
-            {guardian
-              ? appText("Family activity")
-              : appText("Your learning activity")}
-          </h3>
-          <p>
-            {date(d.window.start, appLocale)}–{date(d.window.end, appLocale)}{" "}
-            {appText("IST ·")}{" "}
-            {guardian ? appText("All learners") : appText("Your records")}
-          </p>
-        </div>
-        <dl>
-          {[
-            ["Classes taken", d.metrics.classesTaken],
-            ["Attendance pending", d.metrics.pendingAttendance],
-            ["Disputed records", d.metrics.disputed],
-          ].map(([label, value]) => (
-            <div key={label}>
-              <dt>{appText(label)}</dt>
-              <dd>{value ?? 0}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="wizard-help">
-          {appText(
-            "Classes taken count completed, undisputed lessons marked present or late. This summary comes from your recorded activity.",
-          )}{" "}
-        </p>
-      </section>
-      {guardian && (
-        <section className="panel family-learners">
-          <div className="panel-title">
-            <h2>{appText("Your learners")}</h2>
-            <Link className="inline-link" href="/onboarding/parent">
-              {appText("Add a learner through tuition onboarding")}{" "}
-            </Link>
-          </div>
-          {d.children?.length ? (
+      </div>
+      <dl className="admin-kpis family-kpis">
+        {guardian
+          ? <Kpi icon={Users} name={appText("Learners")} value={learners.length} />
+          : <Kpi icon={CalendarCheck} name={appText("Awaiting tuition start")} value={h?.counts.termsPending ?? 0} />}
+        <Kpi icon={Send} name={appText("Enquiries sent")} value={sent} />
+        <Kpi icon={Clock3} name={appText("Awaiting teacher reply")} value={count("PENDING", "PROPOSED")} tone={count("PENDING", "PROPOSED") ? "attention" : "default"} />
+        <Kpi icon={CircleCheck} name={appText("Accepted by teachers")} value={count("ACCEPTED", "PROPOSAL_ACCEPTED")} />
+        <Kpi icon={MessageCircle} name={appText("Open assisted searches")} value={h?.counts.openEnquiries ?? 0} />
+        <Kpi icon={GraduationCap} name={appText("Active arrangements")} value={h?.counts.activeArrangements ?? 0} />
+      </dl>
+      <div className="family-overview-grid">
+        <QueueChart title="Enquiry outcomes" href={enquiriesHref} action="Open enquiries & teacher choices"
+          rows={(["PENDING", "PROPOSED", "ACCEPTED", "DECLINED"] as const)
+            .map((s) => ({ label: appText(outcome[s][0]), count: s === "ACCEPTED" ? count("ACCEPTED", "PROPOSAL_ACCEPTED") : count(s) }))
+            .filter((r, i) => r.count || i !== 1)} />
+        <section className="admin-queue family-learners">
+          <header>
+            <h3>{appText(guardian ? "Your learners" : "Your learning profile")}</h3>
+            <span className="admin-queue-total">{appText("{0} total", [String(learners.length)])}</span>
+          </header>
+          {learners.length ? (
             <ul>
-              {d.children.map((child) => (
-                <li key={child.id}>
+              {learners.slice(0, 4).map((c) => (
+                <li key={c.id}>
+                  <span className="family-avatar" aria-hidden="true">{c.alias.slice(0, 1).toUpperCase()}</span>
                   <div>
-                    <strong>{child.alias}</strong>
-                    <p>{appText(educationLabel(child))}</p>
+                    <strong>{c.alias}</strong>
+                    <small>{appText(educationLabel(c))}{c.schoolSubjects?.length ? " · " + appText("{0} subjects", [String(c.schoolSubjects.length)]) : ""}</small>
                   </div>
-                  <Link
-                    className="button secondary"
-                    href={`/dashboard/family?learner=${child.id}`}
-                  >
-                    {appText("Manage")} {child.alias}
-                    {appText("’s access")}{" "}
-                  </Link>
                 </li>
               ))}
             </ul>
           ) : (
-            <p>
-              {appText(
-                "No learners yet. Complete guardian onboarding to add a learner and their tuition needs.",
-              )}{" "}
-            </p>
+            <p className="admin-queue-empty">{appText(guardian ? "No learner profiles yet. Register a student to begin." : "Your learning profile is not linked yet.")}</p>
           )}
+          <Link className="admin-queue-link" href={guardian ? "/dashboard/learners" : "/onboarding/student"}>{appText(guardian ? "Manage children & learners" : "Review education details")}<ArrowRight size={14} aria-hidden="true" /></Link>
         </section>
-      )}
-      <div className="family-columns">
-        <section className="panel">
-          <div className="panel-title">
-            <h2>
-              <CalendarDays size={20} /> {appText("Coming up next")}{" "}
-            </h2>
-            <Link href="/dashboard/lessons" className="inline-link">
-              {appText("View classes")}{" "}
-            </Link>
-          </div>
-          {lessons.length ? (
-            <ol className="family-lessons">
-              {lessons.map((lesson) => (
-                <li key={lesson.id}>
-                  <strong>{appCurriculum(lesson.subject)}</strong>
-                  <p>
-                    {date(lesson.startsAt, appLocale)}–
-                    {date(lesson.endsAt, appLocale)} {appText("IST")}{" "}
-                  </p>
-                  <small>
-                    {d.children?.find((c) => c.id === lesson.childId)?.alias ||
-                      appText("Your learner")}{" "}
-                    {appText("· Scheduled")}{" "}
-                  </small>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p>
-              {appText(
-                "No upcoming class is shown here. Open classes to review your available learning records.",
-              )}{" "}
-            </p>
-          )}
-        </section>
-        <section className="panel">
-          <h2>{appText("Your learning team")}</h2>
-          {teachers.length ? (
-            <ul className="family-team">
-              {teachers.map((t) => (
-                <li key={t.id}>
-                  <strong>{t.name}</strong>
-                  <p>
-                    {t.subjects
-                      .map((value) => appCurriculum(value))
-                      .join(" & ")}
-                  </p>
-                  <Link href={`/teachers/${t.slug}`} className="inline-link">
-                    {appText("View")} {t.name}
-                    {appText("’s profile")}{" "}
-                  </Link>
-                </li>
-              ))}
+        <section className="admin-queue family-recent">
+          <header>
+            <h3>{appText("Latest enquiries")}</h3>
+            <span className="admin-queue-total">{appText("{0} total", [String(sent)])}</span>
+          </header>
+          {inbox.data?.items.length ? (
+            <ul>
+              {inbox.data.items.map((e) => {
+                const [label, tone, icon] = outcome[e.status] ?? ["Closed", "accent", CircleX];
+                return (
+                  <li key={e.id}>
+                    <div>
+                      <strong>{appText(e.subject)} · {e.teacherName}</strong>
+                      <small>{e.learner?.alias ? `${e.learner.alias} · ` : ""}{day(e.createdAt, appLocale)}</small>
+                    </div>
+                    <StatusBadge label={appText(label)} tone={tone} icon={icon} />
+                  </li>
+                );
+              })}
             </ul>
           ) : (
-            <p>
-              {active.size
-                ? appText(
-                    "An assigned teacher’s public profile is currently unavailable. Contact support for help.",
-                  )
-                : appText("No active teacher assignment yet.")}
-            </p>
+            <p className="admin-queue-empty">{appText(inbox.error ? "Enquiries could not be loaded. Refresh before acting." : "No teacher enquiries yet. Find a teacher to send your first one.")}</p>
           )}
-          {guardian && (
-            <Link className="inline-link" href="/dashboard/requests">
-              {appText("Review tuition requests")}{" "}
-            </Link>
-          )}
+          <Link className="admin-queue-link" href={enquiriesHref}>{appText("See all enquiries")}<ArrowRight size={14} aria-hidden="true" /></Link>
         </section>
       </div>
-      {guardian && (
-        <section className="family-control">
-          <ShieldCheck size={26} />
-          <div>
-            <h2>{appText("Your family stays in control.")}</h2>
-            <p>
-              {appText(
-                "Review authorized student sessions and manage consent. Student spaces keep guardian purchases and private notes out of view.",
-              )}{" "}
-            </p>
-          </div>
-          <Link className="button secondary" href="/dashboard/family">
-            {appText("Learners & access")}{" "}
-          </Link>
-        </section>
-      )}
     </div>
   );
 }
