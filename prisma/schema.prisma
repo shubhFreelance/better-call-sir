@@ -1099,3 +1099,16 @@ model TuitionStaffNote {
  createdAt DateTime @default(now())
  @@index([resourceId,createdAt])
 }
+
+model TuitionPause {
+ id String @id @default(uuid()) @db.Uuid
+ kind String
+ resourceId String @db.Uuid
+ reason String
+ pausedById String @db.Uuid
+ pausedAt DateTime @default(now())
+ resumedById String? @db.Uuid
+ resumedAt DateTime?
+ resumeReason String?
+ @@index([resourceId,pausedAt])
+}

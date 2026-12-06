@@ -2321,6 +2321,28 @@ test('tuition register lists every tuition by stage for admins and regional tuit
  const actions=detail.data.timeline.map((e:any)=>e.action);for(const a of ['DIRECT_ENQUIRY_ACCEPT','TUITION_CONTACTS_READ','TUITION_STAFF_NOTE_ADDED'])assert(actions.includes(a),a);
  assert(detail.data.timeline.every((e:any)=>e.browser),'every recorded action keeps its browser');assert.equal(detail.data.notes[0].body,'Called the family; first class fixed.');
 });
+
+test('staff pause, resume, close and replace tuitions with a reason, and each action is recorded',async()=>{
+ const {linkedChild,g}=await educationActors(),rohan=await db.teacher.findFirstOrThrow({where:{name:'Rohan Verma'}}),t=await dashboardLogin(rohan.accountId!);
+ const placementFor=async(subject:string)=>{const created=await g.call('/requests',{...intake({childId:linkedChild.id}),alias:linkedChild.alias,schoolName:linkedChild.schoolName!,schoolSubjects:linkedChild.schoolSubjects,discoveryMethod:'MANUAL',preferredTeacherId:rohan.id,budgetPaise:400000,mode:'ONLINE',subject});assert.equal(created.status,201,JSON.stringify(created.data));
+  const direct=(await t.call('/direct-enquiries')).data.items.find((item:any)=>item.sourceId===created.data.id);const accepted=await t.call('/direct-enquiries/'+direct.id+'/responses',{action:'ACCEPT',expectedVersion:1,expectedSourceVersion:1,confirmed:true});assert.equal(accepted.status,201,JSON.stringify(accepted.data));return accepted.data.arrangementId as string;};
+ const a=await db.account.create({data:{name:'Synthetic tuition admin',role:'ADMIN'}}),staff=await dashboardLogin(a.id);await db.session.updateMany({where:{accountId:a.id},data:{mfaVerifiedAt:new Date()}});
+ const act=(kind:string,id:string,action:string,reason='Family asked us to')=>staff.call(`/staff/tuitions/${kind}/${id}/actions`,{action,reason,confirmed:true});
+ const first=await placementFor('Maths');
+ const paused=await act('PLACEMENT',first,'PAUSE','Family travelling for two weeks');assert.equal(paused.status,201,JSON.stringify(paused.data));assert.equal(paused.data.stage,'PAUSED');assert.equal(paused.data.pauseReason,'Family travelling for two weeks');
+ assert(operationValidator('/staff/tuitions/{kind}/{id}/actions','post','201')(paused.data));
+ assert.equal((await act('PLACEMENT',first,'PAUSE')).data.code,'ALREADY_PAUSED');assert.equal((await g.call(`/staff/tuitions/PLACEMENT/${first}/actions`,{action:'CLOSE',reason:'x',confirmed:true})).status,403);
+ assert((await staff.call('/staff/tuitions?stage=PAUSED')).data.items.some((x:any)=>x.id===first));
+ const resumed=await act('PLACEMENT',first,'RESUME','Back from travel');assert.equal(resumed.data.stage,'AWAITING');assert.equal(resumed.data.pausedAt,null);assert.equal((await act('PLACEMENT',first,'RESUME')).data.code,'NOT_PAUSED');
+ const closed=await act('PLACEMENT',first,'CLOSE','Teacher moved away');assert.equal(closed.status,201,JSON.stringify(closed.data));assert.equal(closed.data.stage,'CLOSED');
+ assert.equal((await db.placement.findUniqueOrThrow({where:{id:first}})).status,'CLOSED');assert.equal(await db.supportCase.count({where:{placementId:first,category:'GENERAL'}}),1);
+ assert.equal((await act('PLACEMENT',first,'PAUSE')).data.code,'TUITION_CLOSED');
+ const second=await placementFor('Maths');const replaced=await act('PLACEMENT',second,'REPLACE','Learner needs a different teaching style');assert.equal(replaced.status,201,JSON.stringify(replaced.data));assert.equal(replaced.data.stage,'CLOSED');
+ const next=await db.tuitionRequest.findUniqueOrThrow({where:{rematchFromPlacementId:second}});assert.equal(next.subject,'Maths');assert.equal(next.discoveryMethod,'ASSISTED');assert.equal(next.status,'OPEN');
+ const timeline=(await staff.call(`/staff/tuitions/PLACEMENT/${first}`)).data.timeline.map((e:any)=>e.action);for(const x of ['TUITION_STAFF_PAUSE','TUITION_STAFF_RESUME','TUITION_STAFF_CLOSE'])assert(timeline.includes(x),x);
+ const f=await independentSelected(),swap=await act('INDEPENDENT',f.arrangement.id,'REPLACE','Student wants another teacher');assert.equal(swap.status,201,JSON.stringify(swap.data));assert.equal(swap.data.stage,'CLOSED');
+ const n=await db.studentEnquiry.findUniqueOrThrow({where:{rematchFromArrangementId:f.arrangement.id}});assert.equal(n.excludedTeacherId,f.teacher.id);assert.equal((await db.studentEnquiry.findUniqueOrThrow({where:{id:f.enquiry.id}})).status,'WITHDRAWN');
+});
 test('monthly hiring is one explicit confirmation per side and Pro calendar records only real teacher reports',async()=>{
  const {owner,linkedChild,g,s}=await educationActors(),rohan=await db.teacher.findFirstOrThrow({where:{name:'Rohan Verma'}}),t=await dashboardLogin(rohan.accountId!);
  const created=await g.call('/requests',{...intake({childId:linkedChild.id}),alias:linkedChild.alias,schoolName:linkedChild.schoolName!,schoolSubjects:linkedChild.schoolSubjects,discoveryMethod:'MANUAL',preferredTeacherId:rohan.id,budgetPaise:400000,mode:'ONLINE',subject:'Maths'});assert.equal(created.status,201,JSON.stringify(created.data));

@@ -1,5 +1,7 @@
 # Delivery board
 
+6 December 2026 - Staff tuition actions API: pause, resume, close and replace with reason, audited, Paused register stage.
+
 6 December 2026 - Tuition register API: Tuition manager role, register list/detail with recorded history, recorded contact views and private staff notes.
 
 6 December 2026 - Staff overview API: review queues, own activity and 14-day daily counts.

@@ -3,16 +3,17 @@ import { Prisma, type Account } from "@prisma/client";
 import { z } from "zod";
 import { AppService, PersistenceModule, HttpRequest, DB, uuid, parse, fail, text } from "../../shared";
 import { pageQuery } from "../../pagination";
+import { closePlacement } from "./closure";
 
 const kinds = z.enum(["PLACEMENT", "INDEPENDENT"]);
-const stages = z.enum(["AWAITING", "CONFIRMED", "STARTED", "CLOSED"]);
+const stages = z.enum(["AWAITING", "CONFIRMED", "STARTED", "PAUSED", "CLOSED"]);
 const staff = ["ADMIN", "TUITION_MANAGER"];
 type Row = {
   kind: "PLACEMENT" | "INDEPENDENT"; id: string; region: string; stage: z.infer<typeof stages>; status: string;
   learnerName: string; familyName: string; familyAccountId: string; teacherName: string; teacherAccountId: string;
   subject: string | null; mode: string | null; monthlyPaise: number | null; placementFeePaise: number | null;
   familyConfirmed: boolean; teacherConfirmed: boolean; startedOn: string | null; createdAt: Date; closedAt: Date | null;
-  sourceIds: string[];
+  pausedAt: Date | null; pauseReason: string | null; sourceIds: string[];
 };
 /** Guardian-hired placements and adult-student arrangements as one register, each reduced to the stage staff care about. */
 const register = Prisma.sql`WITH base AS (
@@ -30,9 +31,11 @@ const register = Prisma.sql`WITH base AS (
  FROM "StudentArrangement" a JOIN "Account" s ON s.id=a."studentAccountId" JOIN "Teacher" t ON t.id=a."teacherId"
  LEFT JOIN "StudentEnquiry" e ON e.id=a."enquiryId" LEFT JOIN "TuitionMinimum" m ON m.kind='INDEPENDENT' AND m."resourceId"=a.id
 ), register AS (
- SELECT *,CASE WHEN status='CLOSED' THEN 'CLOSED' WHEN "startedOn" IS NOT NULL OR status='ACTIVE' THEN 'STARTED'
-  WHEN "familyConfirmed" AND "teacherConfirmed" THEN 'CONFIRMED' ELSE 'AWAITING' END stage FROM base
+ SELECT b.*,h."pausedAt",h.reason "pauseReason",CASE WHEN b.status='CLOSED' THEN 'CLOSED' WHEN h.id IS NOT NULL THEN 'PAUSED' WHEN b."startedOn" IS NOT NULL OR b.status='ACTIVE' THEN 'STARTED'
+  WHEN b."familyConfirmed" AND b."teacherConfirmed" THEN 'CONFIRMED' ELSE 'AWAITING' END stage
+ FROM base b LEFT JOIN "TuitionPause" h ON h."resourceId"=b.id AND h."resumedAt" IS NULL
 )`;
+const action = z.object({ action: z.enum(["PAUSE", "RESUME", "CLOSE", "REPLACE"]), reason: text(1000), confirmed: z.literal(true) }).strict();
 const regionOf = (a: Account) => (a.role === "TUITION_MANAGER" ? a.region : undefined);
 const inRegion = (region?: string) => (region ? Prisma.sql`region=${region}` : Prisma.sql`TRUE`);
 const row = (r: Row) => {
@@ -114,6 +117,60 @@ class TuitionRegisterController {
       const n = await db.tuitionStaffNote.create({ data: { kind, resourceId: id, authorId: actor.id, body: data.body } });
       await this.service.audit(db, actor, req, "TUITION_STAFF_NOTE_ADDED", id, "Staff added a private note", undefined, { noteId: n.id });
       return { id: n.id, body: n.body, at: n.createdAt, author: { id: actor.id, name: actor.name, role: actor.role } };
+    }, async (db) => { await this.one(db, actor, kind, id); });
+  }
+
+  /** Staff pause, resume, close or start a replacement on the family's behalf; each needs a reason and is recorded. */
+  @Post("staff/tuitions/:kind/:id/actions") async act(@Req() req: HttpRequest, @Param("kind") kind: string, @Param("id") id: string, @Body() body: unknown) {
+    const actor = await this.service.actor(req, staff), data = parse(action, body);
+    return this.service.once(req, actor, "tuition-register.action", { kind, id, ...data }, async (db) => {
+      await this.one(db, actor, kind, id);
+      await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${id},0))`;
+      const r = await this.one(db, actor, kind, id), reason = data.reason;
+      if (r.stage === "CLOSED") fail(409, "TUITION_CLOSED", "This tuition is already closed.");
+      const open = await db.tuitionPause.findFirst({ where: { resourceId: id, resumedAt: null } });
+      let after: Record<string, string> = {};
+      if (data.action === "PAUSE") {
+        if (open) fail(409, "ALREADY_PAUSED", "This tuition is already paused.");
+        await db.tuitionPause.create({ data: { kind, resourceId: id, reason, pausedById: actor.id } });
+      } else if (data.action === "RESUME") {
+        if (!open) fail(409, "NOT_PAUSED", "This tuition is not paused.");
+        await db.tuitionPause.update({ where: { id: open.id }, data: { resumedAt: new Date(), resumedById: actor.id, resumeReason: reason } });
+      } else if (kind === "PLACEMENT") {
+        await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${r.teacherAccountId},0))`;
+        const p = await db.placement.findUniqueOrThrow({ where: { id } }), old = await db.tuitionRequest.findUniqueOrThrow({ where: { id: p.requestId } });
+        const closed = await closePlacement(db, p);
+        if (open) await db.tuitionPause.update({ where: { id: open.id }, data: { resumedAt: new Date(), resumedById: actor.id, resumeReason: "Tuition closed" } });
+        if (data.action === "REPLACE") {
+          // Same learner needs and availability as the family last recorded; staff then match as for any assisted request.
+          const request = await db.tuitionRequest.create({ data: { guardianId: p.guardianId, childId: p.childId, rematchFromPlacementId: id, discoveryMethod: "ASSISTED", subject: old.subject, mode: old.mode, language: old.language, locality: old.locality, budgetPaise: old.budgetPaise, schedule: old.schedule, region: old.region, schedulePreferences: old.schedulePreferences ?? Prisma.DbNull, scheduleStatus: old.scheduleStatus } });
+          const c = await db.supportCase.create({ data: { accountId: p.guardianId, region: old.region, placementId: id, category: "REPLACEMENT", description: `Staff started a replacement ${request.id}: ${reason}` } });
+          await this.service.event(db, "request.created", request.id);
+          after = { requestId: request.id, caseId: c.id };
+        } else {
+          const c = await db.supportCase.create({ data: { accountId: p.guardianId, region: old.region, placementId: id, category: "GENERAL", description: `Staff closed the tuition: ${reason}` } });
+          after = { caseId: c.id };
+        }
+        await this.service.event(db, "placement.closed", id, closed.version);
+      } else {
+        const a = await db.studentArrangement.update({ where: { id }, data: { status: "CLOSED", closedAt: new Date(), closureReason: reason, version: { increment: 1 } } });
+        if (open) await db.tuitionPause.update({ where: { id: open.id }, data: { resumedAt: new Date(), resumedById: actor.id, resumeReason: "Tuition closed" } });
+        const e = a.enquiryId ? await db.studentEnquiry.findUnique({ where: { id: a.enquiryId } }) : null;
+        if (e) {
+          await db.studentEnquiry.update({ where: { id: e.id }, data: { status: "WITHDRAWN", selectedCandidateId: null, version: { increment: 1 } } });
+          await db.studentCandidate.updateMany({ where: { enquiryId: e.id }, data: { position: null, expiresAt: new Date(), version: { increment: 1 } } });
+        }
+        if (data.action === "REPLACE") {
+          if (!e) fail(409, "NO_ENQUIRY", "This arrangement has no enquiry to repeat. Ask the student to send a new enquiry.");
+          const n = await db.studentEnquiry.create({ data: { studentAccountId: e.studentAccountId, profileVersion: e.profileVersion, educationScope: e.educationScope as Prisma.InputJsonValue, discoveryMethod: "ASSISTED", subject: e.subject, mode: e.mode, language: e.language, locality: e.locality, budgetPaise: e.budgetPaise, preferences: e.preferences as Prisma.InputJsonValue, region: e.region, excludedTeacherId: a.teacherId, rematchFromArrangementId: a.id } });
+          await db.supportCase.create({ data: { accountId: e.studentAccountId, region: e.region, studentEnquiryId: n.id, category: "REPLACEMENT", description: `Staff started a replacement: ${reason}` } });
+          await this.service.event(db, "student-enquiry.created", n.id);
+          after = { enquiryId: n.id };
+        }
+        await this.service.event(db, "student-arrangement.closed", id, a.version);
+      }
+      await this.service.audit(db, actor, req, "TUITION_STAFF_" + data.action, id, reason, { stage: r.stage }, after);
+      return row(await this.one(db, actor, kind, id));
     }, async (db) => { await this.one(db, actor, kind, id); });
   }
 }
