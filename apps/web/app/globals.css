@@ -7678,3 +7678,11 @@ html body .tuition-register-row {display:grid;grid-template-columns:minmax(0,1.2
 .tuition-action-form label {color:#034F46;font-size:13px;font-weight:600;}
 .tuition-action-form button {min-height:44px;}
 @media(max-width:1000px){.tuition-register .tuition-register-kpis {grid-template-columns:repeat(3,minmax(0,1fr));}}
+
+/* Single tuition confirmation summary */
+.tuition-summary {margin:0;}
+.tuition-summary dt {font-size:11px;color:#52655F;}
+.tuition-summary dd {margin:0;color:#034F46;font-size:16px;font-weight:700;line-height:1.3;}
+.tuition-agreement {display:grid;gap:12px;padding:16px 20px 20px;}
+.tuition-agreement .monthly-hiring-month input[type=date] {min-height:44px;}
+.tuition-agreement button, .tuition-agreement a {min-height:44px;}

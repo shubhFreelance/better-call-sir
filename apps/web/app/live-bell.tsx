@@ -107,7 +107,7 @@ export function LiveBell({ session }: { session: Session }) {
       "promotion.pause": "Promotion paused",
       "promotion.resume": "Promotion resumed",
       "promotion.cancel": "Promotion cancelled",
-      "tuition-booking.confirmed": "Monthly tuition confirmation updated",
+      "tuition-booking.confirmed": "Tuition confirmation updated",
       "tuition-booking.class_recorded": "Class record updated",
       "guardian-verification.ping": "Your student is asking you to complete guardian verification.",
       "direct.accept": "Enquiry accepted — review tuition terms",

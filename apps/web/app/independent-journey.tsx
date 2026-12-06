@@ -1,5 +1,5 @@
 "use client";
-import { TuitionArrangementCard } from "./monthly-hiring";
+import { MonthlyHiring, TuitionArrangementCard } from "./monthly-hiring";
 import { RefreshButton } from "../components/ui/refresh-button";
 import { minimumHref } from "./tuition-minimum-workspace";
 import { useAppTranslation } from "./locale";
@@ -881,8 +881,8 @@ function StudentArrangementDetail({
     } catch {
       setContactError(
         t(
-          "Contact is unavailable. Check both acceptances and use support if access is paused.",
-          "संपर्क उपलब्ध नहीं है। दोनों की स्वीकृति जाँचें और ज़रूरत हो तो सहायता लें।",
+          "Contact details are available with an active Pro membership. Use support if you need help.",
+          "संपर्क विवरण सक्रिय Pro सदस्यता के साथ उपलब्ध हैं। मदद चाहिए तो सहायता लें।",
         ),
       );
     } finally {
@@ -1012,48 +1012,8 @@ function StudentArrangementDetail({
               {a.closureReason && <p>{a.closureReason}</p>}
             </aside>
           </div>
-          {a.status === "TERMS_PENDING" &&
-            canManage &&
-            !(teacher ? a.teacherAcceptedAt : a.studentAcceptedAt) && (
-              <div className="student-review-panel">
-                <label className="wizard-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={accepted}
-                    disabled={d.locked}
-                    onChange={(e) => setAccepted(e.target.checked)}
-                  />
-                  <span>
-                    {appText(
-                      t(
-                        "I accept these exact terms and authorize sharing the student’s and teacher’s account email addresses with each other after both sides confirm.",
-                        "मैं ये शर्तें स्वीकार करता/करती हूँ। दोनों की पुष्टि के बाद विद्यार्थी और शिक्षक के खाते के ईमेल एक-दूसरे से साझा करने की अनुमति देता/देती हूँ।",
-                      ),
-                    )}
-                  </span>
-                </label>
-                <Button
-                  disabled={d.locked || !accepted}
-                  onClick={() =>
-                    d.run({
-                      path: "/student-arrangements/" + id + "/acceptances",
-                      body: {
-                        expectedVersion: a.version,
-                        confirmed: true,
-                        policyVersion: a.terms.policyVersion,
-                        contactShareAccepted: true,
-                      },
-                      message:
-                        "Terms accepted. Current agreement status is shown above.",
-                    })
-                  }
-                >
-                  {appText(
-                    t("Accept reviewed terms", "समीक्षित शर्तें स्वीकारें"),
-                  )}
-                </Button>
-              </div>
-            )}
+          {/* One confirmation for adult students too: the teacher chooses the first class date and the student confirms the summary. */}
+          {a.status !== "CLOSED" && <MonthlyHiring session={session} kind="INDEPENDENT" id={id} />}
           {a.status === "CONFIRMED" && canManage && (
             <div className="student-review-panel">
               <h3>

@@ -22,6 +22,9 @@ async function mock(page: Page, role = "GUARDIAN", mode = "normal") {
       !mode.startsWith("terms-") &&
       !["withdrawn", "paused", "unverified"].includes(mode),
     teacherAccepted = ["pro","leap-calendar","free-confirmed"].includes(mode);
+  // Single confirmation: the teacher chooses the first class date, then the family confirms once.
+  const dayAhead=(n:number)=>{const d=new Date(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date())+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
+  let teacherAgreed=teacherAccepted||(role==="GUARDIAN"&&mode.startsWith("terms-")),familyAgreed=guardianAccepted&&teacherAccepted,startDay=teacherAgreed?dayAhead(3):null as string|null;
   let proActive=["pro","leap-calendar"].includes(mode);
   const completions: {date:string;completed:boolean;version:number}[] = [];
   const bookedMonth = mode === "leap-calendar" ? "2028-02" : new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date()).slice(0,7);
@@ -212,15 +215,15 @@ async function mock(page: Page, role = "GUARDIAN", mode = "normal") {
       return route.fulfill({ json: result });
     }
     if(path.startsWith('/api/v1/tuition-bookings/PLACEMENT/')) {
-      const booking=()=>({id:ids.placement,kind:'PLACEMENT',version:termVersion,bookingVersion:Number(guardianAccepted)+Number(teacherAccepted),month:bookedMonth,...(role==='STUDENT'?{}:{monthlyPaise:300029,...(mode==='terms-missing'?{}:{policyVersion:'development-v1'}),placementFeePaise:75007}),familyConfirmed:guardianAccepted,teacherConfirmed:teacherAccepted,confirmed:guardianAccepted&&teacherAccepted,closed:mode==='terms-closed',canConfirm:role!=='STUDENT'&&!['withdrawn','paused','unverified'].includes(mode),proActive,canMarkCompleted:role==='TEACHER'&&proActive&&guardianAccepted&&teacherAccepted,completions:proActive?completions:[]});
+      const booking=()=>({id:ids.placement,kind:'PLACEMENT',version:termVersion,bookingVersion:Number(familyAgreed)+Number(teacherAgreed),month:bookedMonth,...(role==='STUDENT'?{}:{monthlyPaise:300029,...(mode==='terms-missing'?{}:{policyVersion:'development-v1'}),placementFeePaise:75007}),familyConfirmed:familyAgreed,teacherConfirmed:teacherAgreed,confirmed:familyAgreed&&teacherAgreed,startDate:startDay,teacherAgreed,familyAgreed,agreed:familyAgreed&&teacherAgreed,started:false,paused:false,earliestStartDate:dayAhead(0),latestStartDate:dayAhead(90),closed:mode==='terms-closed',canConfirm:role!=='STUDENT'&&!['withdrawn','paused','unverified'].includes(mode),proActive,canMarkCompleted:role==='TEACHER'&&proActive&&familyAgreed&&teacherAgreed,completions:proActive?completions:[]});
       if(req.method()==='GET')return route.fulfill(fail?{status:503,json:{code:'UNAVAILABLE',message:'Synthetic unavailable'}}:{json:booking()});
       const key=req.headers()['idempotency-key'],body=req.postDataJSON();writes.push({key,body});
       if(acceptedKeys.has(key))return route.fulfill({status:201,json:acceptedKeys.get(key)});
       if(path.endsWith('/completions')){const old=completions.find(row=>row.date===body.date);if(old)Object.assign(old,{completed:body.completed,version:old.version+1});else completions.push({date:body.date,completed:body.completed,version:1});return route.fulfill({status:201,json:booking()});}
       expect(req.headers()['x-csrf-token']).toBe('synthetic-csrf');
       if(mode==='terms-stale'&&termVersion===1){termVersion=2;return route.fulfill({status:409,json:{code:'CONFLICT',message:'Synthetic stale hiring terms'}});}
-      expect(body).toMatchObject({expectedVersion:termVersion,month:bookedMonth,confirmed:true,contactShareAccepted:true,policyVersion:'development-v1'});
-      if(role==='TEACHER')teacherAccepted=true;else guardianAccepted=true;
+      expect(path.endsWith('/agreements')).toBe(true);expect(body).toMatchObject({expectedVersion:termVersion,confirmed:true,policyVersion:'development-v1'});
+      if(role==='TEACHER'){teacherAgreed=true;startDay=body.startDate;}else{expect(body.startDate).toBe(startDay);familyAgreed=true;}
       termVersion++;const result=booking();acceptedKeys.set(key,result);
       if(mode==='terms-saved-refresh')fail=true;
       if(mode==='terms-unknown'&&writes.length===1)return route.fulfill({status:201,contentType:'application/json',body:'unreadable hiring result'});
@@ -567,7 +570,7 @@ test("all four hiring dashboards have accessible mobile layouts and inspected sc
                 ? "Your learner profile"
                 : "Your learners",
         exact: true,
-      }),
+      }).first(),
     ).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({
@@ -745,7 +748,7 @@ test("Pro teacher records and corrects completed class dates; expiry hides compl
 });
 
 test("Pro family calendar is view-only and leap February has 29 real dates",async({page})=>{
- const state=await mock(page,'GUARDIAN','leap-calendar');state.seedCompletion('2028-02-03');await openTerms(page);await page.locator('.class-calendar-months .has-tuition').click();const calendar=page.getByRole('region',{name:'Class completion calendar',exact:true});await expect(calendar.locator('.class-calendar-grid button')).toHaveCount(29);await expect(calendar.locator('.is-completed')).toHaveCount(1);for(const cell of await calendar.locator('.class-calendar-grid button').all())await expect(cell).toBeDisabled();await expect(page.getByRole('button',{name:'Confirm monthly tuition',exact:true})).toHaveCount(0);expect(state.writes).toHaveLength(0);
+ const state=await mock(page,'GUARDIAN','leap-calendar');state.seedCompletion('2028-02-03');await openTerms(page);await page.locator('.class-calendar-months .has-tuition').click();const calendar=page.getByRole('region',{name:'Class completion calendar',exact:true});await expect(calendar.locator('.class-calendar-grid button')).toHaveCount(29);await expect(calendar.locator('.is-completed')).toHaveCount(1);for(const cell of await calendar.locator('.class-calendar-grid button').all())await expect(cell).toBeDisabled();await expect(page.getByRole('button',{name:'Confirm tuition',exact:true})).toHaveCount(0);expect(state.writes).toHaveLength(0);
 });
 
 test("free confirmed family sees a locked calendar without fabricated completion marks",async({page})=>{
@@ -758,11 +761,11 @@ async function openTerms(page: Page) {
     .getByRole("tab", { name: "Teaching arrangements", exact: true })
     .click();
   const card=page.locator(".tuition-arrangement-card").first();await expect(card).not.toHaveAttribute("open");await card.locator(":scope > summary").click();
-  await expect(page.getByRole("region",{name:"Monthly tuition confirmation",exact:true})).toBeVisible();
+  await expect(page.getByRole("region",{name:"Tuition confirmation",exact:true})).toBeVisible();
 }
 const termsAck = (page: Page) =>
   page.getByRole("checkbox", {
-    name: /agree to the displayed monthly tuition/,
+    name: /I will start teaching|I confirm this tuition/,
   });
 
 test("teacher confirms hiring terms from the primary dashboard without classes or financial execution", async ({
@@ -770,11 +773,14 @@ test("teacher confirms hiring terms from the primary dashboard without classes o
 }) => {
   const state = await mock(page, "TEACHER");
   await openTerms(page);
-  const review = page.getByRole("region", { name: "Monthly tuition confirmation" });
+  const review = page.getByRole("region", { name: "Tuition confirmation" });
   await expect(review.getByText("₹3,000.29", { exact: true })).toBeVisible();
+  await expect(review).toContainText("Teacher to choose");
   await expect(
-    page.getByRole("button", { name: "Confirm monthly tuition", exact: true }),
+    page.getByRole("button", { name: "Confirm and send to family", exact: true }),
   ).toBeDisabled();
+  const firstClass=new Date(Date.now()+5*86400000).toISOString().slice(0,10);
+  await review.getByLabel("First class date").fill(firstClass);
   await termsAck(page).check();
   await page.setViewportSize({ width: 1440, height: 1000 });
   await review.screenshot({
@@ -798,13 +804,14 @@ test("teacher confirms hiring terms from the primary dashboard without classes o
     ),
   ).toEqual([]);
   await page
-    .getByRole("button", { name: "Confirm monthly tuition", exact: true })
+    .getByRole("button", { name: "Confirm and send to family", exact: true })
     .click();
   await expect(
-    page.getByRole("heading",{name:/Teacher booked for/}),
+    page.getByText("Waiting for the family to confirm. You can still change the date until they do.",{exact:true}),
   ).toBeVisible();
+  await expect(review.getByRole("button", { name: "Change first class date", exact: true })).toBeVisible();
   expect(state.writes).toHaveLength(1);
-  expect(state.writes[0].body).toMatchObject({expectedVersion:1,expectedBookingVersion:1,confirmed:true,contactShareAccepted:true,policyVersion:'development-v1'});
+  expect(state.writes[0].body).toEqual({expectedVersion:1,expectedBookingVersion:0,startDate:firstClass,confirmed:true,policyVersion:'development-v1'});
   expect(
     state.reads.some(
       (p) =>
@@ -820,13 +827,15 @@ test("guardian accepts hiring terms and waits for the teacher; student never get
 }) => {
   const state = await mock(page, "GUARDIAN", "terms-first");
   await openTerms(page);
+  await expect(page.getByRole("region",{name:"Tuition confirmation",exact:true})).toContainText("This is the only confirmation needed");
   await termsAck(page).check();
   await page
-    .getByRole("button", { name: "Confirm monthly tuition", exact: true })
+    .getByRole("button", { name: "Confirm tuition", exact: true })
     .click();
   await expect(
-    page.getByText("Waiting for the other party to confirm this month.",{exact:true}),
+    page.getByRole("heading",{name:"Tuition confirmed",exact:true}),
   ).toBeVisible();
+  await page.locator(".monthly-hiring").screenshot({path:"test-results/tuition-confirmed-family.png",style:"nextjs-portal{display:none!important}"});
   expect(state.writes).toHaveLength(1);
   await page.unrouteAll();
   await mock(page, "STUDENT");
@@ -846,16 +855,16 @@ for (const mode of ["terms-missing", "terms-closed", "withdrawn", "paused"])
     await openTerms(page);
     if (mode === "terms-closed")
       await expect(
-        page.getByRole("button", { name: "Confirm monthly tuition", exact: true }),
+        page.getByRole("button", { name: "Confirm tuition", exact: true }),
       ).toHaveCount(0);
     else if (await termsAck(page).isVisible()) {
       await termsAck(page).check();
       await expect(
-        page.getByRole("button", { name: "Confirm monthly tuition", exact: true }),
+        page.getByRole("button", { name: "Confirm tuition", exact: true }),
       ).toBeDisabled();
     } else
       await expect(
-        page.getByText("Waiting for the other party to confirm this month.",{exact:true}),
+        page.getByText("Confirmation is unavailable right now. Ask for help if this is unexpected.",{exact:true}),
       ).toBeVisible();
   });
 
@@ -866,7 +875,7 @@ test("uncertain hiring acceptance freezes controls and retries the identical bod
   await openTerms(page);
   await termsAck(page).check();
   await page
-    .getByRole("button", { name: "Confirm monthly tuition", exact: true })
+    .getByRole("button", { name: "Confirm tuition", exact: true })
     .click();
   await expect(
     page.locator(".monthly-hiring").getByRole("button", { name: "Refresh enquiries", exact: true }),
@@ -878,7 +887,7 @@ test("uncertain hiring acceptance freezes controls and retries the identical bod
     .getByRole("button", { name: "Retry same decision", exact: true })
     .click();
   await expect(
-    page.getByText(/Your monthly tuition confirmation was recorded/),
+    page.getByText("Tuition confirmed.",{exact:true}),
   ).toBeVisible();
   expect(state.writes).toHaveLength(2);
   expect(state.writes[1]).toEqual(state.writes[0]);
@@ -891,7 +900,7 @@ test("stale hiring terms refresh current version and require renewed acknowledge
   await openTerms(page);
   await termsAck(page).check();
   await page
-    .getByRole("button", { name: "Confirm monthly tuition", exact: true })
+    .getByRole("button", { name: "Confirm tuition", exact: true })
     .click();
   await page.locator(".monthly-hiring")
     .getByRole("button", { name: "Refresh enquiries", exact: true })
@@ -899,7 +908,7 @@ test("stale hiring terms refresh current version and require renewed acknowledge
   await expect(termsAck(page)).not.toBeChecked();
   await termsAck(page).check();
   await page
-    .getByRole("button", { name: "Confirm monthly tuition", exact: true })
+    .getByRole("button", { name: "Confirm tuition", exact: true })
     .click();
   expect(state.writes.map((w) => w.body.expectedVersion)).toEqual([1, 2]);
 });
@@ -911,12 +920,12 @@ test("saved hiring acceptance with a failed refresh prevents a duplicate write",
   await openTerms(page);
   await termsAck(page).check();
   await page
-    .getByRole("button", { name: "Confirm monthly tuition", exact: true })
+    .getByRole("button", { name: "Confirm tuition", exact: true })
     .click();
   await expect(
     page.getByText(/saved, but current details could not be loaded/),
   ).toBeVisible();
-  await expect(page.getByRole("button",{name:"Confirm monthly tuition",exact:true})).toHaveCount(0);
+  await expect(page.getByRole("button",{name:"Confirm tuition",exact:true})).toHaveCount(0);
   expect(state.writes).toHaveLength(1);
 });
 

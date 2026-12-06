@@ -31,7 +31,7 @@ const actions: Record<string, string> = {
   DIRECT_ENQUIRY_ACCEPT: "Teacher accepted the enquiry", DIRECT_ENQUIRY_DECLINE: "Teacher declined the enquiry", DIRECT_ENQUIRY_PROPOSE: "Teacher suggested another time",
   DIRECT_ENQUIRY_ACCEPT_PROPOSAL: "Family accepted the suggested time", DIRECT_ENQUIRY_COUNTER_PROPOSE: "Family suggested another time", DIRECT_ENQUIRY_DECLINE_PROPOSAL: "Family declined the suggestion",
   PLACEMENT_TERMS_REQUESTED: "Family opened tuition terms", PLACEMENT_LEARNING_TERMS_ACCEPTED: "Tuition terms accepted", STUDENT_TERMS_ACCEPTED: "Tuition terms accepted",
-  TUITION_MONTH_CONFIRMED: "Tuition confirmed", REQUEST_SCHEDULE_CONFIRMED: "Weekly availability confirmed", STUDENT_ENQUIRY_SUBMITTED: "Enquiry submitted",
+  TUITION_MONTH_CONFIRMED: "Tuition confirmed", TUITION_AGREED: "Tuition agreed", REQUEST_SCHEDULE_CONFIRMED: "Weekly availability confirmed", STUDENT_ENQUIRY_SUBMITTED: "Enquiry submitted",
   PLACEMENT_CLOSED: "Tuition closed", STUDENT_ARRANGEMENT_CLOSED: "Tuition closed", PLACEMENT_REMATCH_REQUESTED: "Replacement requested", STUDENT_REPLACEMENT_REQUESTED: "Replacement requested",
   TUITION_CONTACTS_READ: "Staff viewed contact details", TUITION_STAFF_NOTE_ADDED: "Staff added a private note",
   TUITION_STAFF_PAUSE: "Staff paused the tuition", TUITION_STAFF_RESUME: "Staff resumed the tuition", TUITION_STAFF_CLOSE: "Staff closed the tuition", TUITION_STAFF_REPLACE: "Staff started a teacher replacement",

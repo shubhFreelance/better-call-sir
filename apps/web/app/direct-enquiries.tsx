@@ -385,7 +385,7 @@ export function DirectEnquiries({ session, onViewEnquiry, disabled = false, enqu
                 {item.status === "ACCEPTED" && (
                   <section className="direct-acceptance">
                     <CircleCheck size={22} aria-hidden="true"/>
-                    <div role="status"><strong>{appText("The teacher has accepted this enquiry.")}</strong><p>{appText("Monthly tuition confirmation is shown below.")}</p></div>
+                    <div role="status"><strong>{appText("The teacher has accepted this enquiry.")}</strong><p>{appText("Tuition confirmation is shown below.")}</p></div>
                   </section>
                 )}
                 {item.status === "ACCEPTED" && item.arrangementId && !staff && <MonthlyHiring session={session} kind={item.kind==="GUARDIAN"?"PLACEMENT":"INDEPENDENT"} id={item.arrangementId} disabled={decision.locked||disabled||!!monthlyLockedId&&monthlyLockedId!==item.arrangementId} onLockChange={monthlyLock}/>}

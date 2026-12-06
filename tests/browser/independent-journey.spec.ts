@@ -168,6 +168,13 @@ const legacyJourneyLabels: Record<string, string> = {
   "Student side accepted": "विद्यार्थी पक्ष ने स्वीकारा",
   "Teacher accepted": "शिक्षक ने स्वीकारा",
   "Accept reviewed terms": "समीक्षित शर्तें स्वीकारें",
+  "First class date": "पहली कक्षा की तारीख",
+  "I will start teaching on this date at the monthly tuition shown.": "मैं दिखाए गए मासिक शुल्क पर इस तारीख से पढ़ाना शुरू करूँगा/करूँगी।",
+  "Confirm and send to family": "पुष्टि करें और परिवार को भेजें",
+  "I confirm this tuition: the teacher, monthly tuition, minimum tuition and first class date shown above.": "मैं ऊपर दिखाए गए शिक्षक, मासिक ट्यूशन, न्यूनतम ट्यूशन और पहली कक्षा की तारीख के साथ इस ट्यूशन की पुष्टि करता/करती हूँ।",
+  "Confirm tuition": "ट्यूशन की पुष्टि करें",
+  "Tuition confirmed": "ट्यूशन की पुष्टि हुई",
+  "Contact details are available with an active Pro membership. Use support if you need help.": "संपर्क विवरण सक्रिय Pro सदस्यता के साथ उपलब्ध हैं। मदद चाहिए तो सहायता लें।",
   "Show agreed contact email": "सहमत संपर्क ईमेल देखें",
   "Help and progress": "सहायता और प्रगति",
   "Request a different teacher": "दूसरा शिक्षक माँगें",
@@ -455,43 +462,19 @@ for (const hindi of [false, true])
         const arrangement = new URL(page.url()).searchParams.get(
           "arrangement",
         )!;
-        await page
-          .getByRole("checkbox", {
-            name: T("I accept these exact terms"),
-            exact: false,
-          })
-          .check();
-        await page
-          .getByRole("button", { name: T("Accept reviewed terms") })
-          .click();
-        await expect(
-          page.getByText(T("Student side accepted"), { exact: true }),
-        ).toBeVisible();
-        await expect(
-          page.getByRole("button", { name: T("Show agreed contact email") }),
-        ).toHaveCount(0);
-        await tp.goto(
-          "/dashboard/student-arrangements?arrangement=" + arrangement,
-        );
-        await tp
-          .getByRole("checkbox", {
-            name: T("I accept these exact terms"),
-            exact: false,
-          })
-          .check();
-        await tp
-          .getByRole("button", { name: T("Accept reviewed terms") })
-          .click();
-        await expect(
-          tp.getByText(T("Teacher accepted"), { exact: true }),
-        ).toBeVisible();
+        // Single confirmation: the teacher chooses the first class date, then the student confirms once.
+        const firstClass = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+        await tp.goto("/dashboard/student-arrangements?arrangement=" + arrangement);
+        await tp.getByLabel(T("First class date")).fill(firstClass);
+        await tp.getByRole("checkbox", { name: T("I will start teaching on this date at the monthly tuition shown.") }).check();
+        await tp.getByRole("button", { name: T("Confirm and send to family") }).click();
         await page.reload();
-        await page
-          .getByRole("button", { name: T("Show agreed contact email") })
-          .click();
-        await expect(
-          page.getByRole("link", { name: ta.email!, exact: true }),
-        ).toBeVisible();
+        await page.getByRole("checkbox", { name: T("I confirm this tuition: the teacher, monthly tuition, minimum tuition and first class date shown above.") }).check();
+        await page.getByRole("button", { name: T("Confirm tuition"), exact: true }).click();
+        await expect(page.getByRole("heading", { name: T("Tuition confirmed"), exact: true })).toBeVisible();
+        // Confirming no longer shares contacts; Pro does.
+        await page.getByRole("button", { name: T("Show agreed contact email") }).click();
+        await expect(page.getByText(T("Contact details are available with an active Pro membership. Use support if you need help."))).toBeVisible();
         await page.setViewportSize(viewport);
         await noOverflow(page);
         expect(
