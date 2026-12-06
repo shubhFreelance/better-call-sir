@@ -31,7 +31,8 @@ const register = Prisma.sql`WITH base AS (
  FROM "StudentArrangement" a JOIN "Account" s ON s.id=a."studentAccountId" JOIN "Teacher" t ON t.id=a."teacherId"
  LEFT JOIN "StudentEnquiry" e ON e.id=a."enquiryId" LEFT JOIN "TuitionMinimum" m ON m.kind='INDEPENDENT' AND m."resourceId"=a.id
 ), register AS (
- SELECT b.*,h."pausedAt",h.reason "pauseReason",CASE WHEN b.status='CLOSED' THEN 'CLOSED' WHEN h.id IS NOT NULL THEN 'PAUSED' WHEN b."startedOn" IS NOT NULL OR b.status='ACTIVE' THEN 'STARTED'
+ SELECT b.*,h."pausedAt",h.reason "pauseReason",CASE WHEN b.status='CLOSED' THEN 'CLOSED' WHEN h.id IS NOT NULL THEN 'PAUSED' WHEN b."startedOn" <= to_char(now() AT TIME ZONE 'Asia/Kolkata','YYYY-MM-DD') OR (b."startedOn" IS NULL AND b.status='ACTIVE') THEN 'STARTED'
+  WHEN b."startedOn" IS NOT NULL THEN 'CONFIRMED'
   WHEN b."familyConfirmed" AND b."teacherConfirmed" THEN 'CONFIRMED' ELSE 'AWAITING' END stage
  FROM base b LEFT JOIN "TuitionPause" h ON h."resourceId"=b.id AND h."resumedAt" IS NULL
 )`;
