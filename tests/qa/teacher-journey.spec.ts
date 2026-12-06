@@ -302,7 +302,7 @@ test("reviewed teacher signs in, handles a real family enquiry, confirms tuition
     await expect(card).toContainText("Synthetic QA school");
     await card
       .getByRole("button", {
-        name: "Propose another time or group",
+        name: "Suggest another time",
         exact: true,
       })
       .click();

@@ -43,6 +43,8 @@ export function MonthlyHiring({session,kind,id,disabled=false,onLockChange,onCla
  const money=(paise:number)=>new Intl.NumberFormat(appLocale,{style:"currency",currency:"INR",minimumFractionDigits:0,maximumFractionDigits:2}).format(paise/100);
  const dayLabel=(value:string)=>new Intl.DateTimeFormat(appLocale,{dateStyle:"full",timeZone:"UTC"}).format(new Date(value+"T00:00:00Z"));
  const teacherSide=session.account.role==="TEACHER",open=!data.closed&&!data.agreed&&!data.paused&&data.canConfirm;
+ const demoAhead=!!data.demoDate&&data.demoDate>=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date());
+ const earliest=data.demoDate&&data.demoDate>=(data.earliestStartDate??"")?new Date(new Date(data.demoDate+"T00:00:00Z").getTime()+86400000).toISOString().slice(0,10):data.earliestStartDate;
  const familyDone=data.familyAgreed||data.agreed,teacherDone=data.teacherAgreed||data.agreed;
  const agree=(startDate:string,message:string)=>{if(!ack||locked||!data.policyVersion)return;void decision.run({path:path+"/agreements",body:{expectedVersion:data.version,expectedBookingVersion:data.bookingVersion,startDate,policyVersion:data.policyVersion,confirmed:true},message,onSaved:()=>setAck(false)});};
  return <section className="monthly-hiring" aria-label={appText("Tuition confirmation")}>
@@ -50,6 +52,7 @@ export function MonthlyHiring({session,kind,id,disabled=false,onLockChange,onCla
   <dl className="monthly-hiring-facts tuition-summary">
    {data.monthlyPaise!==undefined&&<div><dt>{appText("Monthly tuition")}</dt><dd>{money(data.monthlyPaise)}</dd></div>}
    {data.minimumPaise!==undefined&&<div><dt>{appText("Minimum tuition")}</dt><dd>{data.lockInDays?appText("{0} · {1}-day lock-in",[money(data.minimumPaise),String(data.lockInDays)]):appText("No lock-in")}</dd></div>}
+   {data.demoDate&&<div><dt>{appText("Demo class")}</dt><dd>{dayLabel(data.demoDate)}</dd></div>}
    <div><dt>{appText("First class")}</dt><dd>{data.startDate?dayLabel(data.startDate):appText("Teacher to choose")}</dd></div>
    <div><dt>{appText("Family")}</dt><dd><StatusBadge label={appText(familyDone?"Confirmed":"Pending")} tone={familyDone?"success":"warning"} icon={familyDone?Check:Clock3}/></dd></div>
    <div><dt>{appText("Teacher")}</dt><dd><StatusBadge label={appText(teacherDone?"Confirmed":"Pending")} tone={teacherDone?"success":"warning"} icon={teacherDone?Check:Clock3}/></dd></div>
@@ -57,11 +60,12 @@ export function MonthlyHiring({session,kind,id,disabled=false,onLockChange,onCla
   {!date&&<Feedback decision={decision} floating/>}
   {data.paused&&!data.closed&&<p className="monthly-hiring-wait" role="status">{appText("Staff have paused this tuition. Ask for help if you need to continue.")}</p>}
   {open&&teacherSide&&<form className="tuition-agreement" onSubmit={event=>{event.preventDefault();agree(month,"First class date sent to the family.");}}>
-   <div className="monthly-hiring-month"><label>{appText("First class date")}<Input type="date" required min={data.earliestStartDate} max={data.latestStartDate} value={/^\d{4}-\d{2}-\d{2}$/.test(month)?month:""} onChange={event=>{setMonth(event.target.value);setAck(false);}} disabled={locked}/></label><AgreementInfo data={data} money={money}/></div>
+   <div className="monthly-hiring-month"><label>{appText("First class date")}<Input type="date" required min={earliest} max={data.latestStartDate} value={/^\d{4}-\d{2}-\d{2}$/.test(month)?month:""} onChange={event=>{setMonth(event.target.value);setAck(false);}} disabled={locked}/></label><AgreementInfo data={data} money={money}/></div>
    <label className="monthly-hiring-ack"><input type="checkbox" checked={ack} disabled={locked} onChange={event=>setAck(event.target.checked)}/><span>{appText("I will start teaching on this date at the monthly tuition shown.")}</span></label>
    <FilterButtonGroup><FilterButton accent type="submit" disabled={!ack||locked||!/^\d{4}-\d{2}-\d{2}$/.test(month)||!data.policyVersion}>{appText(data.teacherAgreed?"Change first class date":"Confirm and send to family")}</FilterButton><FilterButton asChild disabled={locked}><Link href={support} aria-disabled={locked} onClick={event=>{if(locked)event.preventDefault();}}>{appText("Ask for help")}</Link></FilterButton></FilterButtonGroup>
   </form>}
-  {open&&!teacherSide&&data.teacherAgreed&&data.startDate&&<form className="tuition-agreement" onSubmit={event=>{event.preventDefault();agree(data.startDate!,"Tuition confirmed.");}}>
+  {open&&!teacherSide&&data.teacherAgreed&&data.startDate&&demoAhead&&<p className="monthly-hiring-wait" role="status">{appText("Confirm the tuition after the demo class.")}</p>}
+  {open&&!teacherSide&&data.teacherAgreed&&data.startDate&&!demoAhead&&<form className="tuition-agreement" onSubmit={event=>{event.preventDefault();agree(data.startDate!,"Tuition confirmed.");}}>
    <AgreementInfo data={data} money={money}/>
    <label className="monthly-hiring-ack"><input type="checkbox" checked={ack} disabled={locked} onChange={event=>setAck(event.target.checked)}/><span>{appText("I confirm this tuition: the teacher, monthly tuition, minimum tuition and first class date shown above.")}</span></label>
    <FilterButtonGroup><FilterButton accent type="submit" disabled={!ack||locked||!data.policyVersion}>{appText("Confirm tuition")}</FilterButton><FilterButton asChild disabled={locked}><Link href={support} aria-disabled={locked} onClick={event=>{if(locked)event.preventDefault();}}>{appText("Ask for help")}</Link></FilterButton></FilterButtonGroup>

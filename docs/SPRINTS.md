@@ -1,5 +1,7 @@
 # Delivery board
 
+6 December 2026 - Teacher enquiry card: accept with first class date, suggest another time, decline; family demo-first request and demo date.
+
 6 December 2026 - Teacher accept with first class date; family demo-first request with teacher demo date before tuition confirmation.
 
 

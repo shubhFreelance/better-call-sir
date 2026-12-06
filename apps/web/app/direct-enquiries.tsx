@@ -5,11 +5,12 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type Session, type paths } from "@bcs/api-client";
-import { ClipboardList, ChevronDown, Clock3, CircleCheck, CircleX, MessageSquare, CircleMinus, Eye } from "lucide-react";
+import { ClipboardList, ChevronDown, Clock3, CircleCheck, CircleX, MessageSquare, CircleMinus, Eye, CalendarClock } from "lucide-react";
 import { StatusBadge, StatusFilters } from "../components/ui/status-controls";
 import { Button } from "../components/ui/button";
 import { FilterButton, FilterButtonGroup } from "../components/ui/filter-button";
 import { LayeredSummaryCard } from "../components/ui/layered-summary-card";
+import { Input } from "../components/ui/input";
 import { Modal } from "../components/ui/modal";
 import { MonthlyHiring } from "./monthly-hiring";
 import { InfoTooltip } from "../components/ui/info-tooltip";
@@ -27,7 +28,8 @@ type Action =
   | "PROPOSE"
   | "COUNTER_PROPOSE"
   | "ACCEPT_PROPOSAL"
-  | "DECLINE_PROPOSAL";
+  | "DECLINE_PROPOSAL"
+  | "REQUEST_DEMO";
 export function DirectEnquiries({ session, onViewEnquiry, disabled = false, enquiryId, onLockChange }: { session: Session; onViewEnquiry?: (sourceId: string) => void; disabled?: boolean; enquiryId?: string; onLockChange?:(locked:boolean)=>void }) {
   const [monthlyLockedId,setMonthlyLockedId]=useState<string|null>(null);
   const monthlyLock=useCallback((locked:boolean,id:string)=>setMonthlyLockedId(current=>locked?id:current===id?null:current),[]);
@@ -40,7 +42,13 @@ export function DirectEnquiries({ session, onViewEnquiry, disabled = false, enqu
     [format, setFormat] = useState("ONE_TO_ONE"),
     [schedule, setSchedule] = useState<ProposalSchedule|null>(null),
     [confirmedTiming, setConfirmedTiming] = useState(""),
-    [message, setMessage] = useState("");
+    [message, setMessage] = useState(""),
+    [replyDate, setReplyDate] = useState("");
+  // The teacher accepts with the first class date, or with the demo date when the family asked for a demo first.
+  const needsDate = review?.action === "ACCEPT";
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+  const latest = new Date(new Date(today + "T00:00:00Z").getTime() + 90 * 86400000).toISOString().slice(0, 10);
+  const missingDate = needsDate && !(replyDate >= today && replyDate <= latest);
   const timingNeedsConfirmation = review?.action === "ACCEPT" && review.item.proposal?.familyConfirmed === true;
   const timingMismatch = timingNeedsConfirmation && confirmedTiming.trim() !== review?.item.proposal?.timing;
   const proposing = review?.action === "PROPOSE" || review?.action === "COUNTER_PROPOSE";
@@ -84,6 +92,7 @@ export function DirectEnquiries({ session, onViewEnquiry, disabled = false, enqu
     setFormat(item.proposal?.format ?? "ONE_TO_ONE");
     setSchedule(matchesRequestedSchedule(item.preferredTime,item.proposal?.schedule)&&(item.proposal?.sourceVersion===undefined||item.proposal?.sourceVersion===item.sourceVersion)?readProposalSchedule(item.proposal?.schedule):requestedProposalSchedule(item.preferredTime));
     setConfirmedTiming(item.proposal?.timing ?? "");
+    setReplyDate("");
     setMessage(action === "DECLINE_PROPOSAL" || action === "COUNTER_PROPOSE" ? "" : item.proposal?.message ?? "");
   }
   function preferred(value: string) {
@@ -280,15 +289,15 @@ export function DirectEnquiries({ session, onViewEnquiry, disabled = false, enqu
                 {agreedTiming && <div className="direct-agreed-time"><strong>{appText(item.proposal?.agreedTiming ? "Agreed time (IST)" : "Family-approved time (IST)")}</strong><p>{agreedTiming}</p></div>}
           </>} actions={
                 item.sourceOpen &&
-                  (item.canReply || item.canDecide && item.status === "PROPOSED" && item.proposal?.proposedBy !== "FAMILY") &&
+                  (item.canReply || item.canDecide && (item.status === "PROPOSED" && item.proposal?.proposedBy !== "FAMILY" || item.demoOffered && !item.demoRequested)) &&
                   ["PENDING", "PROPOSED"].includes(item.status) && (
                     <FilterButtonGroup className="direct-enquiry-actions">
                       {item.canReply &&
                         (
                           [
                             ["ACCEPT", "Accept enquiry"],
+                            ["PROPOSE", item.proposal ? "Edit proposal" : "Suggest another time"],
                             ["DECLINE", "Decline enquiry"],
-                            ["PROPOSE", item.proposal ? "Edit proposal" : "Propose another time or group"],
                           ] as [Action, string][]
                         ).map(([action, label]) => (
                           <FilterButton
@@ -318,6 +327,7 @@ export function DirectEnquiries({ session, onViewEnquiry, disabled = false, enqu
                           <FilterButton disabled={decision.locked || !!monthlyLockedId} onClick={()=>choose(item,"COUNTER_PROPOSE")}>{appText("Suggest another time")}</FilterButton>
                         </>
                       )}
+                      {item.canDecide && item.demoOffered && !item.demoRequested && <FilterButton disabled={decision.locked || !!monthlyLockedId} onClick={()=>choose(item,"REQUEST_DEMO")}>{appText("Request a demo first")}</FilterButton>}
                     </FilterButtonGroup>
                   )
           }>
@@ -358,6 +368,7 @@ export function DirectEnquiries({ session, onViewEnquiry, disabled = false, enqu
                     </dd>
                   </div>
                 </dl>
+                {item.demoRequested && <p className="direct-demo" role="status"><CalendarClock size={16} aria-hidden="true"/>{item.demoDate ? appText("Demo class on {0}. The tuition is confirmed after the demo.", [new Intl.DateTimeFormat(appLocale, { dateStyle: "full", timeZone: "UTC" }).format(new Date(item.demoDate + "T00:00:00Z"))]) : appText(teacher ? "The family asked for a demo class first. Give the demo date when you accept." : "You asked for a demo class first. The teacher gives the date when accepting.")}</p>}
                 {item.proposal && (
                   <div className="direct-proposal">
                     <strong>
@@ -401,14 +412,16 @@ export function DirectEnquiries({ session, onViewEnquiry, disabled = false, enqu
                     ? "Accept the teacher’s current proposal"
                     : review.action === "DECLINE_PROPOSAL"
                       ? "Decline the teacher’s current proposal"
-                      : "Send an alternative teaching proposal",
+                      : review.action === "REQUEST_DEMO"
+                        ? "Ask the teacher for a demo class before confirming"
+                        : "Send an alternative teaching proposal",
             ) : undefined}>
       {review && (
         <form
           className="direct-reply-form"
           onSubmit={(e) => {
             e.preventDefault();
-            if (!confirmed || decision.locked || timingMismatch || invalidSchedule || incompatibleProposal) return;
+            if (!confirmed || decision.locked || timingMismatch || invalidSchedule || incompatibleProposal || missingDate) return;
             decision.run({
               path: "/direct-enquiries/" + review.item.id + "/responses",
               body: {
@@ -417,6 +430,7 @@ export function DirectEnquiries({ session, onViewEnquiry, disabled = false, enqu
                 expectedSourceVersion: review.item.sourceVersion,
                 confirmed: true,
                 ...(timingNeedsConfirmation ? {confirmedTiming: confirmedTiming.trim()} : {}),
+                ...(needsDate ? (review.item.demoRequested ? { demoDate: replyDate } : { startDate: replyDate }) : {}),
                 ...(proposing
                   ? {format, schedule, message}
                   : review.action === "DECLINE_PROPOSAL" && message.trim() ? {message:message.trim()} : {}),
@@ -444,7 +458,7 @@ export function DirectEnquiries({ session, onViewEnquiry, disabled = false, enqu
             </label>
             } actions={
               <FilterButtonGroup>
-              <FilterButton accent type="submit" disabled={!confirmed || timingMismatch || invalidSchedule || incompatibleProposal}>
+              <FilterButton accent type="submit" disabled={!confirmed || timingMismatch || invalidSchedule || incompatibleProposal || missingDate}>
                 {appText("Confirm reply")}
               </FilterButton>
               <FilterButton
@@ -466,6 +480,8 @@ export function DirectEnquiries({ session, onViewEnquiry, disabled = false, enqu
               <p>{review.item.proposal.message}</p>
             </div>}
             {timingNeedsConfirmation && readProposalSchedule(review.item.proposal?.schedule) && <ProposalScheduleFields value={readProposalSchedule(review.item.proposal?.schedule)!} readOnly/>}
+            {needsDate && <label className="direct-reply-date">{appText(review.item.demoRequested ? "Demo class date" : "First class date")}<Input type="date" required min={today} max={latest} value={replyDate} onChange={e=>{setReplyDate(e.target.value);setConfirmed(false);}}/><small>{appText(review.item.demoRequested ? "The family asked for a demo first. You choose the first class date after the demo." : "This also confirms the tuition from your side. The family then confirms once.")}</small></label>}
+            {review.action === "REQUEST_DEMO" && <p className="decision-guidance">{appText("The teacher gives a demo class date when accepting. You confirm the tuition after the demo.")}</p>}
             {incompatibleProposal&&<p role="alert">{appText("This proposal needs to be revised using the submitted schedule.")}</p>}
             {review.action === "DECLINE_PROPOSAL" && <label>{appText("Reason for declining (optional)")}<Textarea maxLength={1000} value={message} onChange={e=>{setMessage(e.target.value);setConfirmed(false);}}/></label>}
             {proposing && (

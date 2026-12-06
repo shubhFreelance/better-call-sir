@@ -7686,3 +7686,10 @@ html body .tuition-register-row {display:grid;grid-template-columns:minmax(0,1.2
 .tuition-agreement {display:grid;gap:12px;padding:16px 20px 20px;}
 .tuition-agreement .monthly-hiring-month input[type=date] {min-height:44px;}
 .tuition-agreement button, .tuition-agreement a {min-height:44px;}
+
+/* Teacher reply date and demo notes */
+.direct-reply-date {display:grid;gap:6px;color:#034F46;font-weight:600;}
+html body .direct-reply-date input {min-height:44px;max-width:240px;}
+.direct-reply-date {margin-top:8px;}
+.direct-reply-date small {color:#52655F;font-weight:400;font-size:12px;}
+.direct-demo {display:flex;align-items:center;gap:8px;margin:0;padding:10px 12px;border-radius:10px;background:#F0D7FF33;border:1px solid #E6CCF5;color:#034F46;font-size:13px;}
