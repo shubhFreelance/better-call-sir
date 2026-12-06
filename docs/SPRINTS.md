@@ -1,5 +1,7 @@
 # Delivery board
 
+6 December 2026 - Tuition register page: stage cards, filter, search, recorded contact view, history timeline and private notes for admins and tuition managers.
+
 6 December 2026 - Tuition register API: Tuition manager role, register list/detail with recorded history, recorded contact views and private staff notes.
 
 

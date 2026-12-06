@@ -458,7 +458,7 @@ function People({ session }: { session: Session }) {
             }}
           >
             <option value="">{appText("All roles")}</option>
-            {["GUARDIAN", "STUDENT", "TEACHER", "OPERATOR", "REVIEWER", "FINANCE", "ADMIN"].map((r) => (
+            {["GUARDIAN", "STUDENT", "TEACHER", "OPERATOR", "REVIEWER", "FINANCE", "TUITION_MANAGER", "ADMIN"].map((r) => (
               <option key={r} value={r}>
                 {appText(label(r))}
               </option>

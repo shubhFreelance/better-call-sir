@@ -14,6 +14,7 @@ import { PromiseTicker } from "./promise-ticker";
 import {ServiceFollowups} from "./service-followups";
 import { MyEvidenceViews } from "./evidence-views";
 import { StaffOverview } from "./staff-overview";
+import { TuitionRegister } from "./tuition-register";
 import { AdminOverview } from "./admin-overview";
 import { FamilyOverview, TeacherOverview } from "./family-overview";
 import { NotificationWorkspace } from "./notification-workspace";
@@ -1677,7 +1678,7 @@ function Login() {
   });
   const [busy, setBusy] = useState(""),
     [error, setError] = useState("");
-  const accounts = (query.data || []).filter(a => !staff || ["ADMIN", "REVIEWER", "OPERATOR", "FINANCE"].includes(a.role));
+  const accounts = (query.data || []).filter(a => !staff || ["ADMIN", "REVIEWER", "OPERATOR", "FINANCE", "TUITION_MANAGER"].includes(a.role));
   function signedIn(session: Session) {
     client.clear();
     setSession(session);
@@ -2334,6 +2335,7 @@ function DashboardShell({
           ],
         ]
       : []),
+    ...(["ADMIN", "TUITION_MANAGER"].includes(role || "") ? [["/dashboard/tuition-register", "Tuition register", BookOpen] as [string, string, LucideIcon]] : []),
     ...(["ADMIN", "FINANCE"].includes(role || "")
       ? [
           ["/dashboard/finance", "Finance & records", Landmark] as [
@@ -2386,6 +2388,7 @@ function DashboardShell({
     "/dashboard/admin":"People, access, coverage and platform settings",
     "/dashboard/review":"Evidence, screening and approval decisions",
     "/dashboard/evidence-views":"Guardian report scans you opened, with time and browser",
+    "/dashboard/tuition-register":"Who teaches whom, with every confirmation recorded",
     "/dashboard/matching":"Review and publish suitable teacher options",
     "/dashboard/student-enquiries":"Review adult-student requests",
     "/dashboard/support":"Safety, disputes and replacement cases",
@@ -2544,6 +2547,8 @@ function DashboardPage({ tab }: { tab: string }) {
   if (!session) return <LoginPrompt />;
   if (session.account.role === "ADMIN" && tab === "/dashboard") return <DashboardShell tab={tab}><AdminOverview session={session} /></DashboardShell>;
   if (session.account.role === "REVIEWER" && tab === "/dashboard") return <DashboardShell tab={tab}><StaffOverview session={session} /></DashboardShell>;
+  if (session.account.role === "TUITION_MANAGER" && tab === "/dashboard") return <DashboardShell tab={tab}><TuitionRegister session={session} /></DashboardShell>;
+  if (tab === "/dashboard/tuition-register") return <DashboardShell tab={tab}>{["ADMIN", "TUITION_MANAGER"].includes(session.account.role) ? <TuitionRegister session={session} /> : <Notice error>{appText("This page is for staff who manage tuitions.")}</Notice>}</DashboardShell>;
   if (session.account.role === "OPERATOR" && tab === "/dashboard") return <DashboardShell tab={tab}><DirectEnquiries session={session}/></DashboardShell>;
   if (session.account.studentSetupPending) return <main className="container narrow section"><StudentConnection session={session} onSessionChange={setSession} /></main>;
   if(tab === "/dashboard/tuitions") return <DashboardShell tab={tab}>{session.account.role === "GUARDIAN" ? <GuardianOnboarding session={session} onSessionChange={setSession} overviewOnly/> : <Notice error>{appText("Use a guardian account to create a tuition request.")}</Notice>}</DashboardShell>;
@@ -3447,7 +3452,7 @@ function AppContent() {
     configureSession({
       session: () => sessionRef.current,
       // Staff keep their server-enforced inactivity limit: background polling must not renew them.
-      refreshable: (current) => !["ADMIN", "OPERATOR", "REVIEWER", "FINANCE"].includes(current.account.role),
+      refreshable: (current) => !["ADMIN", "OPERATOR", "REVIEWER", "FINANCE", "TUITION_MANAGER"].includes(current.account.role),
       recovered: (next) => {
         sessionRef.current = next;
         setSession(next);

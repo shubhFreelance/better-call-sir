@@ -12,7 +12,7 @@ import { InfoTooltip } from "../components/ui/info-tooltip";
 import { Input } from "../components/ui/input";
 import { Notice } from "./tuition-workflow";
 export const staffRole = (role: string) =>
-  ["ADMIN", "OPERATOR", "REVIEWER", "FINANCE"].includes(role);
+  ["ADMIN", "OPERATOR", "REVIEWER", "FINANCE", "TUITION_MANAGER"].includes(role);
 type Status = components["schemas"]["MfaStatus"];
 async function loadStatus(signal?: AbortSignal) {
   const result = await api<Status>("/auth/mfa", { signal });

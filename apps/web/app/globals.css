@@ -7620,3 +7620,51 @@ html body .dashboard-nav-item .dashboard-subnav a.active {background:#FFFFFF;bor
 .family-chips span {padding:1px 7px;border-radius:999px;background:#EEF5F3;color:#034F46;font-size:10px;font-weight:600;}
 .family-recent li strong {font-size:13px;}
 .family-recent .status-badge {white-space:nowrap;flex-shrink:0;}
+
+/* Tuition register: same row language as scan history, with an expandable record. */
+.tuition-register .tuition-register-kpis {grid-template-columns:repeat(4,minmax(0,1fr));}
+.tuition-register-filters {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 12px;}
+.tuition-register-filters form {display:flex;gap:8px;flex:1 1 260px;max-width:420px;}
+.tuition-register-filters input {min-height:44px;}
+.tuition-register-filters button {min-height:44px;min-width:44px;}
+.tuition-register-list {display:grid;gap:10px;}
+html body .tuition-register-row {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) auto;align-items:center;gap:16px;padding:14px 16px;border:1px solid #E2E5D6;border-radius:12px;background:#FFFFFF;}
+.tuition-register-row[data-open] {border-color:#0F8A74;box-shadow:0 0 0 1px #0F8A74 inset;}
+.tuition-register-who h4 {display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0;color:#034F46;font-size:15px;font-weight:700;}
+.tuition-register-who p {margin:2px 0 0;color:#52655F;font-size:12px;}
+.tuition-register-facts {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px;margin:0;}
+.tuition-register-facts dt {color:#52655F;font-size:11px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;}
+.tuition-register-facts dd {margin:3px 0 0;color:#034F46;font-size:13px;font-weight:600;overflow-wrap:anywhere;}
+.tuition-register-facts dd small {color:#52655F;font-size:11px;font-weight:500;}
+.tuition-register-actions {display:flex;flex-direction:column;align-items:flex-end;gap:8px;}
+.tuition-register-actions button {min-height:44px;}
+.tuition-record {grid-column:1/-1;display:grid;gap:14px;padding-top:14px;border-top:1px solid #E2E5D6;}
+.tuition-record h5 {display:flex;align-items:center;gap:6px;margin:0 0 8px;color:#034F46;font-size:13px;font-weight:700;}
+.tuition-record-contacts {padding:12px 14px;border-radius:10px;background:#F7F9F4;}
+.tuition-record-contacts header {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.tuition-record-contacts header h5 {margin:0;}
+.tuition-record-contacts p {margin:6px 0 0;color:#52655F;font-size:12px;}
+.tuition-record-contacts dl {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0 0;}
+.tuition-record-contacts dt {color:#52655F;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.3px;}
+.tuition-record-contacts dd {display:grid;margin:3px 0 0;color:#034F46;font-size:13px;overflow-wrap:anywhere;}
+.tuition-record-columns {display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;}
+.tuition-timeline {display:grid;gap:0;margin:0;padding:0;list-style:none;}
+.tuition-timeline li {position:relative;display:grid;gap:1px;padding:0 0 12px 18px;border-left:2px solid #E2E5D6;margin-left:5px;}
+.tuition-timeline li::before {content:"";position:absolute;left:-6px;top:3px;width:10px;height:10px;border-radius:50%;background:#0F8A74;box-shadow:0 0 0 2px #FFFFFF;}
+.tuition-timeline li:last-child {border-left-color:transparent;padding-bottom:0;}
+.tuition-timeline strong {color:#034F46;font-size:13px;}
+.tuition-timeline span {color:#52655F;font-size:12px;}
+.tuition-timeline small {display:inline-flex;align-items:center;gap:4px;color:#52655F;font-size:11px;}
+.tuition-note-form {display:grid;gap:8px;justify-items:end;}
+.tuition-note-form textarea {width:100%;}
+.tuition-note-form button {min-height:44px;}
+.tuition-notes {display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none;}
+.tuition-notes li {padding:10px 12px;border-radius:10px;background:#FFF9EC;border:1px solid #F1E3BF;}
+.tuition-notes p {margin:0;color:#034F46;font-size:13px;white-space:pre-wrap;}
+.tuition-notes small {color:#52655F;font-size:11px;}
+@media(max-width:1000px){html body .tuition-register-row {grid-template-columns:minmax(0,1fr);}.tuition-register-actions {flex-direction:row;align-items:center;justify-content:space-between;}.tuition-register-facts {grid-template-columns:repeat(2,minmax(0,1fr));}.tuition-record-columns {grid-template-columns:minmax(0,1fr);}}
+@media(max-width:640px){.tuition-register .tuition-register-kpis {grid-template-columns:repeat(2,minmax(0,1fr));}.tuition-record-contacts dl {grid-template-columns:minmax(0,1fr);}}
+.tuition-register-facts dd small {display:block;margin-top:2px;}
+.tuition-register-ticks {display:grid;gap:2px;}
+.tuition-register-ticks span {color:#7A5200;font-size:12px;}
+.tuition-register-ticks span[data-done] {color:#034F46;}

@@ -27,6 +27,7 @@ const roleNames = {
   OPERATOR: "Operator",
   REVIEWER: "Reviewer",
   FINANCE: "Finance",
+  TUITION_MANAGER: "Tuition manager",
 };
 const kindNames = {
   CREATE: "New staff access",
@@ -831,6 +832,8 @@ function StaffEditor({
                                 ? "Administrators manage staff proposals and platform controls. Independent approval is still required."
                                 : role === "FINANCE"
                                   ? "Finance staff handle authorized financial records, not teacher screening."
+                                  : role === "TUITION_MANAGER"
+                                  ? "Tuition managers look after agreed tuitions in their region: who teaches whom, contact details, notes and history. They cannot screen teachers or manage staff."
                                   : "Operators manage assigned support and operational work, not teacher screening.",
                           )}
                         </p>
