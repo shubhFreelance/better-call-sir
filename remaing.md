@@ -1,5 +1,7 @@
 # Remaining MVP work
 
+6 December 2026 - Student ready-profile card follow-up (owner clarification): Open dashboard now appears only on onboarding pages (/onboarding/...); on the dashboard and every other page it is hidden and Review learning permissions is the main action. 26 student connection browser cases pass. Next: stale browser test recovery.
+
 6 December 2026 - Student ready-profile card (owner request): on /dashboard the "Your learning profile is ready" card no longer shows Open dashboard; Review learning permissions becomes the main lavender action there. Other pages (student onboarding) keep Open dashboard. New browser case plus the student connection suite pass. Next: the stale browser test recovery, then staff review aids for guardian registration.
 
 6 December 2026 - Scan history redesign (owner request): Scans I reviewed now has one sage heading card with the counts inside (icon tiles for scans opened, requests reviewed, viewed fully) and no duplicate refresh; each scan is a row with the learner and guardian, a decision chip ("Approved by X · time"), labelled columns for Opened (IST), Time open (seconds or minutes) and Browser with a desktop/phone icon, and the status badge. A new amber chip flags a scan opened after its decision was already recorded. The super-admin Evidence access rows use the same layout with an Opened by column in a 2x2 grid. 6 Hindi entries; typecheck, localization and the evidence access browser case pass. Next: the stale browser test recovery, then staff review aids for guardian registration.

@@ -1,5 +1,7 @@
 # Delivery board
 
+6 December 2026 - Student ready-profile card shows Open dashboard only during onboarding.
+
 6 December 2026 - Student ready-profile card hides Open dashboard when already on the dashboard.
 
 6 December 2026 - B14 scan history redesign: heading with count tiles, column rows, decision chip and opened-after-decision flag.
