@@ -3920,6 +3920,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Review desk overview: queues the staff member can act on and their own recent review activity. */
+        get: operations["getStaffOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/guardian-verifications/{id}/submissions": {
         parameters: {
             query?: never;
@@ -7914,6 +7931,36 @@ export interface components {
             items: components["schemas"]["GuardianVerificationDecisionRecord"][];
             /** Format: uuid */
             nextCursor: string | null;
+        };
+        StaffOverview: {
+            /** Format: date-time */
+            asOf: string;
+            teachers: {
+                waiting: number;
+                changesRequested: number;
+                approved: number;
+                suspended: number;
+            };
+            guardians: {
+                waiting: number;
+                changesRequested: number;
+                approved: number;
+                /** Format: date-time */
+                oldestWaitingSince: string | null;
+            };
+            mine: {
+                decisionsLast7Days: number;
+                decisionsLast30Days: number;
+                teacherDecisionsLast30Days: number;
+                documentsOpenedLast14Days: number;
+                viewedFullyPercent: number | null;
+            };
+            daily: {
+                /** Format: date */
+                date: string;
+                decisions: number;
+                documentsOpened: number;
+            }[];
         };
         GuardianVerificationInput: {
             guardianName: string;
@@ -28605,6 +28652,89 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GuardianVerificationDecisions"];
+                };
+            };
+            /** @description Validation */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Session required/expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Role, ownership, consent, CSRF or Origin denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Missing or inaccessible resource */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Version, eligibility, reservation or retry conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Provider unavailable or feature paused */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getStaffOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Backend-confirmed result. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOverview"];
                 };
             };
             /** @description Validation */

@@ -1,5 +1,8 @@
 # Delivery board
 
+6 December 2026 - Staff overview API: review queues, own activity and 14-day daily counts.
+
+
 6 December 2026 - B14 evidence access part 2/2: Guardians/Teachers tabs and sidebar sub-menu for scan history and the super-admin log.
 
 6 December 2026 - B14 evidence access part 1/2: teacher document openings recorded and subject-filtered staff/super-admin APIs.

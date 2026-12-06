@@ -131,6 +131,44 @@ class EvidenceViewsController {
     }, { isolationLevel: "RepeatableRead" });
   }
 
+  /** The review desk at a glance: what waits in the queues this staff member can act on, and their own recent activity. */
+  @Get("staff/overview") async overview(@Req() req: HttpRequest) {
+    const a = await this.service.actor(req, ["ADMIN", "REVIEWER"]);
+    const region = a.role === "ADMIN" ? {} : { region: a.region }, days = 14, now = new Date();
+    const since = new Date(now.getTime() - days * 86400000), week = new Date(now.getTime() - 7 * 86400000), month = new Date(now.getTime() - 30 * 86400000);
+    return this.service.db.$transaction(async (db) => {
+      const teacherCount = (status: string) => db.teacher.count({ where: { ...region, status } });
+      const guardianCount = (status: string) => db.guardianVerification.count({ where: { ...region, status } });
+      const [teachersWaiting, teachersChanges, teachersApproved, teachersSuspended, guardiansWaiting, guardiansChanges, guardiansApproved, oldest] = await Promise.all([
+        teacherCount("SUBMITTED"), teacherCount("CHANGES_REQUESTED"), teacherCount("APPROVED"), teacherCount("SUSPENDED"),
+        guardianCount("PENDING"), guardianCount("CHANGES_REQUESTED"), guardianCount("APPROVED"),
+        db.guardianVerification.findFirst({ where: { ...region, status: "PENDING" }, orderBy: { updatedAt: "asc" }, select: { updatedAt: true } }),
+      ]);
+      const decisions = await db.audit.findMany({ where: { actorId: a.id, action: { in: [...guardianDecisions, "TEACHER_REVIEW"] }, createdAt: { gte: month } }, select: { action: true, createdAt: true } });
+      const views = await db.evidenceView.findMany({ where: { viewerId: a.id, createdAt: { gte: month } }, select: { createdAt: true, imageLoaded: true, closedAt: true } });
+      // Days are counted in India time so "today" matches what reviewers see on the clock.
+      const day = (d: Date) => new Date(d.getTime() + 330 * 60000).toISOString().slice(0, 10);
+      const daily = Array.from({ length: days }, (_, i) => {
+        const date = day(new Date(now.getTime() - (days - 1 - i) * 86400000));
+        return { date, decisions: decisions.filter((d) => day(d.createdAt) === date).length, documentsOpened: views.filter((v) => day(v.createdAt) === date).length };
+      });
+      const recent = views.filter((v) => v.createdAt >= since), closed = views.filter((v) => v.closedAt);
+      return {
+        asOf: now,
+        teachers: { waiting: teachersWaiting, changesRequested: teachersChanges, approved: teachersApproved, suspended: teachersSuspended },
+        guardians: { waiting: guardiansWaiting, changesRequested: guardiansChanges, approved: guardiansApproved, oldestWaitingSince: oldest?.updatedAt ?? null },
+        mine: {
+          decisionsLast7Days: decisions.filter((d) => d.createdAt >= week).length,
+          decisionsLast30Days: decisions.length,
+          teacherDecisionsLast30Days: decisions.filter((d) => d.action === "TEACHER_REVIEW").length,
+          documentsOpenedLast14Days: recent.length,
+          viewedFullyPercent: closed.length ? Math.round((closed.filter((v) => v.imageLoaded).length / closed.length) * 100) : null,
+        },
+        daily,
+      };
+    }, { isolationLevel: "RepeatableRead" });
+  }
+
   @Get("admin/guardian-verification-decisions") async decisions(@Req() req: HttpRequest, @Query() input: unknown) {
     const a = await this.service.actor(req, ["ADMIN"]), { subject, ...q } = parse(pageQuery.extend({ subject: subjectQuery }), input);
     if (!a.superAdmin) fail(403, "SUPER_ADMIN_REQUIRED", "Only a super admin can see every staff decision.");
