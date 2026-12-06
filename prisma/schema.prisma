@@ -27,6 +27,9 @@ model TuitionBooking {
  month String
  familyConfirmed Boolean @default(false)
  teacherConfirmed Boolean @default(false)
+ startDate String?
+ teacherAgreedAt DateTime?
+ familyAgreedAt DateTime?
  version Int @default(1)
  createdAt DateTime @default(now())
  completions TuitionCompletion[]

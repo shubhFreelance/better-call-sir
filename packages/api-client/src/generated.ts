@@ -164,6 +164,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tuition-bookings/{kind}/{id}/agreements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm the tuition once. The teacher chooses the first class date (today to 90 days ahead); the family then confirms the same summary, which records the agreed start for minimum tuition. Contact details are not shared.
+         * @description Requires exact Origin, CSRF for authenticated operations, and expectedVersion where present. Synthetic adapters cannot satisfy live-release acceptance.
+         */
+        post: operations["agreeTuitionBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tuition-bookings/{kind}/{id}/confirmations": {
         parameters: {
             query?: never;
@@ -9264,6 +9284,158 @@ export interface operations {
                         canConfirm: boolean;
                         proActive: boolean;
                         canMarkCompleted: boolean;
+                        minimumPaise?: number;
+                        lockInDays?: number;
+                        /** Format: date */
+                        startDate?: string | null;
+                        teacherAgreed?: boolean;
+                        familyAgreed?: boolean;
+                        agreed?: boolean;
+                        started?: boolean;
+                        paused?: boolean;
+                        /** Format: date */
+                        earliestStartDate?: string;
+                        /** Format: date */
+                        latestStartDate?: string;
+                        completions: {
+                            /** Format: date */
+                            date: string;
+                            completed: boolean;
+                            version: number;
+                        }[];
+                    };
+                };
+            };
+            /** @description Validation */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Session required/expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Role, ownership, consent, CSRF or Origin denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Missing or inaccessible resource */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Version, eligibility, reservation or retry conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Provider unavailable or feature paused */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    agreeTuitionBooking: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+                /** @description Scoped to principal, operation and resource. Same payload replays original result; changed payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                kind: "PLACEMENT" | "INDEPENDENT";
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedVersion: number;
+                    expectedBookingVersion: number;
+                    /** Format: date */
+                    startDate: string;
+                    policyVersion: string;
+                    /** @constant */
+                    confirmed: true;
+                };
+            };
+        };
+        responses: {
+            /** @description Backend-confirmed result. Pending states are not fulfilled services. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        kind: "PLACEMENT" | "INDEPENDENT";
+                        version: number;
+                        month: string;
+                        bookingVersion: number;
+                        monthlyPaise?: number;
+                        policyVersion?: string;
+                        placementFeePaise?: number;
+                        familyConfirmed: boolean;
+                        teacherConfirmed: boolean;
+                        confirmed: boolean;
+                        closed: boolean;
+                        canConfirm: boolean;
+                        proActive: boolean;
+                        canMarkCompleted: boolean;
+                        minimumPaise?: number;
+                        lockInDays?: number;
+                        /** Format: date */
+                        startDate?: string | null;
+                        teacherAgreed?: boolean;
+                        familyAgreed?: boolean;
+                        agreed?: boolean;
+                        started?: boolean;
+                        paused?: boolean;
+                        /** Format: date */
+                        earliestStartDate?: string;
+                        /** Format: date */
+                        latestStartDate?: string;
                         completions: {
                             /** Format: date */
                             date: string;
@@ -9391,6 +9563,19 @@ export interface operations {
                         canConfirm: boolean;
                         proActive: boolean;
                         canMarkCompleted: boolean;
+                        minimumPaise?: number;
+                        lockInDays?: number;
+                        /** Format: date */
+                        startDate?: string | null;
+                        teacherAgreed?: boolean;
+                        familyAgreed?: boolean;
+                        agreed?: boolean;
+                        started?: boolean;
+                        paused?: boolean;
+                        /** Format: date */
+                        earliestStartDate?: string;
+                        /** Format: date */
+                        latestStartDate?: string;
                         completions: {
                             /** Format: date */
                             date: string;
@@ -9516,6 +9701,19 @@ export interface operations {
                         canConfirm: boolean;
                         proActive: boolean;
                         canMarkCompleted: boolean;
+                        minimumPaise?: number;
+                        lockInDays?: number;
+                        /** Format: date */
+                        startDate?: string | null;
+                        teacherAgreed?: boolean;
+                        familyAgreed?: boolean;
+                        agreed?: boolean;
+                        started?: boolean;
+                        paused?: boolean;
+                        /** Format: date */
+                        earliestStartDate?: string;
+                        /** Format: date */
+                        latestStartDate?: string;
                         completions: {
                             /** Format: date */
                             date: string;

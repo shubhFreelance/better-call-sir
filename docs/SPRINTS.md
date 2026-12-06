@@ -1,5 +1,8 @@
 # Delivery board
 
+6 December 2026 - Single tuition confirmation API: teacher sets first class date, family confirms once; frozen terms snapshot; contact needs Pro.
+
+
 6 December 2026 - Staff tuition actions UI: pause/resume, close and replacement with reason modal; Paused stage card.
 
 6 December 2026 - Staff tuition actions API: pause, resume, close and replace with reason, audited, Paused register stage.
