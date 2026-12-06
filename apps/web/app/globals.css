@@ -7622,7 +7622,7 @@ html body .dashboard-nav-item .dashboard-subnav a.active {background:#FFFFFF;bor
 .family-recent .status-badge {white-space:nowrap;flex-shrink:0;}
 
 /* Tuition register: same row language as scan history, with an expandable record. */
-.tuition-register .tuition-register-kpis {grid-template-columns:repeat(4,minmax(0,1fr));}
+.tuition-register .tuition-register-kpis {grid-template-columns:repeat(5,minmax(0,1fr));}
 .tuition-register-filters {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 12px;}
 .tuition-register-filters form {display:flex;gap:8px;flex:1 1 260px;max-width:420px;}
 .tuition-register-filters input {min-height:44px;}
@@ -7668,3 +7668,13 @@ html body .tuition-register-row {display:grid;grid-template-columns:minmax(0,1.2
 .tuition-register-ticks {display:grid;gap:2px;}
 .tuition-register-ticks span {color:#7A5200;font-size:12px;}
 .tuition-register-ticks span[data-done] {color:#034F46;}
+.tuition-record-actions {display:grid;gap:8px;}
+.tuition-record-actions h5 {margin:0;}
+.tuition-record-actions > p {margin:0;padding:8px 12px;border-radius:10px;background:#FFF4D6;color:#7A5200;font-size:13px;}
+.tuition-record-actions button {min-height:44px;}
+.tuition-record-closed {margin:0;color:#52655F;font-size:13px;}
+.tuition-action-form {display:grid;gap:10px;}
+.tuition-action-form p {margin:0;color:#034F46;font-size:14px;}
+.tuition-action-form label {color:#034F46;font-size:13px;font-weight:600;}
+.tuition-action-form button {min-height:44px;}
+@media(max-width:1000px){.tuition-register .tuition-register-kpis {grid-template-columns:repeat(3,minmax(0,1fr));}}

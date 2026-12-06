@@ -2,14 +2,15 @@
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type Session, type components } from "@bcs/api-client";
-import { Archive, BookOpen, CircleCheck, Clock3, Handshake, Monitor, NotebookPen, Phone, Search, type LucideIcon } from "lucide-react";
+import { Archive, BookOpen, CircleCheck, CirclePause, Clock3, Handshake, Monitor, NotebookPen, Phone, Search, Settings2, type LucideIcon } from "lucide-react";
 import { useAppTranslation } from "./locale";
 import { useHistory, HistoryPages } from "./history";
 import { Notice } from "./tuition-workflow";
 import { Kpi } from "./admin-overview";
 import { PageBanner } from "../components/ui/page-banner";
 import { RefreshButton } from "../components/ui/refresh-button";
-import { FilterButton } from "../components/ui/filter-button";
+import { FilterButton, FilterButtonGroup } from "../components/ui/filter-button";
+import { Modal } from "../components/ui/modal";
 import { StatusBadge, StatusFilters } from "../components/ui/status-controls";
 import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
@@ -22,6 +23,7 @@ const stages: Record<Stage, { label: string; tone: "warning" | "accent" | "succe
   AWAITING: { label: "Awaiting confirmation", tone: "warning", icon: Clock3 },
   CONFIRMED: { label: "Confirmed", tone: "accent", icon: Handshake },
   STARTED: { label: "Started", tone: "success", icon: CircleCheck },
+  PAUSED: { label: "Paused", tone: "warning", icon: CirclePause },
   CLOSED: { label: "Closed", tone: "neutral", icon: Archive },
 };
 // Plain-language names for the recorded actions staff are most likely to meet; anything else falls back to its code.
@@ -32,6 +34,7 @@ const actions: Record<string, string> = {
   TUITION_MONTH_CONFIRMED: "Tuition confirmed", REQUEST_SCHEDULE_CONFIRMED: "Weekly availability confirmed", STUDENT_ENQUIRY_SUBMITTED: "Enquiry submitted",
   PLACEMENT_CLOSED: "Tuition closed", STUDENT_ARRANGEMENT_CLOSED: "Tuition closed", PLACEMENT_REMATCH_REQUESTED: "Replacement requested", STUDENT_REPLACEMENT_REQUESTED: "Replacement requested",
   TUITION_CONTACTS_READ: "Staff viewed contact details", TUITION_STAFF_NOTE_ADDED: "Staff added a private note",
+  TUITION_STAFF_PAUSE: "Staff paused the tuition", TUITION_STAFF_RESUME: "Staff resumed the tuition", TUITION_STAFF_CLOSE: "Staff closed the tuition", TUITION_STAFF_REPLACE: "Staff started a teacher replacement",
 };
 const roles: Record<string, string> = { GUARDIAN: "Guardian", STUDENT: "Student", INDEPENDENT_STUDENT: "Adult student", TEACHER: "Teacher", ADMIN: "Administrator", TUITION_MANAGER: "Tuition manager", OPERATOR: "Operator", REVIEWER: "Reviewer", FINANCE: "Finance" };
 const label = (s: string) => s.toLowerCase().replaceAll("_", " ").replace(/^./, (v) => v.toUpperCase());
@@ -39,6 +42,54 @@ const when = (v: string, locale: string) => new Intl.DateTimeFormat(locale, { ti
 const day = (v: string, locale: string) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(v + "T00:00:00Z"));
 const rupees = (paise: number | null, locale: string) => (paise === null ? "—" : new Intl.NumberFormat(locale, { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(paise / 100));
 
+type Action = "PAUSE" | "RESUME" | "CLOSE" | "REPLACE";
+// What each staff action does, shown before it is confirmed.
+const actionCopy: Record<Action, { button: string; title: string; effect: string; confirm: string }> = {
+  PAUSE: { button: "Pause", title: "Pause this tuition", effect: "Marks the tuition as paused in the register, for example during a family break. Nothing else changes and you can resume it later.", confirm: "Pause tuition" },
+  RESUME: { button: "Resume", title: "Resume this tuition", effect: "Ends the pause. The tuition returns to its previous stage.", confirm: "Resume tuition" },
+  CLOSE: { button: "Close tuition", title: "Close this tuition", effect: "Ends the tuition for the family and the teacher. Future scheduled classes are cancelled and a support case is opened for follow-up. This cannot be undone.", confirm: "Close tuition" },
+  REPLACE: { button: "Start replacement", title: "Start a teacher replacement", effect: "Closes this tuition and opens a new assisted enquiry with the same learner needs, so staff can shortlist another teacher. A replacement support case is opened. This cannot be undone.", confirm: "Close and start replacement" },
+};
+/** Staff-only changes to a tuition; each needs a reason and is recorded with the time and browser. */
+function StaffActions({ session, item }: { session: Session; item: Item }) {
+  const { appText } = useAppTranslation();
+  const client = useQueryClient();
+  const [action, setAction] = useState<Action | null>(null), [reason, setReason] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState("");
+  if (item.stage === "CLOSED") return <p className="tuition-record-closed">{appText("This tuition is closed. Its record stays here for reference.")}</p>;
+  const paused = item.stage === "PAUSED", copy = action ? actionCopy[action] : null;
+  const submit = async (e: FormEvent) => {
+    e.preventDefault(); if (!action) return;
+    setBusy(true); setError("");
+    try {
+      await api(`/staff/tuitions/${item.kind}/${item.id}/actions`, { method: "POST", csrf: session.csrfToken, key: crypto.randomUUID(), body: { action, reason: reason.trim(), confirmed: true } });
+      setAction(null); setReason("");
+      await client.invalidateQueries({ queryKey: ["tuition-register"] });
+    } catch (x) { setError(x instanceof Error ? x.message : appText("That did not work. Try again.")); } finally { setBusy(false); }
+  };
+  return (
+    <section className="tuition-record-actions" aria-label={appText("Staff actions")}>
+      <h5><Settings2 size={16} aria-hidden="true" />{appText("Staff actions")}</h5>
+      {paused && <p>{appText("Paused: {0}", [item.pauseReason ?? ""])}</p>}
+      <FilterButtonGroup>
+        <FilterButton type="button" accent onClick={() => setAction(paused ? "RESUME" : "PAUSE")}>{appText(paused ? "Resume" : "Pause")}</FilterButton>
+        <FilterButton type="button" onClick={() => setAction("CLOSE")}>{appText("Close tuition")}</FilterButton>
+        <FilterButton type="button" onClick={() => setAction("REPLACE")}>{appText("Start replacement")}</FilterButton>
+      </FilterButtonGroup>
+      <Modal open={!!action} closeDisabled={busy} onOpenChange={(open) => { if (!open && !busy) { setAction(null); setError(""); } }} title={appText(copy?.title ?? "")} description={appText(copy?.effect ?? "")}>
+        <form onSubmit={submit} className="tuition-action-form">
+          <p><strong>{item.learnerName}</strong> · {appText("Teacher: {0}", [item.teacherName])}</p>
+          <label htmlFor={`reason-${item.id}`}>{appText("Reason (recorded and shown to staff)")}</label>
+          <Textarea id={`reason-${item.id}`} required value={reason} maxLength={1000} rows={3} onChange={(e) => setReason(e.target.value)} />
+          {error && <Notice error>{error}</Notice>}
+          <FilterButtonGroup>
+            <FilterButton type="button" disabled={busy} onClick={() => setAction(null)}>{appText("Cancel")}</FilterButton>
+            <FilterButton type="submit" accent disabled={busy || !reason.trim()}>{appText(copy?.confirm ?? "")}</FilterButton>
+          </FilterButtonGroup>
+        </form>
+      </Modal>
+    </section>
+  );
+}
 function Contact({ who, person }: { who: string; person: Contacts["family"] }) {
   const { appText } = useAppTranslation();
   return (
@@ -68,6 +119,7 @@ function Record({ session, item }: { session: Session; item: Item }) {
       {error && <Notice error>{error}</Notice>}
       {d && (
         <>
+          <StaffActions session={session} item={item} />
           <section className="tuition-record-contacts" aria-label={appText("Contact details")}>
             <header>
               <h5><Phone size={16} aria-hidden="true" />{appText("Contact details")}</h5>

@@ -890,9 +890,9 @@ test("reviewer overview shows waiting queues, own activity and a 14-day chart wi
 test("tuition managers see the tuition register with stages, a recorded contact view, history and private notes", async ({ page }) => {
   await mock(page, "normal", "TUITION_MANAGER");
   const item = (over: any) => ({ kind: "PLACEMENT", id: randomUUID(), region: "Raipur", stage: "AWAITING", status: "TERMS_PENDING", learnerName: "Aarav", familyName: "Kavita Sharma", teacherName: "Rohan Verma",
-    subject: "Maths", mode: "ONLINE", monthlyPaise: 400000, placementFeePaise: 200000, familyConfirmed: false, teacherConfirmed: true, startedOn: null, createdAt: new Date().toISOString(), closedAt: null, ...over });
+    subject: "Maths", mode: "ONLINE", monthlyPaise: 400000, placementFeePaise: 200000, familyConfirmed: false, teacherConfirmed: true, startedOn: null, createdAt: new Date().toISOString(), closedAt: null, pausedAt: null, pauseReason: null, ...over });
   const items = [item({}), item({ kind: "INDEPENDENT", learnerName: "Meera Joshi", familyName: "Meera Joshi", teacherName: "Neha Teacher", subject: "Physics", stage: "STARTED", status: "CONFIRMED", familyConfirmed: true, placementFeePaise: null, startedOn: "2026-12-01" })];
-  const list = { items, nextCursor: null, region: "Raipur", summary: { awaiting: 1, confirmed: 0, started: 1, closed: 0 } };
+  const list = { items, nextCursor: null, region: "Raipur", summary: { awaiting: 1, confirmed: 0, started: 1, paused: 0, closed: 0 } };
   const v = validator("TuitionRegisterPage"); expect(v(list), JSON.stringify(v.errors)).toBe(true);
   const actor = { id: randomUUID(), name: "Rohan Verma", role: "TEACHER" };
   const detail = { ...items[0], timeline: [{ id: randomUUID(), action: "DIRECT_ENQUIRY_ACCEPT", at: new Date().toISOString(), actor, browser: "Chrome on Android", reason: "Teacher accepted" }], notes: [] as any[] };
@@ -902,12 +902,14 @@ test("tuition managers see the tuition register with stages, a recorded contact 
   await page.route(`**/api/v1/staff/tuitions/PLACEMENT/${items[0].id}`, (route) => route.fulfill({ json: detail }));
   await page.route(`**/api/v1/staff/tuitions/PLACEMENT/${items[0].id}/contacts`, (route) => route.fulfill({ json: { family: { name: "Kavita Sharma", email: "kavita@example.test", phone: "+919800000001" }, teacher: { name: "Rohan Verma", email: null, phone: "+919800000002" } } }));
   await page.route(`**/api/v1/staff/tuitions/PLACEMENT/${items[0].id}/notes`, (route) => { const note = { id: randomUUID(), body: route.request().postDataJSON().body, at: new Date().toISOString(), author: { id: randomUUID(), name: "Synthetic manager", role: "TUITION_MANAGER" } }; detail.notes.unshift(note); route.fulfill({ status: 201, json: note }); });
+  const sent: any[] = [];
+  await page.route(`**/api/v1/staff/tuitions/PLACEMENT/${items[0].id}/actions`, (route) => { const body = route.request().postDataJSON(); sent.push(body); Object.assign(items[0], { stage: "PAUSED", pausedAt: new Date().toISOString(), pauseReason: body.reason }); Object.assign(detail, items[0]); list.summary = { ...list.summary, awaiting: 0, paused: 1 }; route.fulfill({ status: 201, json: items[0] }); });
   await page.setViewportSize({ width: 1440, height: 1100 });
   await page.goto("/dashboard");
   const reg = page.locator(".tuition-register");
   await expect(reg.getByRole("heading", { name: "Tuitions in Raipur" })).toBeVisible();
   await expect(page.locator(".dashboard-nav-item").filter({ hasText: "Tuition register" }).first()).toBeVisible();
-  await expect(reg.locator(".admin-kpi")).toHaveCount(4);
+  await expect(reg.locator(".admin-kpi")).toHaveCount(5);
   await expect(reg.locator(".tuition-register-row")).toHaveCount(2);
   await expect(reg.locator(".tuition-register-row").nth(1)).toContainText("Adult student");
   await reg.getByRole("button", { name: "Started", exact: true }).click();
@@ -921,6 +923,20 @@ test("tuition managers see the tuition register with stages, a recorded contact 
   await row.getByLabel("New note").fill("Called the family; first class fixed.");
   await row.getByRole("button", { name: "Add note" }).click();
   await expect(row.locator(".tuition-notes")).toContainText("Called the family; first class fixed.");
+  await row.getByRole("button", { name: "Pause", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Pause this tuition" });
+  await expect(dialog.getByRole("button", { name: "Pause tuition" })).toBeDisabled();
+  await dialog.getByLabel("Reason (recorded and shown to staff)").fill("Family travelling for two weeks");
+  await dialog.getByRole("button", { name: "Pause tuition" }).click();
+  await expect(dialog).toBeHidden();
+  expect(sent).toEqual([{ action: "PAUSE", reason: "Family travelling for two weeks", confirmed: true }]);
+  await expect(row.locator(".status-badge").first()).toContainText("Paused");
+  await expect(row.locator(".tuition-record-actions")).toContainText("Paused: Family travelling for two weeks");
+  await expect(row.getByRole("button", { name: "Resume", exact: true })).toBeVisible();
+  await row.getByRole("button", { name: "Close tuition" }).click();
+  await expect(page.getByRole("dialog", { name: "Close this tuition" })).toContainText("cannot be undone");
+  await page.screenshot({ path: "test-results/tuition-register-close.png", style: "nextjs-portal{display:none!important}" });
+  await page.getByRole("dialog", { name: "Close this tuition" }).getByRole("button", { name: "Cancel" }).click();
   expect((await new AxeBuilder({ page }).include(".tuition-register").analyze()).violations.filter((x) => ["serious", "critical"].includes(x.impact || ""))).toEqual([]);
   await page.screenshot({ path: "test-results/tuition-register.png", fullPage: true, style: "nextjs-portal{display:none!important}" });
   await page.setViewportSize({ width: 390, height: 900 });
