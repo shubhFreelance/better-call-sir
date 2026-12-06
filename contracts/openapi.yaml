@@ -1327,6 +1327,13 @@
                     "paused": {
                       "type": "boolean"
                     },
+                    "demoDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date"
+                    },
                     "earliestStartDate": {
                       "type": "string",
                       "format": "date"
@@ -1531,6 +1538,13 @@
                     },
                     "paused": {
                       "type": "boolean"
+                    },
+                    "demoDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date"
                     },
                     "earliestStartDate": {
                       "type": "string",
@@ -1918,6 +1932,13 @@
                     "paused": {
                       "type": "boolean"
                     },
+                    "demoDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date"
+                    },
                     "earliestStartDate": {
                       "type": "string",
                       "format": "date"
@@ -2238,6 +2259,13 @@
                     },
                     "paused": {
                       "type": "boolean"
+                    },
+                    "demoDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date"
                     },
                     "earliestStartDate": {
                       "type": "string",
@@ -2983,6 +3011,19 @@
                           "sourceVersion"
                         ],
                         "properties": {
+                          "demoRequested": {
+                            "type": "boolean"
+                          },
+                          "demoDate": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date"
+                          },
+                          "demoOffered": {
+                            "type": "boolean"
+                          },
                           "id": {
                             "type": "string",
                             "format": "uuid"
@@ -3561,6 +3602,19 @@
                     "updatedAt"
                   ],
                   "properties": {
+                    "demoRequested": {
+                      "type": "boolean"
+                    },
+                    "demoDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date"
+                    },
+                    "demoOffered": {
+                      "type": "boolean"
+                    },
                     "id": {
                       "type": "string",
                       "format": "uuid"
@@ -3964,7 +4018,8 @@
                           "ACCEPT",
                           "DECLINE",
                           "ACCEPT_PROPOSAL",
-                          "DECLINE_PROPOSAL"
+                          "DECLINE_PROPOSAL",
+                          "REQUEST_DEMO"
                         ]
                       },
                       "expectedVersion": {
@@ -3978,6 +4033,16 @@
                       "expectedSourceVersion": {
                         "type": "integer",
                         "minimum": 1
+                      },
+                      "startDate": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "On ACCEPT without a demo request: the first class date, which is also the teacher's tuition confirmation."
+                      },
+                      "demoDate": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "On ACCEPT when the family asked for a demo: the demo class date."
                       },
                       "confirmedTiming": {
                         "type": "string",

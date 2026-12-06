@@ -1028,6 +1028,8 @@ model DirectEnquiry {
  status String @default("PENDING")
  proposal Json?
  arrangementId String? @db.Uuid
+ demoRequested Boolean @default(false)
+ demoDate String?
  version Int @default(1)
  createdAt DateTime @default(now())
  updatedAt DateTime @updatedAt

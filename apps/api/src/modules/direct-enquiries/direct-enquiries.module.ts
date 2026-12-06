@@ -31,6 +31,7 @@ import { enabledRegion } from "../administration/commercial-policy";
 import { capacity } from "../scheduling/calendar";
 import { hiringQuote } from "../administration/commercial-policy";
 import { snapshotMinimum } from "../placements/minimum-terms";
+import { startDate, checkStartDate, recordTeacherStart } from "../placements/tuition-start";
 export async function createDirectEnquiry(
   db: DB,
   input: {
@@ -369,6 +370,7 @@ class DirectEnquiriesController {
                       },
                     }))),
             sourceOpen: data.open,
+            demoOffered: data.teacher.demoOptIn === true,
           });
         }
         if (staff(actor))
@@ -412,7 +414,10 @@ class DirectEnquiriesController {
               "DECLINE",
               "ACCEPT_PROPOSAL",
               "DECLINE_PROPOSAL",
+              "REQUEST_DEMO",
             ]),
+            startDate: startDate.optional(),
+            demoDate: startDate.optional(),
             expectedVersion: version,
             expectedSourceVersion: version,
             confirmed: z.literal(true),
@@ -454,7 +459,7 @@ class DirectEnquiriesController {
             fail(403, "FORBIDDEN", "Only the family can decide a proposal.");
         } else {
           await ownerAuthority(db, this.service, actor, initial, true);
-          if (!["ACCEPT_PROPOSAL", "DECLINE_PROPOSAL", "COUNTER_PROPOSE"].includes(data.action))
+          if (!["ACCEPT_PROPOSAL", "DECLINE_PROPOSAL", "COUNTER_PROPOSE", "REQUEST_DEMO"].includes(data.action))
             fail(
               403,
               "FORBIDDEN",
@@ -476,6 +481,19 @@ class DirectEnquiriesController {
             "CONFLICT",
             "Enquiry changed or is already answered. Refresh before continuing.",
           );
+        if (data.action === "REQUEST_DEMO") {
+          if (row.demoRequested) fail(409, "DEMO_ALREADY_REQUESTED", "A demo is already requested.");
+          if (context.teacher.demoOptIn !== true) fail(409, "DEMO_NOT_OFFERED", "This teacher does not offer demo classes.");
+          const updated = await db.directEnquiry.update({ where: { id }, data: { demoRequested: true, version: { increment: 1 } } });
+          await this.service.audit(db, actor, req, "DIRECT_ENQUIRY_REQUEST_DEMO", id, "Family asked for a demo class before confirming", undefined, { version: updated.version });
+          await this.service.event(db, "direct.request_demo", id, updated.version);
+          return updated;
+        }
+        if ("startDate" in data && data.startDate || "demoDate" in data && data.demoDate) {
+          if (data.action !== "ACCEPT") fail(400, "INVALID_REQUEST", "Dates are given only when accepting an enquiry.");
+          if (row.demoRequested ? !data.demoDate || data.startDate : data.demoDate) fail(400, "INVALID_REQUEST", row.demoRequested ? "Give the demo class date. The first class date follows the demo." : "This family did not ask for a demo.");
+          checkStartDate((data.demoDate ?? data.startDate)!);
+        } else if (data.action === "ACCEPT" && row.demoRequested) fail(400, "DEMO_DATE_REQUIRED", "Give the demo class date the family asked for.");
         const currentProposal = row.proposal as Prisma.JsonObject | null;
         const original=requestedSchedule(context.preferredTime);
         let revised: ReturnType<typeof editedSchedule>=null;
@@ -566,9 +584,13 @@ class DirectEnquiriesController {
             status,
             proposal: proposal as Prisma.InputJsonValue,
             arrangementId,
+            ...("demoDate" in data && data.demoDate ? { demoDate: data.demoDate } : {}),
             version: { increment: 1 },
           },
         });
+        // Accepting with a first class date is also the teacher's half of the tuition confirmation.
+        if (arrangementId && "startDate" in data && data.startDate)
+          await recordTeacherStart(db, this.service, req, actor, row.kind === "GUARDIAN" ? "PLACEMENT" : "INDEPENDENT", arrangementId, data.startDate);
         await this.service.audit(
           db,
           actor,

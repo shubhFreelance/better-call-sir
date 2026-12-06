@@ -1,5 +1,8 @@
 # Delivery board
 
+6 December 2026 - Teacher accept with first class date; family demo-first request with teacher demo date before tuition confirmation.
+
+
 6 December 2026 - Single Confirm tuition screen for families, students, adult students and teachers; separate adult acceptance panel removed.
 
 6 December 2026 - Single tuition confirmation API: teacher sets first class date, family confirms once; frozen terms snapshot; contact needs Pro.

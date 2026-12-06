@@ -2371,6 +2371,36 @@ test('tuition is confirmed once per side: the teacher chooses the first class da
  const is=(await f.c.call(ipath)).data,done=await f.c.call(ipath+'/agreements',body(is,plus(1)));assert.equal(done.status,201,JSON.stringify(done.data));assert.equal(done.data.agreed,true);
  assert.equal((await db.studentArrangement.findUniqueOrThrow({where:{id:f.arrangement.id}})).status,'CONFIRMED');assert.equal((await db.studentEnquiry.findUniqueOrThrow({where:{id:f.enquiry.id}})).status,'HIRED');
 });
+
+test('teachers accept with the first class date, or with a demo date when the family asked for a demo first',async()=>{
+ const rohan=await db.teacher.findFirstOrThrow({where:{name:'Rohan Verma'}}),t=await dashboardLogin(rohan.accountId!);
+ const enquiry=async()=>{const {linkedChild,g}=await educationActors();const created=await g.call('/requests',{...intake({childId:linkedChild.id}),alias:linkedChild.alias,schoolName:linkedChild.schoolName!,schoolSubjects:linkedChild.schoolSubjects,discoveryMethod:'MANUAL',preferredTeacherId:rohan.id,budgetPaise:400000,mode:'ONLINE',subject:'Maths'});assert.equal(created.status,201,JSON.stringify(created.data));
+  const row=(await t.call('/direct-enquiries')).data.items.find((item:any)=>item.sourceId===created.data.id);return {g,row,path:'/direct-enquiries/'+row.id+'/responses'};};
+ const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'}).format(new Date()),plus=(n:number)=>{const d=new Date(today+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
+ const base={expectedVersion:1,expectedSourceVersion:1,confirmed:true};
+ // Without a demo: accepting with a date is the teacher's half of the confirmation.
+ const a=await enquiry();assert.equal(a.row.demoRequested,false);
+ assert.equal((await t.call(a.path,{...base,action:'ACCEPT',demoDate:plus(2)})).status,400);assert.equal((await t.call(a.path,{...base,action:'ACCEPT',startDate:plus(120)})).data.code,'INVALID_START_DATE');
+ const accepted=await t.call(a.path,{...base,action:'ACCEPT',startDate:plus(4)});assert.equal(accepted.status,201,JSON.stringify(accepted.data));assert(operationValidator('/direct-enquiries/{id}/responses','post','201')(accepted.data));
+ const bpath='/tuition-bookings/PLACEMENT/'+accepted.data.arrangementId,booked=(await a.g.call(bpath)).data;assert.equal(booked.teacherAgreed,true);assert.equal(booked.startDate,plus(4));assert.equal(booked.demoDate,null);
+ const done=await a.g.call(bpath+'/agreements',{expectedVersion:booked.version,expectedBookingVersion:booked.bookingVersion,startDate:plus(4),policyVersion:booked.policyVersion,confirmed:true});assert.equal(done.status,201,JSON.stringify(done.data));assert.equal(done.data.agreed,true);
+ assert.equal(await db.audit.count({where:{aggregateId:accepted.data.arrangementId,action:'TUITION_AGREED'}}),2);
+ // Demo first: only when the teacher offers demos, and the tuition is confirmed after the demo.
+ const b=await enquiry();assert.equal(b.row.demoOffered,false);assert.equal((await b.g.call(b.path,{...base,action:'REQUEST_DEMO'})).data.code,'DEMO_NOT_OFFERED');
+ await db.teacher.update({where:{id:rohan.id},data:{demoOptIn:true}});
+ try{
+  const asked=await b.g.call(b.path,{...base,action:'REQUEST_DEMO'});assert.equal(asked.status,201,JSON.stringify(asked.data));assert.equal(asked.data.demoRequested,true);
+  assert.equal((await t.call(b.path,{...base,expectedVersion:2,action:'REQUEST_DEMO'})).status,403);
+  assert.equal((await t.call(b.path,{...base,expectedVersion:2,action:'ACCEPT'})).data.code,'DEMO_DATE_REQUIRED');
+  const demo=await t.call(b.path,{...base,expectedVersion:2,action:'ACCEPT',demoDate:plus(2)});assert.equal(demo.status,201,JSON.stringify(demo.data));assert.equal(demo.data.demoDate,plus(2));
+  const dpath='/tuition-bookings/PLACEMENT/'+demo.data.arrangementId,tv=(await t.call(dpath)).data;assert.equal(tv.demoDate,plus(2));assert.equal(tv.teacherAgreed,false);
+  const agree=(c:any,v:any,day:string)=>c.call(dpath+'/agreements',{expectedVersion:v.version,expectedBookingVersion:v.bookingVersion,startDate:day,policyVersion:v.policyVersion,confirmed:true});
+  assert.equal((await agree(t,tv,plus(2))).data.code,'START_AFTER_DEMO');assert.equal((await agree(t,tv,plus(5))).status,201);
+  const fv=(await b.g.call(dpath)).data;assert.equal((await agree(b.g,fv,plus(5))).data.code,'DEMO_PENDING');
+  await db.directEnquiry.update({where:{id:b.row.id},data:{demoDate:today}});
+  assert.equal((await agree(b.g,fv,plus(5))).status,201);
+ }finally{await db.teacher.update({where:{id:rohan.id},data:{demoOptIn:rohan.demoOptIn}});}
+});
 test('monthly hiring is one explicit confirmation per side and Pro calendar records only real teacher reports',async()=>{
  const {owner,linkedChild,g,s}=await educationActors(),rohan=await db.teacher.findFirstOrThrow({where:{name:'Rohan Verma'}}),t=await dashboardLogin(rohan.accountId!);
  const created=await g.call('/requests',{...intake({childId:linkedChild.id}),alias:linkedChild.alias,schoolName:linkedChild.schoolName!,schoolSubjects:linkedChild.schoolSubjects,discoveryMethod:'MANUAL',preferredTeacherId:rohan.id,budgetPaise:400000,mode:'ONLINE',subject:'Maths'});assert.equal(created.status,201,JSON.stringify(created.data));
