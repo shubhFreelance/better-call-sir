@@ -5,6 +5,8 @@ import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import { Pool } from "pg";
 import { teacherDetails } from "../../packages/test-fixtures/src";
+// The web origin the API accepts; defaults to the standard dev port.
+const WEB_ORIGIN = process.env.WEB_ORIGIN ?? "http://localhost:3000";
 
 test.use({ trace: "off" });
 const scopes = [
@@ -40,7 +42,7 @@ async function fixture(page: Page) {
     randomUUID(),
     guardian,
   ]);
-  const headers = { Origin: "http://localhost:3000" };
+  const headers = { Origin: `${WEB_ORIGIN}` };
   const teacherSession = await page.request.post("/api/v1/dev/session", {
     headers,
     data: { accountId: teacherAccount },
@@ -111,6 +113,8 @@ test("real search keeps subjects within their declared class, board and course/y
 }) => {
   const f = await fixture(page);
   try {
+    // Free curriculum filters are the public search; signed-in families search by learner and subject space.
+    await page.context().clearCookies();
     await page.goto("/teachers");
     await page.getByRole("textbox", { name: "Search teachers" }).fill(f.name);
     await page

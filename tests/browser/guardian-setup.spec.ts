@@ -6,6 +6,8 @@ import { Pool } from "pg";
 import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import { randomUUID } from "node:crypto";
+// The web origin the API accepts; defaults to the standard dev port.
+const WEB_ORIGIN = process.env.WEB_ORIGIN ?? "http://localhost:3000";
 async function mock(page: Page, mode = "empty", role = "GUARDIAN") {
   let gate =
     mode === "verification"
@@ -364,7 +366,7 @@ test("real guardian gives permission, saves a KG profile and returns to teacher 
     );
     await db.query('INSERT INTO "GuardianVerification" (id,"guardianId",region,"guardianName","learnerName",relationship,"ageBand","acknowledgmentMethod","documentNamesGuardian",status,"updatedAt") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,true,$9,now())',[randomUUID(),account,"Raipur","Synthetic guardian","Synthetic KG learner","PARENT","UNDER_15","STAFF_CALL","APPROVED"]);
     const session = await page.request.post("/api/v1/dev/session", {
-      headers: { Origin: "http://localhost:3000" },
+      headers: { Origin: `${WEB_ORIGIN}` },
       data: { accountId: account },
     });
     expect(session.status()).toBe(201);

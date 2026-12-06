@@ -98,6 +98,8 @@ async function setup(
     // Notification transport is independent of profile decisions.
     if (path === "/api/v1/live" || path === "/api/v1/live/") return route.abort();
     if (path === "/api/v1/inbox") return route.fulfill({ json: { items: [], unread: 0, nextCursor: null } });
+    // Profile-view analytics beacon; not a profile decision.
+    if (path === "/api/v1/promotion-activity") return route.fulfill({ status: 201, json: {} });
     if (req.method() !== "GET") {
       writes.push(path);
       return route.fulfill({

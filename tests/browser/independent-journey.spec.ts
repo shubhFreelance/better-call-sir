@@ -10,6 +10,8 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { AppService } from "../../apps/api/src/shared";
 import { verifiedStaffSession, cleanupStaffFixtures } from "./staff-fixture";
+// The web origin the API accepts; defaults to the standard dev port.
+const WEB_ORIGIN = process.env.WEB_ORIGIN ?? "http://localhost:3000";
 test.use({ trace: "off" });
 const env = parseEnv(readFileSync(".env", "utf8"));
 expect(env.APP_MODE).toBe("development");
@@ -80,14 +82,14 @@ async function identity(context: BrowserContext, role = "INDEPENDENT_STUDENT") {
     {
       name: "bcs_access",
       value: state.access,
-      url: "http://localhost:3000/api/v1",
+      url: `${WEB_ORIGIN}/api/v1`,
       httpOnly: true,
       sameSite: "Lax",
     },
     {
       name: "bcs_refresh",
       value: state.refresh,
-      url: "http://localhost:3000/api/v1",
+      url: `${WEB_ORIGIN}/api/v1`,
       httpOnly: true,
       sameSite: "Lax",
     },
@@ -126,7 +128,7 @@ async function post(
   const r = await context.request.post("/api/v1" + path, {
     data,
     headers: {
-      Origin: "http://localhost:3000",
+      Origin: `${WEB_ORIGIN}`,
       "X-CSRF-Token": csrf,
       "Idempotency-Key": randomUUID(),
     },
@@ -168,6 +170,7 @@ const legacyJourneyLabels: Record<string, string> = {
   "Student side accepted": "विद्यार्थी पक्ष ने स्वीकारा",
   "Teacher accepted": "शिक्षक ने स्वीकारा",
   "Accept reviewed terms": "समीक्षित शर्तें स्वीकारें",
+  "Subject": "विषय",
   "First class date": "पहली कक्षा की तारीख",
   "I will start teaching on this date at the monthly tuition shown.": "मैं दिखाए गए मासिक शुल्क पर इस तारीख से पढ़ाना शुरू करूँगा/करूँगी।",
   "Confirm and send to family": "पुष्टि करें और परिवार को भेजें",
@@ -205,7 +208,7 @@ async function journeyLocale(context: BrowserContext, hindi: boolean) {
     {
       name: "bcs.interface-language",
       value: language,
-      url: "http://localhost:3000",
+      url: `${WEB_ORIGIN}`,
     },
   ]);
   await context.addInitScript(
@@ -300,8 +303,8 @@ for (const hindi of [false, true])
         : { width: 1440, height: 1000 };
       await page.setViewportSize(viewport);
       const buyer = await signupJourney(page, hindi),
-        tc = await browser.newContext({ baseURL: "http://localhost:3000" }),
-        sc = await browser.newContext({ baseURL: "http://localhost:3000" });
+        tc = await browser.newContext({ baseURL: `${WEB_ORIGIN}` }),
+        sc = await browser.newContext({ baseURL: `${WEB_ORIGIN}` });
       try {
         for (const c of [tc, sc]) {
           c.setDefaultTimeout(15000);
@@ -342,11 +345,13 @@ for (const hindi of [false, true])
           },
         });
         await page.goto("/teachers");
+        // The profile enquiry needs the subject chosen in search.
+        await page.getByLabel(T("Subject"), { exact: true }).selectOption("Maths");
         await page
           .getByRole("textbox", { name: T("Search teachers"), exact: true })
           .fill(teacher.name);
         await page
-          .locator(`a[href="/teachers/${teacher.slug}"]`)
+          .locator(`a[href^="/teachers/${teacher.slug}"]`)
           .first()
           .click();
         await expect(
@@ -406,69 +411,26 @@ for (const hindi of [false, true])
           preferredTeacherId: teacher.id,
           status: "SUBMITTED",
         });
-        await verifiedStaffSession(sc.request);
-        const staff = await sc.newPage();
-        await staff.setViewportSize(viewport);
-        await staff.goto("/dashboard/student-enquiries?enquiry=" + enq.id);
-        await staff
-          .getByRole("checkbox", {
-            name: T("I reviewed this enquiry and want a fresh matching run."),
-          })
-          .check();
-        await staff
-          .getByRole("button", { name: T("Run matching"), exact: true })
-          .click();
-        await staff
-          .getByRole("checkbox", { name: T("Add to published shortlist") })
-          .check();
-        await staff
-          .getByRole("button", { name: T("Publish reviewed shortlist") })
-          .click();
-        await expect(
-          staff.getByText(T("Shortlist published."), { exact: true }),
-        ).toBeVisible();
+        // A direct enquiry goes straight to the chosen teacher, who accepts with the first class date.
+        const firstClass = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
         const tp = await tc.newPage();
         await tp.setViewportSize(viewport);
-        await tp.goto("/dashboard/student-opportunities");
-        await tp.getByRole("button", { name: T("Review interest") }).click();
-        await tp
-          .getByRole("checkbox", { name: T("I reviewed this response.") })
-          .check();
-        await tp.getByRole("button", { name: T("Confirm response") }).click();
-        await expect(
-          tp.getByText(T("Response recorded."), { exact: true }),
-        ).toBeVisible();
-        await page.goto("/dashboard/enquiries?enquiry=" + enq.id);
-        await page
-          .getByRole("button", { name: T("Review this choice") })
-          .click();
-        await page
-          .getByRole("checkbox", {
-            name: T("I want to review hiring terms with this teacher."),
-          })
-          .check();
-        await page
-          .getByRole("button", { name: T("Open hiring terms") })
-          .click();
-        await expect(
-          page.getByRole("heading", {
-            name: T("Review your tuition arrangement"),
-          }),
-        ).toBeVisible();
+        await tp.goto("/dashboard/enquiries");
+        const card = tp.locator(".direct-enquiry-card").first();
+        await card.locator("summary").click();
+        await card.getByRole("button", { name: T("Accept enquiry"), exact: true }).click();
+        const reply = tp.locator(".direct-reply-form");
+        await reply.getByLabel(T("First class date")).fill(firstClass);
+        await reply.getByRole("checkbox").check();
+        await reply.getByRole("button", { name: T("Confirm reply"), exact: true }).click();
+        await expect(reply).toHaveCount(0);
+        const arrangement = (await db.studentArrangement.findFirstOrThrow({ where: { enquiryId: enq.id } })).id;
+        // The student confirms the summary once.
+        await page.goto("/dashboard/student-arrangements?arrangement=" + arrangement);
         await page.screenshot({
           path: `test-results/journey-${hindi ? "hi" : "en"}-${mobile ? "mobile" : "desktop"}-terms.png`,
           fullPage: true,
         });
-        const arrangement = new URL(page.url()).searchParams.get(
-          "arrangement",
-        )!;
-        // Single confirmation: the teacher chooses the first class date, then the student confirms once.
-        const firstClass = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
-        await tp.goto("/dashboard/student-arrangements?arrangement=" + arrangement);
-        await tp.getByLabel(T("First class date")).fill(firstClass);
-        await tp.getByRole("checkbox", { name: T("I will start teaching on this date at the monthly tuition shown.") }).check();
-        await tp.getByRole("button", { name: T("Confirm and send to family") }).click();
-        await page.reload();
         await page.getByRole("checkbox", { name: T("I confirm this tuition: the teacher, monthly tuition, minimum tuition and first class date shown above.") }).check();
         await page.getByRole("button", { name: T("Confirm tuition"), exact: true }).click();
         await expect(page.getByRole("heading", { name: T("Tuition confirmed"), exact: true })).toBeVisible();
@@ -557,7 +519,6 @@ for (const hindi of [false, true])
         if (hindi) {
           await checkHindi(page);
           await checkHindi(tp);
-          await checkHindi(staff);
         }
         await page.screenshot({
           path: `test-results/journey-${hindi ? "hi" : "en"}-${mobile ? "mobile" : "desktop"}-replacement.png`,
@@ -592,7 +553,7 @@ test("real optional supporter acceptance, shared education and immediate revocat
   browser,
 }) => {
   const student = await identity(page.context()),
-    gc = await browser.newContext({ baseURL: "http://localhost:3000" });
+    gc = await browser.newContext({ baseURL: `${WEB_ORIGIN}` });
   try {
     const g = await identity(gc, "GUARDIAN");
     await page.goto("/dashboard/student-supporters");

@@ -32,7 +32,7 @@ async function guardianFixture() {
     );
     guardianFixtureIds.push(id);
     await pool.query(
-      'INSERT INTO "Child" (id,"guardianId",alias,grade,board,"schoolName","schoolSubjects") VALUES ($1,$2,$3,8,$4,$5,$6)',
+      'INSERT INTO "Child" (id,"guardianId",alias,grade,board,"schoolName","schoolSubjects","learningSpaces") VALUES ($1,$2,$3,8,$4,$5,$6,$7)',
       [
         randomUUID(),
         id,
@@ -40,6 +40,8 @@ async function guardianFixture() {
         "CBSE",
         "Synthetic school",
         ["Maths", "Science", "English", "Hindi"],
+        // Enquiries need a subject space for the learner.
+        JSON.stringify([{ subject: "Maths" }, { subject: "Science" }]),
       ],
     );
   } finally {
@@ -52,7 +54,7 @@ async function guardianSession(
   id: string,
 ) {
   const response = await page.request.post("/api/v1/dev/session", {
-    headers: { Origin: "http://localhost:3000" },
+    headers: { Origin: `${WEB_ORIGIN}` },
     data: { accountId: id },
   });
   expect(response.status()).toBe(201);
@@ -60,6 +62,8 @@ async function guardianSession(
 
 import { ids } from "../../packages/test-fixtures/src";
 import { verifiedStaffSession, cleanupStaffFixtures } from "./staff-fixture";
+// The web origin the API accepts; defaults to the standard dev port.
+const WEB_ORIGIN = process.env.WEB_ORIGIN ?? "http://localhost:3000";
 test.afterEach(async () => {
   await cleanupStaffFixtures();
   if (!guardianFixtureIds.length) return;
@@ -79,7 +83,7 @@ async function login(page: import("@playwright/test").Page, name: string) {
     await verifiedStaffSession(page.request);
     await page.goto("/dashboard");
     await expect(
-      page.getByRole("heading", { name: /Hello, Operator/ }),
+      page.getByText(/Welcome, Operator/).first(),
     ).toBeVisible();
     return;
   }
@@ -87,9 +91,7 @@ async function login(page: import("@playwright/test").Page, name: string) {
   await page.getByText("Development accounts", { exact: true }).click();
   await page.getByRole("button", { name: new RegExp(name) }).click();
   await expect(
-    page.getByRole("heading", {
-      name: new RegExp(`Hello, ${name.split(" ")[0]}`),
-    }),
+    page.getByText(new RegExp(`Welcome, ${name.split(" ")[0]}`)).first(),
   ).toBeVisible();
 }
 test("public discovery, filters and teacher profile work against the real API", async ({
@@ -279,7 +281,7 @@ test("admin console reads real queues and failed provider controls stay explicit
     .getByRole("link", { name: "Control console", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: "A thoughtful control room." }),
+    page.getByRole("heading", { name: "Make every decision traceable." }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Feature controls" }),
@@ -363,10 +365,10 @@ test("guardian arranges and reschedules a demo; no-show reaches operator review"
 }) => {
   const { randomUUID } = await import("node:crypto");
   const operator = await playwright.request.newContext({
-    baseURL: "http://localhost:3000",
+    baseURL: `${WEB_ORIGIN}`,
   });
   const teacher = await playwright.request.newContext({
-    baseURL: "http://localhost:3000",
+    baseURL: `${WEB_ORIGIN}`,
   });
   const post = async (
     client: import("@playwright/test").APIRequestContext,
@@ -377,7 +379,7 @@ test("guardian arranges and reschedules a demo; no-show reaches operator review"
     const response = await client.post("/api/v1" + path, {
       data: body,
       headers: {
-        Origin: "http://localhost:3000",
+        Origin: `${WEB_ORIGIN}`,
         "X-CSRF-Token": csrf,
         "Idempotency-Key": randomUUID(),
       },

@@ -6,6 +6,8 @@ import { Pool } from "pg";
 import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import { randomUUID } from "node:crypto";
+// The web origin the API accepts; defaults to the standard dev port.
+const WEB_ORIGIN = process.env.WEB_ORIGIN ?? "http://localhost:3000";
 const id = "20000000-0000-4000-8000-000000000391";
 const school = {
   stage: "SCHOOL",
@@ -402,13 +404,13 @@ test("real guardian edits an unlinked learner and sees the updated private profi
       account,
     ]);
     const session = await page.request.post("/api/v1/dev/session", {
-      headers: { Origin: "http://localhost:3000" },
+      headers: { Origin: `${WEB_ORIGIN}` },
       data: { accountId: account },
     });
     expect(session.status()).toBe(201);
     const created = await page.request.post("/api/v1/learner-profiles", {
       headers: {
-        Origin: "http://localhost:3000",
+        Origin: `${WEB_ORIGIN}`,
         "X-CSRF-Token": (await session.json()).csrfToken,
         "Idempotency-Key": randomUUID(),
       },

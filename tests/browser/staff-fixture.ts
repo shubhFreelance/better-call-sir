@@ -5,6 +5,8 @@ import { Pool } from "pg";
 import { expect, type APIRequestContext } from "@playwright/test";
 import type { Session } from "@bcs/api-client";
 import { totp } from "../../apps/api/src/modules/identity/totp";
+// The web origin the API accepts; defaults to the standard dev port.
+const WEB_ORIGIN = process.env.WEB_ORIGIN ?? "http://localhost:3000";
 const created: string[] = [];
 export async function createStaffFixture(name = "Operator · synthetic staff") {
   const config = parseEnv(readFileSync(".env", "utf8")),
@@ -28,7 +30,7 @@ export async function staffSession(client: APIRequestContext, id?: string) {
   const accountId = id || (await createStaffFixture());
   const primary = await client.post("/api/v1/dev/session", {
     data: { accountId },
-    headers: { Origin: "http://localhost:3000" },
+    headers: { Origin: `${WEB_ORIGIN}` },
   });
   expect(primary.status()).toBe(201);
   return (await primary.json()) as Session;
@@ -36,7 +38,7 @@ export async function staffSession(client: APIRequestContext, id?: string) {
 export async function verifiedStaffSession(client: APIRequestContext) {
   const session = await staffSession(client),
     headers = {
-      Origin: "http://localhost:3000",
+      Origin: `${WEB_ORIGIN}`,
       "X-CSRF-Token": session.csrfToken,
     };
   const enrollment = await client.post("/api/v1/auth/mfa/enrollment", {

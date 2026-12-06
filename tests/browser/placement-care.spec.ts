@@ -527,7 +527,7 @@ test("real guardian replacement persists for an isolated synthetic learner", asy
     await page.getByText("Development accounts", { exact: true }).click();
     await page.getByRole("button", { name: /Kavita/ }).click();
     await expect(
-      page.getByRole("heading", { name: /Hello, Kavita/ }),
+      page.getByText(/Welcome, Kavita/).first(),
     ).toBeVisible();
     await page.goto("/dashboard/arrangements");
     await page.getByLabel("Tuition arrangement").selectOption(p.id);
@@ -551,7 +551,7 @@ test("real guardian replacement persists for an isolated synthetic learner", asy
     ).toBe("CLOSED");
     await page.reload();await openArrangement(page);
     await page.getByLabel("Tuition arrangement").selectOption(p.id);
-    await expect(page.getByText(/Replacement request: Open/)).toBeVisible();
+    await expect(page.locator(".placement-replacement-status")).toContainText(/Replacement request:s*Open/);
   } finally {
     await db.$disconnect();
   }

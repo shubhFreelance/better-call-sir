@@ -2,6 +2,8 @@ import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { validator, operationValidator } from "../helpers/contract";
 import { verifiedStaffSession, cleanupStaffFixtures } from "./staff-fixture";
+// The web origin the API accepts; defaults to the standard dev port.
+const WEB_ORIGIN = process.env.WEB_ORIGIN ?? "http://localhost:3000";
 test.use({ trace: "off" });
 test.afterAll(cleanupStaffFixtures);
 const accountId = "10000000-0000-4000-8000-000000000981",
@@ -38,7 +40,7 @@ const row = {
   createdAt: "2026-10-16T00:00:00.000Z",
 };
 async function fixture(page: Page) {
-  const headers = { Origin: "http://localhost:3000" },
+  const headers = { Origin: `${WEB_ORIGIN}` },
     email = "enquiry-ui-" + crypto.randomUUID() + "@example.test";
   const challenge = await page.request.post("/api/v1/auth/otp/request", {
     headers,
@@ -353,7 +355,7 @@ test("real MFA staff queue can read independent criteria without receiving insti
   const owner = await fixture(page);
   const created = await page.request.post("/api/v1/student-enquiries", {
     headers: {
-      Origin: "http://localhost:3000",
+      Origin: `${WEB_ORIGIN}`,
       "X-CSRF-Token": owner.csrfToken,
       "Idempotency-Key": crypto.randomUUID(),
     },

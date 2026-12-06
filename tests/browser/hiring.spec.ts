@@ -4,6 +4,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { validator } from "../helpers/contract";
 import { ids } from "../../packages/test-fixtures/src";
 import { verifiedStaffSession, cleanupStaffFixtures } from "./staff-fixture";
+// The web origin the API accepts; defaults to the standard dev port.
+const WEB_ORIGIN = process.env.WEB_ORIGIN ?? "http://localhost:3000";
 test.use({ trace: "off" });
 test.afterEach(async () => cleanupStaffFixtures());
 const requestId = "40000000-0000-4000-8000-000000000231",
@@ -601,7 +603,7 @@ test("real guardian, student, teacher and MFA admin read scoped hiring data", as
   for (const id of [ids.guardian, ids.student, ids.teacherAccount]) {
     const r = await page.request.post("/api/v1/dev/session", {
       data: { accountId: id },
-      headers: { Origin: "http://localhost:3000" },
+      headers: { Origin: `${WEB_ORIGIN}` },
     });
     expect(r.status()).toBe(201);
     await page.goto("/dashboard");

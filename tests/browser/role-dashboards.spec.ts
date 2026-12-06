@@ -2,6 +2,8 @@ import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { validator } from "../helpers/contract";
 import { ids } from "../../packages/test-fixtures/src";
+// The web origin the API accepts; defaults to the standard dev port.
+const WEB_ORIGIN = process.env.WEB_ORIGIN ?? "http://localhost:3000";
 test.use({ trace: "off" });
 const child1 = "20000000-0000-4000-8000-000000000211",
   child2 = "20000000-0000-4000-8000-000000000212";
@@ -515,7 +517,7 @@ test("real development guardian, student and teacher get their scoped dashboard 
   ]) {
     const signed = await page.request.post("/api/v1/dev/session", {
       data: { accountId: id },
-      headers: { Origin: "http://localhost:3000" },
+      headers: { Origin: `${WEB_ORIGIN}` },
     });
     expect(signed.status()).toBe(201);
     await page.goto("/dashboard/history");

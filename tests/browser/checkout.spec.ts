@@ -3,6 +3,8 @@ import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { validator } from "../helpers/contract";
 import { ids } from "../../packages/test-fixtures/src";
+// The web origin the API accepts; defaults to the standard dev port.
+const WEB_ORIGIN = process.env.WEB_ORIGIN ?? "http://localhost:3000";
 const parent = "10000000-0000-4000-8000-000000000081",
   child = "20000000-0000-4000-8000-000000000081",
   teacherId = "30000000-0000-4000-8000-000000000081",
@@ -799,7 +801,7 @@ async function login(page: Page, name: string) {
   await page.getByText("Development accounts", { exact: true }).click();
   await page.getByRole("button", { name: new RegExp(name) }).click();
   await expect(
-    page.getByRole("heading", { name: new RegExp(`Hello, ${name}`) }),
+    page.getByText(new RegExp(`Welcome, ${name}`)).first(),
   ).toBeVisible();
 }
 test("real revision hold, expert scope, paused checkout and synthetic capture preserve booking/meeting boundaries", async ({
@@ -866,7 +868,7 @@ test("real revision hold, expert scope, paused checkout and synthetic capture pr
     `/api/v1/dev/reservations/${hold.id}/capture`,
     {
       headers: {
-        Origin: "http://localhost:3000",
+        Origin: `${WEB_ORIGIN}`,
         "X-CSRF-Token": session.csrfToken,
         "Idempotency-Key": crypto.randomUUID(),
       },

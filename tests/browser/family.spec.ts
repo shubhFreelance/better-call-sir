@@ -3,6 +3,8 @@ import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { validator } from "../helpers/contract";
 import { ids } from "../../packages/test-fixtures/src";
+// The web origin the API accepts; defaults to the standard dev port.
+const WEB_ORIGIN = process.env.WEB_ORIGIN ?? "http://localhost:3000";
 const childId = "20000000-0000-4000-8000-000000000095",
   parentId = "10000000-0000-4000-8000-000000000095",
   studentId = "10000000-0000-4000-8000-000000000096",
@@ -516,7 +518,7 @@ test("real guardian invitation and student device access stay owner-bound and re
     alias = `UI Learner ${crypto.randomUUID().slice(0, 8)}`;
   const created = await page.request.post("/api/v1/requests", {
     headers: {
-      Origin: "http://localhost:3000",
+      Origin: `${WEB_ORIGIN}`,
       "X-CSRF-Token": session.csrfToken,
       "Idempotency-Key": crypto.randomUUID(),
     },
@@ -574,7 +576,7 @@ test("real guardian invitation and student device access stay owner-bound and re
   const device = await context.newPage();
   try {
     await login(device, "Vivek");
-    await device.goto("http://localhost:3000/onboarding/student");
+    await device.goto(`${WEB_ORIGIN}/onboarding/student`);
     await device.getByLabel("Guardian invitation code").fill(token);
     await device
       .getByRole("checkbox", { name: /I am the inviting guardian/ })
@@ -591,7 +593,7 @@ test("real guardian invitation and student device access stay owner-bound and re
       token,
     );
     await login(device);
-    await device.goto("http://localhost:3000/onboarding/student");
+    await device.goto(`${WEB_ORIGIN}/onboarding/student`);
     await device.getByLabel("Guardian invitation code").fill(token);
     await device
       .getByRole("checkbox", { name: /I am the inviting guardian/ })
@@ -668,7 +670,7 @@ test("real guardian invitation and student device access stay owner-bound and re
     expect((await device.request.get("/api/v1/notes")).status()).toBe(403);
     const replay = await page.request.post("/api/v1/invitations/activate", {
       headers: {
-        Origin: "http://localhost:3000",
+        Origin: `${WEB_ORIGIN}`,
         "X-CSRF-Token": session.csrfToken,
       },
       data: { token },
@@ -693,7 +695,7 @@ test("real guardian invitation and student device access stay owner-bound and re
       (
         await device.request.post("/api/v1/auth/refresh", {
           headers: {
-            Origin: "http://localhost:3000",
+            Origin: `${WEB_ORIGIN}`,
             "X-CSRF-Token": studentSession.csrfToken,
           },
           data: {},
@@ -730,7 +732,7 @@ test("real guardian invitation and student device access stay owner-bound and re
     expect((await device.request.get("/api/v1/dashboard")).status()).toBe(401);
     await login(device);
     await device.goto(
-      `http://localhost:3000/dashboard/family?learner=${child}`,
+      `${WEB_ORIGIN}/dashboard/family?learner=${child}`,
     );
     await device
       .getByRole("button", { name: `Authorize this device for ${alias}` })

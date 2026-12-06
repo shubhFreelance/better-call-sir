@@ -4,7 +4,9 @@ import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import { Pool } from "pg";
 import { verifiedStaffSession, cleanupStaffFixtures } from "./staff-fixture";
-const origin = "http://localhost:3000";
+// The web origin the API accepts; defaults to the standard dev port.
+const WEB_ORIGIN = process.env.WEB_ORIGIN ?? "http://localhost:3000";
+const origin = `${WEB_ORIGIN}`;
 const image = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a1x8AAAAASUVORK5CYII=",
   "base64",

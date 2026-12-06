@@ -7,6 +7,8 @@ import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import { randomUUID } from "node:crypto";
 import { operationValidator } from "../helpers/contract";
+// The web origin the API accepts; defaults to the standard dev port.
+const WEB_ORIGIN = process.env.WEB_ORIGIN ?? "http://localhost:3000";
 const learnerId = "20000000-0000-4000-8000-000000000291",
   secondId = "20000000-0000-4000-8000-000000000292";
 const college = {
@@ -309,7 +311,7 @@ test("real guardian saves a college profile, reloads it and reads the same priva
     ]);
     await pool.query('INSERT INTO "GuardianVerification" (id,"guardianId",region,"guardianName","learnerName",relationship,"ageBand","acknowledgmentMethod","documentNamesGuardian",status,"updatedAt") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,true,$9,now())', [randomUUID(),id,"Raipur","Synthetic guardian","Synthetic learner","PARENT","UNDER_15","STAFF_CALL","APPROVED"]);
     const session = await page.request.post("/api/v1/dev/session", {
-      headers: { Origin: "http://localhost:3000" },
+      headers: { Origin: `${WEB_ORIGIN}` },
       data: { accountId: id },
     });
     expect(session.status()).toBe(201);
@@ -345,7 +347,7 @@ test("real guardian saves a college profile, reloads it and reads the same priva
     expect(detail.status()).toBe(200);
     expect((await detail.json()).education).toEqual(college);
     await page.goto("/dashboard");
-    await expect(page.getByText("BA Economics", { exact: true })).toBeVisible();
+    await expect(page.getByText("BA Economics", { exact: true }).first()).toBeVisible();
     await page.goto("/dashboard/family?learner=" + list.items[0].id);
     await expect(
       page.getByRole("option", {

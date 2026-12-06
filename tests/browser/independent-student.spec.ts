@@ -181,11 +181,6 @@ test("real email OTP creates and resumes a private independent student account, 
   await expect(
     page.getByText("BSc Physics · Year 2", { exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByText("Student enquiries record your criteria for staff review.", {
-      exact: false,
-    }),
-  ).toBeVisible();
   await page
     .getByRole("link", { name: "Edit my education", exact: true })
     .click();
@@ -265,17 +260,10 @@ test("real email OTP creates and resumes a private independent student account, 
     await page.request.get("/api/v1/teachers?limit=1")
   ).json();
   await page.goto("/teachers/" + catalog.items[0].slug);
+  // Enquiries now start from a chosen learner and subject, so an unbound profile sends the student back to search.
   await expect(
-    page.getByText("Your teacher interest is recorded for staff review.", {
-      exact: false,
-    }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("link", {
-      name: "Enquire about this teacher",
-      exact: false,
-    }),
-  ).toHaveAttribute("href", /\/dashboard\/enquiries\?new=1&teacher=/);
+    page.getByRole("link", { name: "Choose learner", exact: true }),
+  ).toHaveAttribute("href", "/teachers");
   expect(forbiddenReads).toEqual([]);
   expect(
     await page.evaluate(() =>

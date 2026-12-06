@@ -10,6 +10,8 @@ import {
   cleanupStaffFixtures,
 } from "./staff-fixture";
 import { totp } from "../../apps/api/src/modules/identity/totp";
+// The web origin the API accepts; defaults to the standard dev port.
+const WEB_ORIGIN = process.env.WEB_ORIGIN ?? "http://localhost:3000";
 test.afterEach(async () => cleanupStaffFixtures());
 async function staffMock(page: Page, mode = "verify") {
   const paths: string[] = [],
@@ -431,7 +433,7 @@ test("real staff enrollment verifies on the server before private console access
   const logout = await page.request.post("/api/v1/auth/logout", {
     data: {},
     headers: {
-      Origin: "http://localhost:3000",
+      Origin: `${WEB_ORIGIN}`,
       "X-CSRF-Token": session.csrfToken,
     },
   });

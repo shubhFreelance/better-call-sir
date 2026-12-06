@@ -451,7 +451,7 @@ test("real guardian creates a case, replies and reopens the same persisted conve
   await page.getByText("Development accounts", { exact: true }).click();
   await page.getByRole("button", { name: /Kavita/ }).click();
   await expect(
-    page.getByRole("heading", { name: /Hello, Kavita/ }),
+    page.getByText(/Welcome, Kavita/).first(),
   ).toBeVisible();
   await page.goto("/support");
   await page

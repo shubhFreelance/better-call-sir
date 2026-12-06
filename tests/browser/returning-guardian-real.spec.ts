@@ -1,4 +1,6 @@
 import { test, expect } from "@playwright/test";
+// The web origin the API accepts; defaults to the standard dev port.
+const WEB_ORIGIN = process.env.WEB_ORIGIN ?? "http://localhost:3000";
 test("real guardian logout and email-only sign-in reopen the saved verification without registration or re-upload", async ({
   page,
 }) => {
@@ -29,7 +31,7 @@ test("real guardian logout and email-only sign-in reopen the saved verification 
   await expect(page).toHaveURL(/\/onboarding\/guardian$/);
   const proof = await page.request.post("/api/v1/guardian-verifications", {
     headers: {
-      Origin: "http://localhost:3000",
+      Origin: `${WEB_ORIGIN}`,
       "X-CSRF-Token": first.csrfToken,
       "Idempotency-Key": crypto.randomUUID(),
     },

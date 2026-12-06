@@ -317,7 +317,7 @@ test("real guardian note deletion stays pending and immediately revokes only tha
     await page.getByText("Development accounts", { exact: true }).click();
     await page.getByRole("button", { name: /Kavita/ }).click();
     await expect(
-      page.getByRole("heading", { name: /Hello, Kavita/ }),
+      page.getByText(/Welcome, Kavita/).first(),
     ).toBeVisible();
     await page.goto("/dashboard/privacy");
     await page

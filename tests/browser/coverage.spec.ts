@@ -8,6 +8,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { teacherDetails } from "../../packages/test-fixtures/src";
 import { beginGuardian, submitGuardian } from "./guardian-journey";
 import { operationValidator } from "../helpers/contract";
+// The web origin the API accepts; defaults to the standard dev port.
+const WEB_ORIGIN = process.env.WEB_ORIGIN ?? "http://localhost:3000";
 
 test.afterEach(async () => cleanupStaffFixtures());
 test("real college discovery and guardian enquiry preserve exact course/year scope through operator matching", async ({
@@ -24,7 +26,7 @@ test("real college discovery and guardian enquiry preserve exact course/year sco
     teacherAccount = randomUUID(),
     childId = randomUUID(),
     teacherApi = await playwright.request.newContext({
-      baseURL: "http://localhost:3000",
+      baseURL: `${WEB_ORIGIN}`,
     });
   const accountIds = [guardianId, teacherAccount];
   try {
@@ -55,13 +57,13 @@ test("real college discovery and guardian enquiry preserve exact course/year sco
     );
     const ts = await teacherApi.post("/api/v1/dev/session", {
       data: { accountId: teacherAccount },
-      headers: { Origin: "http://localhost:3000" },
+      headers: { Origin: `${WEB_ORIGIN}` },
     });
     expect(ts.status()).toBe(201);
     const teacherSession = await ts.json();
     const application = await teacherApi.post("/api/v1/teacher-applications", {
       headers: {
-        Origin: "http://localhost:3000",
+        Origin: `${WEB_ORIGIN}`,
         "X-CSRF-Token": teacherSession.csrfToken,
         "Idempotency-Key": randomUUID(),
       },
@@ -107,7 +109,7 @@ test("real college discovery and guardian enquiry preserve exact course/year sco
     );
     const gs = await page.request.post("/api/v1/dev/session", {
       data: { accountId: guardianId },
-      headers: { Origin: "http://localhost:3000" },
+      headers: { Origin: `${WEB_ORIGIN}` },
     });
     expect(gs.status()).toBe(201);
     await page.goto("/teachers");
@@ -203,7 +205,7 @@ test("real college discovery and guardian enquiry preserve exact course/year sco
     );
     expect(row.rows[0]).toEqual({ childId, preferredTeacherId: t.id });
     const operator = await playwright.request.newContext({
-      baseURL: "http://localhost:3000",
+      baseURL: `${WEB_ORIGIN}`,
     });
     try {
       const staff = await verifiedStaffSession(operator);
@@ -211,7 +213,7 @@ test("real college discovery and guardian enquiry preserve exact course/year sco
         "/api/v1/admin/requests/" + requestId + "/recommendations",
         {
           headers: {
-            Origin: "http://localhost:3000",
+            Origin: `${WEB_ORIGIN}`,
             "X-CSRF-Token": staff.csrfToken,
             "Idempotency-Key": randomUUID(),
           },

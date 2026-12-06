@@ -133,6 +133,8 @@ async function fixture(
     const req = route.request(),
       p = new URL(req.url()).pathname,
       method = req.method();
+    // Profile-view analytics beacon; not a learning decision.
+    if (p === "/api/v1/promotion-activity") return route.fulfill({ status: 201, json: {} });
     if (p.endsWith("/auth/session"))
       return route.fulfill({
         json: {

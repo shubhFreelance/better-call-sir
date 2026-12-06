@@ -14,6 +14,8 @@ import { translateText } from "../../apps/web/app/locale";
 import { signInCopy } from "../../apps/web/app/sign-in-copy";
 import { verifiedStaffSession, cleanupStaffFixtures } from "./staff-fixture";
 import { checkHindi } from "../helpers/hindi";
+// The web origin the API accepts; defaults to the standard dev port.
+const WEB_ORIGIN = process.env.WEB_ORIGIN ?? "http://localhost:3000";
 const config = parseEnv(readFileSync(".env", "utf8"));
 expect(config.APP_MODE).toBe("development");
 expect(["localhost", "127.0.0.1"]).toContain(
@@ -57,7 +59,7 @@ async function post(
   const response = await client.post("/api/v1" + path, {
     data,
     headers: {
-      Origin: "http://localhost:3000",
+      Origin: `${WEB_ORIGIN}`,
       "X-CSRF-Token": csrf,
       "Idempotency-Key": randomUUID(),
     },
@@ -81,7 +83,7 @@ async function teacherFixture(context: BrowserContext) {
     ["access", "refresh"].map((key) => ({
       name: "bcs_" + key,
       value: session[key as "access" | "refresh"],
-      url: "http://localhost:3000/api/v1",
+      url: `${WEB_ORIGIN}/api/v1`,
       httpOnly: true,
       sameSite: "Lax" as const,
     })),
@@ -141,7 +143,7 @@ for (const hindi of [false, true])
       {
         name: "bcs.interface-language",
         value: language,
-        url: "http://localhost:3000",
+        url: `${WEB_ORIGIN}`,
       },
     ]);
     await page
@@ -151,9 +153,9 @@ for (const hindi of [false, true])
         language,
       );
     const staff = await browser.newContext({
-        baseURL: "http://localhost:3000",
+        baseURL: `${WEB_ORIGIN}`,
       }),
-      tc = await browser.newContext({ baseURL: "http://localhost:3000" });
+      tc = await browser.newContext({ baseURL: `${WEB_ORIGIN}` });
     try {
       await page.goto("/login?next=%2Fonboarding%2Fguardian");
       await page
@@ -189,7 +191,7 @@ for (const hindi of [false, true])
               accepted: true,
             },
             headers: {
-              Origin: "http://localhost:3000",
+              Origin: `${WEB_ORIGIN}`,
               "X-CSRF-Token": session.csrfToken,
             },
           })
@@ -315,7 +317,7 @@ for (const hindi of [false, true])
       await page
         .getByRole("textbox", { name: T("Search teachers"), exact: true })
         .fill(teacher.name);
-      await page.locator(`a[href="/teachers/${teacher.slug}"]`).first().click();
+      await page.locator(`a[href^="/teachers/${teacher.slug}"]`).first().click();
       await expect(
         page.getByRole("heading", { name: teacher.name, exact: true }),
       ).toBeVisible();

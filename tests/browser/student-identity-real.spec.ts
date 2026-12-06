@@ -3,6 +3,8 @@ import { Pool } from "pg";
 import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import { randomUUID } from "node:crypto";
+// The web origin the API accepts; defaults to the standard dev port.
+const WEB_ORIGIN = process.env.WEB_ORIGIN ?? "http://localhost:3000";
 
 test("persisted student setup identity reaches the real dashboard without guardian verification prompts", async ({page}) => {
   const config = parseEnv(readFileSync(".env","utf8"));
@@ -11,7 +13,7 @@ test("persisted student setup identity reaches the real dashboard without guardi
   const db = new Pool({connectionString:config.DATABASE_URL}), id = randomUUID();
   try {
     await db.query('INSERT INTO "Account" (id,name,email,phone,role,"registrationIntent") VALUES ($1,$2,$3,$4,$5,$6)',[id,"Synthetic pending student",`pending-${id}@example.test`,`+91000000${id.replaceAll("-","")}`,"GUARDIAN","STUDENT"]);
-    const login = await page.request.post("/api/v1/dev/session",{headers:{Origin:"http://localhost:3000"},data:{accountId:id}});
+    const login = await page.request.post("/api/v1/dev/session",{headers:{Origin:`${WEB_ORIGIN}`},data:{accountId:id}});
     expect(login.status()).toBe(201);
     expect((await login.json()).account.studentSetupPending).toBe(true);
     await page.goto("/dashboard");

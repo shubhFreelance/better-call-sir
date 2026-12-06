@@ -265,7 +265,8 @@ for (const hi of [false, true])
     test.setTimeout(60000);
     const posts: string[] = [];
     page.on("request", (req) => {
-      if (req.method() === "POST" && req.url().includes("/api/v1/"))
+      // The live notification socket polls with POST; it is transport, not a write.
+      if (req.method() === "POST" && req.url().includes("/api/v1/") && !req.url().includes("/api/v1/live"))
         posts.push(new URL(req.url()).pathname);
     });
     if (hi)

@@ -798,7 +798,7 @@ async function login(page: Page, name: string) {
   await page.getByText("Development accounts", { exact: true }).click();
   await page.getByRole("button", { name: new RegExp(name) }).click();
   await expect(
-    page.getByRole("heading", { name: new RegExp(`Hello, ${name}`) }),
+    page.getByText(new RegExp(`Welcome, ${name}`)).first(),
   ).toBeVisible();
 }
 test("real guardian and teacher agree a timetable, review attendance and share private lesson feedback", async ({

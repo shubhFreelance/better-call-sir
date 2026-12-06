@@ -6,7 +6,9 @@ export async function chooseHindi(page: Page) {
   );
 }
 export async function checkHindi(page: Page, heading?: string) {
-  await page.waitForLoadState("networkidle");
+  // Signed-in pages keep a live notification long-poll open, so network idle may never arrive.
+  await page.waitForLoadState("load");
+  await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
   await expect(page.locator("html")).toHaveAttribute("lang", "hi");
   if (heading)
     await expect(

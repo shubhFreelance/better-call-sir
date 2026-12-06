@@ -8,6 +8,8 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { ids } from "../../packages/test-fixtures/src";
 import { verifiedStaffSession, cleanupStaffFixtures } from "./staff-fixture";
+// The web origin the API accepts; defaults to the standard dev port.
+const WEB_ORIGIN = process.env.WEB_ORIGIN ?? "http://localhost:3000";
 test.use({ trace: "off" });
 test.afterEach(async () => cleanupStaffFixtures());
 const actor = "10000000-0000-4000-8000-000000000141",
@@ -631,13 +633,13 @@ test("real MFA staff writes a private note, replies to the owner and resolves an
       page.getByText("Case-owner reply recorded.", { exact: true }),
     ).toBeVisible();
     family = await playwright.request.newContext({
-      baseURL: "http://localhost:3000",
+      baseURL: `${WEB_ORIGIN}`,
     });
     expect(
       (
         await family.post("/api/v1/dev/session", {
           data: { accountId: ids.guardian },
-          headers: { Origin: "http://localhost:3000" },
+          headers: { Origin: `${WEB_ORIGIN}` },
         })
       ).status(),
     ).toBe(201);
