@@ -7589,3 +7589,15 @@ html body .dashboard-nav-item .dashboard-subnav a.active {background:#FFFFFF;bor
 .admin-overview-bar>div {flex-wrap:wrap;}
 @media(max-width:560px){.admin-overview-bar>div {width:100%;}.admin-overview-bar>div>.filter-button {flex:1 1 100%;}}
 .family-learners li>div {flex:1;min-width:0;text-align:left;}
+/* Teacher overview: reach line chart beside the profile card, then outcomes and latest enquiries. */
+.teacher-overview-top {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;}
+.teacher-overview-bottom {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;}
+.teacher-reach header {flex-wrap:wrap;}
+.teacher-reach-plot {height:240px;width:100%;aspect-ratio:auto;margin:4px 0 0;}
+.teacher-profile-status header {align-items:center;}
+.teacher-profile-status dl {display:grid;gap:8px;margin:0;padding:12px 14px;border-radius:10px;background:#FFFFEB;}
+.teacher-profile-status dt {color:#52655F;font-size:11px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;}
+.teacher-profile-status dd {margin:2px 0 0;color:#034F46;font-size:13px;font-weight:600;overflow-wrap:anywhere;}
+@media(max-width:1100px){.teacher-overview-top,.teacher-overview-bottom {grid-template-columns:minmax(0,1fr);}}
+.teacher-reach-plot .recharts-cartesian-axis-tick-value {font-size:11px;fill:#344A43;}
+.teacher-reach-plot .recharts-legend-wrapper ul {display:flex !important;justify-content:center;gap:16px;}

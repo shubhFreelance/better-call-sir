@@ -134,9 +134,9 @@ for (const hi of [false, true]) {
             exact: true,
           }),
         ).toBeVisible();
-      if (["GUARDIAN", "STUDENT"].includes(role)) {
+      if (["GUARDIAN", "STUDENT", "TEACHER"].includes(role)) {
         await expect(page.locator(".family-kpis .admin-kpi")).toHaveCount(6);
-        await expect(page.locator(".family-overview-grid .admin-queue")).toHaveCount(3);
+        await expect(page.locator(".family-overview .admin-queue")).toHaveCount(role === "TEACHER" ? 4 : 3);
         await expect(page.locator(".overview-stat-card")).toHaveCount(0);
       } else if (role === "ADMIN") {
         await expect(page.locator(".admin-kpi")).toHaveCount(6);

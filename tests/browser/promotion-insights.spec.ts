@@ -182,7 +182,7 @@ for (const hi of [false, true])
     await page.goto("/dashboard");
     await expect(
       page
-        .locator(".promotion-performance-card")
+        .locator(".teacher-reach")
         .getByText(t("Pro test access"), { exact: true }),
     ).toBeVisible();
     await page.goto("/dashboard/promotion-insights");
@@ -428,8 +428,10 @@ for (const role of ["TEACHER", "ADMIN"])
   }) => {
     await setup(page, role);
     await page.goto("/dashboard");
-    const card = page.locator(".promotion-performance-card");
-    await expect(card.locator("dd")).toHaveText(["3", "19", "31"]);
+    const card = page.locator(role === "TEACHER" ? ".teacher-reach" : ".promotion-performance-card");
+    if (role === "TEACHER") await expect(page.locator(".teacher-overview .admin-kpi dd").nth(4)).toHaveText("31");
+    if (role === "TEACHER") { await expect(page.locator(".teacher-reach .recharts-line").first()).toBeVisible(); await page.setViewportSize({ width: 1440, height: 1200 }); await page.locator(".teacher-overview").screenshot({ path: "test-results/teacher-overview.png" }); }
+    else await expect(card.locator("dd")).toHaveText(["3", "19", "31"]);
     await card
       .getByRole("link", { name: "View promotion insights", exact: true })
       .click();

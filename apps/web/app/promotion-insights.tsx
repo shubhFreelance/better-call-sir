@@ -42,9 +42,9 @@ const enquiryStatus: Record<string, string> = {
   PROPOSED: "Alternative proposed",
   PROPOSAL_ACCEPTED: "Proposal confirmed",
 };
-const currentMonth = () =>
+export const currentMonth = () =>
   new Date(Date.now() + 330 * 60000).toISOString().slice(0, 7);
-function useInsights(
+export function useInsights(
   session: Session,
   month: string,
   teacherId = "",

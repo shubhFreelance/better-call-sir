@@ -14,8 +14,8 @@ import { PromiseTicker } from "./promise-ticker";
 import {ServiceFollowups} from "./service-followups";
 import { MyEvidenceViews } from "./evidence-views";
 import { StaffOverview } from "./staff-overview";
-import { AdminOverview } from "./admin-overview";
-import { FamilyOverview } from "./family-overview";
+import { AdminOverview } from "./admin-overview";
+import { FamilyOverview, TeacherOverview } from "./family-overview";
 import { NotificationWorkspace } from "./notification-workspace";
 import { TuitionMinimumWorkspace } from "./tuition-minimum-workspace";
 import { LearningManagementWorkspace } from "./learning-management";
@@ -2656,10 +2656,10 @@ function DashboardPage({ tab }: { tab: string }) {
     ) &&
     (tab === "/dashboard" || tab === "/dashboard/enquiries")
   ) {
-    const family = tab === "/dashboard" && ["GUARDIAN", "STUDENT"].includes(session.account.role);
+    const family = tab === "/dashboard" && ["GUARDIAN", "STUDENT", "TEACHER"].includes(session.account.role);
     return (
       <DashboardShell tab={tab}>
-        {family ? <FamilyOverview session={session} /> : <PageTitle
+        {family ? (session.account.role === "TEACHER" ? <TeacherOverview session={session} /> : <FamilyOverview session={session} />) : <PageTitle
           eyebrow={appText("")}
           title={appText(session.account.role === "TEACHER" ? "Your teaching dashboard" : session.account.role === "ADMIN" ? "Marketplace overview" : session.account.role === "STUDENT" ? "Your student dashboard" : "Parent or Guardian Dashboard")}
           subtitle={appText(
@@ -2672,7 +2672,7 @@ function DashboardPage({ tab }: { tab: string }) {
         {session.account.role === "GUARDIAN" && tab === "/dashboard" && (
           <GuardianLearners key={session.account.id} session={session} />
         )}
-        {["TEACHER","ADMIN"].includes(session.account.role) && tab === "/dashboard" && <PromotionPerformanceCard session={session}/>}
+        {session.account.role === "ADMIN" && tab === "/dashboard" && <PromotionPerformanceCard session={session}/>}
         <DirectEnquiries session={session}/>
         {session.account.role === "TEACHER" && <section className="care-card teacher-opportunities-panel"><StudentOpportunities session={session} hindi={hindi} embedded/></section>}
         <HiringOverview
