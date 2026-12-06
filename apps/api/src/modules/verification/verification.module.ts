@@ -1,4 +1,5 @@
 import {pageQuery,pageResult} from '../../pagination';
+import { recordEvidenceView } from "./evidence-views";
 import {subjectSchema,boardSchema,teachingScopes,sameCoverage} from '../../coverage';
 import {
   Module,
@@ -217,7 +218,7 @@ class VerificationController {
         id,
         "Authorized private evidence download",
       );
-      return evidence;
+      return { ...evidence, viewId: ["ADMIN", "REVIEWER"].includes(actor.role) ? await recordEvidenceView(db, req, actor, { id: evidence.id, subject: "TEACHER", subjectId: evidence.teacherId, documentKind: evidence.kind }) : null };
     });
     let bytes: Buffer;
     try {
@@ -232,6 +233,7 @@ class VerificationController {
         "Private evidence integrity check failed.",
       );
     res.setHeader("Cache-Control", "no-store");
+    if (evidence.viewId) res.setHeader("X-Evidence-View-Id", evidence.viewId);
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader(
       "Content-Disposition",

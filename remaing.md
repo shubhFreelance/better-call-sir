@@ -1,5 +1,8 @@
 # Remaining MVP work
 
+6 December 2026 - Evidence access for teacher documents, part 1 of 2 (owner request, backend): staff openings of teacher screening documents are now recorded like guardian scans. EvidenceView gains subject (GUARDIAN or TEACHER), subjectId (verification or teacher) and documentKind (migration 20261206010000; append-only trigger updated). The teacher document endpoint records staff views and returns the view id; teacher review decisions now store the browser. staff/evidence-views, admin/evidence-views and admin/guardian-verification-decisions take subject=GUARDIAN|TEACHER; rows give the subject name, document kind, media type, status and latest decider (teacher decisions from the TEACHER_REVIEW audit); counts are views, reviewed (distinct requests or teachers) and viewed fully. Contract and client regenerated (only these entries changed). Integration tests for both subjects and 16 contract checks pass. Next: Guardians/Teachers tabs and sidebar sub-menu.
+
+
 6 December 2026 - Student ready-profile card follow-up (owner clarification): Open dashboard now appears only on onboarding pages (/onboarding/...); on the dashboard and every other page it is hidden and Review learning permissions is the main action. 26 student connection browser cases pass. Next: stale browser test recovery.
 
 6 December 2026 - Student ready-profile card (owner request): on /dashboard the "Your learning profile is ready" card no longer shows Open dashboard; Review learning permissions becomes the main lavender action there. Other pages (student onboarding) keep Open dashboard. New browser case plus the student connection suite pass. Next: the stale browser test recovery, then staff review aids for guardian registration.

@@ -858,11 +858,13 @@ model GuardianVerification {
  @@index([region,status,id])
  @@index([studentEmail,id])
 }
-/// One opening of a guardian report scan by staff. Append-only apart from recording when it closed.
+/// One staff opening of a guardian report scan or a teacher screening document. Append-only apart from recording when it closed.
 model EvidenceView {
  id String @id @db.Uuid
  evidenceId String @db.Uuid
- verificationId String @db.Uuid
+ subject String @default("GUARDIAN")
+ subjectId String @db.Uuid
+ documentKind String?
  viewerId String @db.Uuid
  viewerRole String
  browser String
@@ -873,6 +875,7 @@ model EvidenceView {
  secondsOpen Int?
  @@index([viewerId,createdAt])
  @@index([createdAt,id])
+ @@index([subject,viewerId,createdAt])
 }
 model GuardianEvidence {
  id String @id @default(uuid()) @db.Uuid

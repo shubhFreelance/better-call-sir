@@ -1,4 +1,5 @@
 import {pageQuery,pageResult} from '../../pagination';
+import {browserName,userAgentOf} from '../verification/evidence-views';
 import {subjectSchema,boardSchema,teachingScopes,coverageProfile,declaredScopes} from '../../coverage';
 import 'reflect-metadata';
 import {NestFactory} from '@nestjs/core';
@@ -139,7 +140,7 @@ class TeachersController {
           await this.service.event(db,'support.booking_review_requested',support.id);
         }
       }
-      await this.service.audit(db,actor,req,'TEACHER_REVIEW',id,data.reason,{status:before.status},{status:data.status});return db.teacher.findUniqueOrThrow({where:{id}});
+      await this.service.audit(db,actor,req,'TEACHER_REVIEW',id,data.reason,{status:before.status},{status:data.status,browser:browserName(userAgentOf(req))});return db.teacher.findUniqueOrThrow({where:{id}});
     });
   }
 

@@ -1,5 +1,8 @@
 # Delivery board
 
+6 December 2026 - B14 evidence access part 1/2: teacher document openings recorded and subject-filtered staff/super-admin APIs.
+
+
 6 December 2026 - Student ready-profile card shows Open dashboard only during onboarding.
 
 6 December 2026 - Student ready-profile card hides Open dashboard when already on the dashboard.
