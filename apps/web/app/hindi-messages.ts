@@ -6877,4 +6877,7 @@ export const hindiMessages: Record<string, string> = {
   "Ask the teacher for a demo class before confirming": "पुष्टि से पहले शिक्षक से डेमो कक्षा माँगें",
   "The family asked for a demo class first. Give the demo date when you accept.": "परिवार ने पहले डेमो कक्षा माँगी है। स्वीकार करते समय डेमो की तारीख दें।",
   "You asked for a demo class first. The teacher gives the date when accepting.": "आपने पहले डेमो कक्षा माँगी है। स्वीकार करते समय शिक्षक तारीख देंगे।",
+  "Your tuition arrangements": "आपकी ट्यूशन व्यवस्थाएँ",
+  "1 arrangement · its details are below.": "1 व्यवस्था · इसका विवरण नीचे है।",
+  "{0} arrangements · choose one to see its details.": "{0} व्यवस्थाएँ · विवरण देखने के लिए एक चुनें।",
 };

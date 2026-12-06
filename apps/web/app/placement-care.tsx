@@ -293,11 +293,6 @@ export function PlacementCare({
           .
         </Notice>
       )}
-      <HistoryPages
-        history={requests}
-        label="Arrangement enquiry history"
-        disabled={locked}
-      />
       {requests.error && (
         <Notice error>
           {appText("Request criteria could not be loaded.")}{" "}
@@ -324,37 +319,30 @@ export function PlacementCare({
         </section>
       ) : (
         <>
-          <div className="care-toolbar">
-            <label htmlFor="care-placement">
-              {appText("Tuition arrangement")}
-            </label>
-            <select
-              id="care-placement"
-              value={selected}
-              disabled={locked}
-              onChange={(e) => {
-                setSelected(e.target.value);
-                setResult(null);
-                decision.invalid("");
-              }}
-            >
-              {d.placements.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {d.children?.find((c) => c.id === x.childId)?.alias ||
-                    appText("Learner")}{" "}
-                  —{" "}
-                  {d.teachers?.find((t) => t.id === x.teacherId)?.name ||
-                    appText("Teacher {0}", [x.teacherId.slice(0, 8)])}{" "}
-                  — {arrangementLabel(x)}
-                </option>
-              ))}
-            </select>
-            <RefreshButton
-              variant="outline"
-              disabled={locked}
-              onClick={() => decision.reload()}
-             label={appText("Refresh arrangements")} />
-          </div>
+          <section className="care-arrangements" aria-labelledby="care-arrangements-title">
+            <header className="staff-list-heading">
+              <div>
+                <h3 id="care-arrangements-title">{appText("Your tuition arrangements")}</h3>
+                <p>{appText(d.placements.length === 1 ? "1 arrangement · its details are below." : "{0} arrangements · choose one to see its details.", [String(d.placements.length)])}</p>
+              </div>
+              <RefreshButton disabled={locked} onClick={() => decision.reload()} label={appText("Refresh arrangements")} />
+            </header>
+            <div className="care-arrangement-grid" role="group" aria-label={appText("Tuition arrangement")}>
+              {d.placements.map((x) => {
+                const learner = d.children?.find((c) => c.id === x.childId)?.alias || appText("Learner");
+                const teacherName = d.teachers?.find((t) => t.id === x.teacherId)?.name || appText("Teacher {0}", [x.teacherId.slice(0, 8)]);
+                return (
+                  <button key={x.id} type="button" className="care-arrangement" data-id={x.id} aria-pressed={selected === x.id} disabled={locked}
+                    onClick={() => { setSelected(x.id); setResult(null); decision.invalid(""); }}>
+                    <span className="care-arrangement-avatar" aria-hidden="true">{learner.slice(0, 1).toUpperCase()}</span>
+                    <span className="care-arrangement-who"><strong>{learner}</strong><small>{teacherName}</small></span>
+                    <StatusBadge label={arrangementLabel(x)} tone={x.status === "CLOSED" ? "neutral" : x.status === "ACTIVE" || x.id === p?.id && booking?.confirmed ? "success" : "warning"} icon={x.status === "CLOSED" ? CircleMinus : CalendarCheck} />
+                    <span className="care-arrangement-fee">{money(x.monthlyPaise, appLocale)} <small>{appText("monthly")}</small></span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
           {selected && !p && (
             <Notice error>
               {appText(
@@ -803,6 +791,11 @@ export function PlacementCare({
               </form>
             </section>
           )}
+          <HistoryPages
+            history={requests}
+            label="Arrangement enquiry history"
+            disabled={locked}
+          />
           <small className="care-help">
             {appText(
               "This view uses your current arrangements and enquiry history. Load more records to find earlier enquiries and replacement progress. For financial questions, use Help & safety. Development support has no live operator or notification delivery.",

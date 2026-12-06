@@ -224,7 +224,7 @@ test('dedicated arrangement reflects the same booked month despite legacy pendin
 });
 
 test('switching arrangements reads each exact monthly record without carrying over the first booking',async({page})=>{
- const state=await mock(page,'monthly-switch');await page.goto('/dashboard/arrangements?placement='+placement);await openArrangement(page);const card=page.locator('.placement-summary');await expect(card.locator('.placement-summary-heading')).toContainText('Teacher booked for November 2026');await page.getByLabel('Tuition arrangement',{exact:true}).selectOption(ids.placement);await expect(card.locator('.monthly-hiring h3')).toHaveText('Confirm tuition');await expect(card.locator('.placement-summary-heading')).not.toContainText('Teacher booked for November');await expect(card.locator('.placement-summary-heading')).toContainText('Terms pending');expect(state.reads).toContain('/api/v1/tuition-bookings/PLACEMENT/'+ids.placement);expect(state.writes).toHaveLength(0);
+ const state=await mock(page,'monthly-switch');await page.goto('/dashboard/arrangements?placement='+placement);await openArrangement(page);await page.setViewportSize({width:1280,height:900});await page.locator('.care-arrangements').screenshot({path:'test-results/care-arrangements.png'});const card=page.locator('.placement-summary');await expect(card.locator('.placement-summary-heading')).toContainText('Teacher booked for November 2026');await page.locator(`.care-arrangement[data-id="${ids.placement}"]`).click();await expect(card.locator('.monthly-hiring h3')).toHaveText('Confirm tuition');await expect(card.locator('.placement-summary-heading')).not.toContainText('Teacher booked for November');await expect(card.locator('.placement-summary-heading')).toContainText('Terms pending');expect(state.reads).toContain('/api/v1/tuition-bookings/PLACEMENT/'+ids.placement);expect(state.writes).toHaveLength(0);
 });
 
 test('dedicated arrangement confirms once and refreshes placement version and labels',async({page})=>{
@@ -232,7 +232,7 @@ test('dedicated arrangement confirms once and refreshes placement version and la
 });
 
 test('uncertain monthly confirmation locks arrangement changes and retries the same decision',async({page})=>{
- const state=await mock(page,'monthly-unknown');await page.goto('/dashboard/arrangements');await openArrangement(page);const card=page.locator('.placement-summary');await card.getByRole('checkbox',{name:/I confirm this tuition/}).check();await card.getByRole('button',{name:'Confirm tuition',exact:true}).click();await expect(page.getByLabel('Tuition arrangement',{exact:true})).toBeDisabled();await expect(card.getByRole('button',{name:'Close arrangement',exact:true})).toBeDisabled();await expect(card.getByRole('button',{name:'Request a replacement',exact:true})).toBeDisabled();await card.locator(':scope > summary').click();await expect(card).toHaveAttribute('open','');await card.getByRole('button',{name:'Retry same decision',exact:true}).click();await expect(card.locator('.placement-summary-heading')).toContainText('Teacher booked for November 2026');expect(state.writes).toHaveLength(2);expect(state.writes[1]).toEqual(state.writes[0]);
+ const state=await mock(page,'monthly-unknown');await page.goto('/dashboard/arrangements');await openArrangement(page);const card=page.locator('.placement-summary');await card.getByRole('checkbox',{name:/I confirm this tuition/}).check();await card.getByRole('button',{name:'Confirm tuition',exact:true}).click();await expect(page.locator(".care-arrangement").first()).toBeDisabled();await expect(card.getByRole('button',{name:'Close arrangement',exact:true})).toBeDisabled();await expect(card.getByRole('button',{name:'Request a replacement',exact:true})).toBeDisabled();await card.locator(':scope > summary').click();await expect(card).toHaveAttribute('open','');await card.getByRole('button',{name:'Retry same decision',exact:true}).click();await expect(card.locator('.placement-summary-heading')).toContainText('Teacher booked for November 2026');expect(state.writes).toHaveLength(2);expect(state.writes[1]).toEqual(state.writes[0]);
 });
 
 test('failed booking refresh hides a previously confirmed month instead of retaining stale success',async({page})=>{
@@ -324,7 +324,7 @@ test("uncertain replacement freezes editing and retries the exact original opera
   await expect(
     page.getByRole("button", { name: "Back to editing" }),
   ).toBeDisabled();
-  await expect(page.getByLabel("Tuition arrangement")).toBeDisabled();
+  await expect(page.locator(".care-arrangement").first()).toBeDisabled();
   await page.getByRole("button", { name: "Retry same decision" }).click();
   await expect(
     page.getByText(/A new teacher has not been assigned/),
@@ -530,7 +530,7 @@ test("real guardian replacement persists for an isolated synthetic learner", asy
       page.getByText(/Welcome, Kavita/).first(),
     ).toBeVisible();
     await page.goto("/dashboard/arrangements");
-    await page.getByLabel("Tuition arrangement").selectOption(p.id);
+    await page.locator(`.care-arrangement[data-id="${p.id}"]`).click();
     await replacementReview(page);
     await page
       .getByRole("checkbox", { name: /I reviewed these effects/ })
@@ -550,7 +550,7 @@ test("real guardian replacement persists for an isolated synthetic learner", asy
       (await db.placement.findUniqueOrThrow({ where: { id: p.id } })).status,
     ).toBe("CLOSED");
     await page.reload();await openArrangement(page);
-    await page.getByLabel("Tuition arrangement").selectOption(p.id);
+    await page.locator(`.care-arrangement[data-id="${p.id}"]`).click();
     await expect(page.locator(".placement-replacement-status")).toContainText(/Replacement request:s*Open/);
   } finally {
     await db.$disconnect();

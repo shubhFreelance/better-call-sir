@@ -1,5 +1,7 @@
 # Delivery board
 
+7 December 2026 - Arrangements page: card picker with status and fee, single refresh, history paging moved to the end.
+
 7 December 2026 - Browser test recovery first pass: configurable web origin, stale expectations and journeys updated; remaining rewrites listed in remaing.md.
 
 6 December 2026 - Teacher enquiry card: accept with first class date, suggest another time, decline; family demo-first request and demo date.

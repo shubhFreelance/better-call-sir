@@ -427,9 +427,7 @@ for (const hindi of [false, true])
         page.getByText("Synthetic guardian fit question", { exact: true }),
       ).toBeVisible();
       await page.goto("/dashboard/arrangements?placement=" + arrangement.id);
-      await page
-        .getByLabel(T("Tuition arrangement"), { exact: true })
-        .selectOption(arrangement.id);
+      await page.locator(`.care-arrangement[data-id="${arrangement.id}"]`).click();
       await page
         .getByRole("button", { name: T("Request a replacement"), exact: true })
         .click();

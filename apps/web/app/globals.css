@@ -7693,3 +7693,22 @@ html body .direct-reply-date input {min-height:44px;max-width:240px;}
 .direct-reply-date {margin-top:8px;}
 .direct-reply-date small {color:#52655F;font-weight:400;font-size:12px;}
 .direct-demo {display:flex;align-items:center;gap:8px;margin:0;padding:10px 12px;border-radius:10px;background:#F0D7FF33;border:1px solid #E6CCF5;color:#034F46;font-size:13px;}
+
+/* Arrangements: card picker in place of a bare select */
+.care-arrangements {display:grid;gap:12px;}
+.care-arrangements > header {display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;}
+.care-arrangements > header h3 {margin:0;color:#034F46;font-size:18px;}
+.care-arrangements > header p {margin:2px 0 0;color:#52655F;font-size:13px;}
+.care-arrangement-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;}
+html body .care-arrangement {display:grid;grid-template-columns:40px minmax(0,1fr);grid-template-areas:"avatar who" "avatar status" "avatar fee";align-items:center;gap:4px 12px;min-height:76px;padding:14px 16px;text-align:left;background:#FFFFFF;border:1px solid #E2E5D6;border-radius:12px;color:#034F46;cursor:pointer;font:inherit;transition:border-color .15s,box-shadow .15s,background .15s;}
+html body .care-arrangement:hover:not(:disabled) {border-color:#0F8A74;}
+html body .care-arrangement[aria-pressed=true] {border-color:#0F8A74;box-shadow:0 0 0 1px #0F8A74 inset;background:#F7FBF9;}
+html body .care-arrangement:focus-visible {outline:2px solid #034F46;outline-offset:2px;}
+html body .care-arrangement:disabled {cursor:not-allowed;opacity:.65;}
+.care-arrangement-avatar {grid-area:avatar;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#F0D7FF;color:#034F46;font-weight:700;}
+.care-arrangement-who {grid-area:who;display:grid;min-width:0;}
+.care-arrangement-who strong {font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.care-arrangement-who small {color:#52655F;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.care-arrangement .status-badge {grid-area:status;justify-self:start;max-width:100%;}
+.care-arrangement-fee {grid-area:fee;font-weight:700;font-size:14px;}
+.care-arrangement-fee small {color:#52655F;font-weight:500;}
