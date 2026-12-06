@@ -9294,6 +9294,8 @@ export interface operations {
                         started?: boolean;
                         paused?: boolean;
                         /** Format: date */
+                        demoDate?: string | null;
+                        /** Format: date */
                         earliestStartDate?: string;
                         /** Format: date */
                         latestStartDate?: string;
@@ -9432,6 +9434,8 @@ export interface operations {
                         agreed?: boolean;
                         started?: boolean;
                         paused?: boolean;
+                        /** Format: date */
+                        demoDate?: string | null;
                         /** Format: date */
                         earliestStartDate?: string;
                         /** Format: date */
@@ -9573,6 +9577,8 @@ export interface operations {
                         started?: boolean;
                         paused?: boolean;
                         /** Format: date */
+                        demoDate?: string | null;
+                        /** Format: date */
                         earliestStartDate?: string;
                         /** Format: date */
                         latestStartDate?: string;
@@ -9710,6 +9716,8 @@ export interface operations {
                         agreed?: boolean;
                         started?: boolean;
                         paused?: boolean;
+                        /** Format: date */
+                        demoDate?: string | null;
                         /** Format: date */
                         earliestStartDate?: string;
                         /** Format: date */
@@ -10226,6 +10234,10 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: {
+                            demoRequested?: boolean;
+                            /** Format: date */
+                            demoDate?: string | null;
+                            demoOffered?: boolean;
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
@@ -10425,11 +10437,21 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    action: "ACCEPT" | "DECLINE" | "ACCEPT_PROPOSAL" | "DECLINE_PROPOSAL";
+                    action: "ACCEPT" | "DECLINE" | "ACCEPT_PROPOSAL" | "DECLINE_PROPOSAL" | "REQUEST_DEMO";
                     expectedVersion: number;
                     /** @constant */
                     confirmed: true;
                     expectedSourceVersion: number;
+                    /**
+                     * Format: date
+                     * @description On ACCEPT without a demo request: the first class date, which is also the teacher's tuition confirmation.
+                     */
+                    startDate?: string;
+                    /**
+                     * Format: date
+                     * @description On ACCEPT when the family asked for a demo: the demo class date.
+                     */
+                    demoDate?: string;
                     /** @description On ACCEPT after family approval, confirm the exact current proposal timing. A changed time requires a new proposal and family approval. */
                     confirmedTiming?: string;
                     message?: string;
@@ -10474,6 +10496,10 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        demoRequested?: boolean;
+                        /** Format: date */
+                        demoDate?: string | null;
+                        demoOffered?: boolean;
                         /** Format: uuid */
                         id: string;
                         /** @enum {string} */
