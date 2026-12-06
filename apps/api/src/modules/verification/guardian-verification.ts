@@ -1177,7 +1177,7 @@ class GuardianVerificationController {
         id,
         "Restricted school-report evidence download",
       );
-      return { ...e, viewId: staff(a) ? await recordEvidenceView(db, req, a, e) : null };
+      return { ...e, viewId: staff(a) ? await recordEvidenceView(db, req, a, { id: e.id, subject: "GUARDIAN", subjectId: e.verificationId }) : null };
     });
     let bytes: Buffer;
     try {

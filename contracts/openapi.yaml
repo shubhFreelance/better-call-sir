@@ -35752,7 +35752,7 @@
         "tags": [
           "guardian-verification"
         ],
-        "summary": "Record that a staff member closed a report scan, with how long it was open and whether the image loaded.",
+        "summary": "Record that a staff member closed a private document preview, with how long it was open and whether it loaded.",
         "security": [
           {
             "cookieSession": []
@@ -35894,7 +35894,7 @@
         "tags": [
           "guardian-verification"
         ],
-        "summary": "Guardian report scans the signed-in staff member opened, newest first.",
+        "summary": "Guardian report scans or teacher documents the signed-in staff member opened, newest first.",
         "security": [
           {
             "cookieSession": []
@@ -35917,6 +35917,18 @@
               "minimum": 1,
               "maximum": 50,
               "default": 50
+            }
+          },
+          {
+            "name": "subject",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "GUARDIAN",
+                "TEACHER"
+              ],
+              "default": "GUARDIAN"
             }
           }
         ],
@@ -36064,7 +36076,7 @@
         "tags": [
           "guardian-verification"
         ],
-        "summary": "Super admin: every staff opening of a guardian report scan, with browser and timing.",
+        "summary": "Super admin: every staff opening of a guardian scan or teacher document, with browser and timing.",
         "security": [
           {
             "cookieSession": []
@@ -36087,6 +36099,18 @@
               "minimum": 1,
               "maximum": 50,
               "default": 50
+            }
+          },
+          {
+            "name": "subject",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "GUARDIAN",
+                "TEACHER"
+              ],
+              "default": "GUARDIAN"
             }
           },
           {
@@ -36242,7 +36266,7 @@
         "tags": [
           "guardian-verification"
         ],
-        "summary": "Super admin: who decided each guardian verification, when and from which browser.",
+        "summary": "Super admin: who decided each guardian relationship or teacher screening, when and from which browser.",
         "security": [
           {
             "cookieSession": []
@@ -36265,6 +36289,18 @@
               "minimum": 1,
               "maximum": 50,
               "default": 50
+            }
+          },
+          {
+            "name": "subject",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "GUARDIAN",
+                "TEACHER"
+              ],
+              "default": "GUARDIAN"
             }
           }
         ],
@@ -54016,13 +54052,32 @@
             "type": "string",
             "format": "uuid"
           },
+          "subject": {
+            "type": "string",
+            "enum": [
+              "GUARDIAN",
+              "TEACHER"
+            ]
+          },
+          "subjectId": {
+            "type": "string",
+            "format": "uuid"
+          },
           "evidenceId": {
             "type": "string",
             "format": "uuid"
           },
-          "verificationId": {
-            "type": "string",
-            "format": "uuid"
+          "documentKind": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mediaType": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "openedAt": {
             "type": "string",
@@ -54071,7 +54126,10 @@
                 ]
               },
               "role": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             },
             "required": [
@@ -54082,80 +54140,69 @@
             ],
             "additionalProperties": false
           },
-          "verification": {
-            "type": "object",
-            "properties": {
-              "learnerName": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "guardianName": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "status": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "decidedBy": {
-                "oneOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "format": "uuid"
-                      },
-                      "name": {
-                        "type": [
-                          "string",
-                          "null"
-                        ]
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "name"
-                    ],
-                    "additionalProperties": false
+          "subjectName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "guardianName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decidedBy": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
                   },
-                  {
-                    "type": "null"
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   }
-                ]
-              },
-              "decidedAt": {
-                "type": [
-                  "string",
-                  "null"
+                },
+                "required": [
+                  "id",
+                  "name"
                 ],
-                "format": "date-time"
+                "additionalProperties": false
               },
-              "currentEvidence": {
-                "type": "boolean"
+              {
+                "type": "null"
               }
-            },
-            "required": [
-              "learnerName",
-              "guardianName",
-              "status",
-              "decidedBy",
-              "decidedAt",
-              "currentEvidence"
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
             ],
-            "additionalProperties": false
+            "format": "date-time"
+          },
+          "currentEvidence": {
+            "type": "boolean"
           }
         },
         "required": [
           "id",
+          "subject",
+          "subjectId",
           "evidenceId",
-          "verificationId",
+          "documentKind",
+          "mediaType",
           "openedAt",
           "closedAt",
           "secondsOpen",
@@ -54163,7 +54210,12 @@
           "browser",
           "userAgent",
           "viewer",
-          "verification"
+          "subjectName",
+          "guardianName",
+          "status",
+          "decidedBy",
+          "decidedAt",
+          "currentEvidence"
         ],
         "additionalProperties": false
       },
@@ -54173,7 +54225,7 @@
           "views": {
             "type": "integer"
           },
-          "requests": {
+          "reviewed": {
             "type": "integer"
           },
           "completed": {
@@ -54182,7 +54234,7 @@
         },
         "required": [
           "views",
-          "requests",
+          "reviewed",
           "completed"
         ],
         "additionalProperties": false
@@ -54291,17 +54343,18 @@
             "type": "string",
             "format": "uuid"
           },
-          "verificationId": {
+          "subject": {
+            "type": "string",
+            "enum": [
+              "GUARDIAN",
+              "TEACHER"
+            ]
+          },
+          "subjectId": {
             "type": "string"
           },
           "decision": {
-            "type": "string",
-            "enum": [
-              "APPROVED",
-              "REJECTED",
-              "CHANGES_REQUESTED",
-              "REVOKED"
-            ]
+            "type": "string"
           },
           "decidedAt": {
             "type": "string",
@@ -54344,7 +54397,7 @@
             ],
             "additionalProperties": false
           },
-          "learnerName": {
+          "subjectName": {
             "type": [
               "string",
               "null"
@@ -54365,12 +54418,13 @@
         },
         "required": [
           "id",
-          "verificationId",
+          "subject",
+          "subjectId",
           "decision",
           "decidedAt",
           "reason",
           "staff",
-          "learnerName",
+          "subjectName",
           "guardianName",
           "browser"
         ],

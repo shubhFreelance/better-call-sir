@@ -3861,7 +3861,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Record that a staff member closed a report scan, with how long it was open and whether the image loaded. */
+        /** Record that a staff member closed a private document preview, with how long it was open and whether it loaded. */
         post: operations["completeGuardianEvidenceView"];
         delete?: never;
         options?: never;
@@ -3876,7 +3876,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Guardian report scans the signed-in staff member opened, newest first. */
+        /** Guardian report scans or teacher documents the signed-in staff member opened, newest first. */
         get: operations["listMyEvidenceViews"];
         put?: never;
         post?: never;
@@ -3893,7 +3893,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Super admin: every staff opening of a guardian report scan, with browser and timing. */
+        /** Super admin: every staff opening of a guardian scan or teacher document, with browser and timing. */
         get: operations["listEvidenceViews"];
         put?: never;
         post?: never;
@@ -3910,7 +3910,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Super admin: who decided each guardian verification, when and from which browser. */
+        /** Super admin: who decided each guardian relationship or teacher screening, when and from which browser. */
         get: operations["listGuardianVerificationDecisions"];
         put?: never;
         post?: never;
@@ -7828,10 +7828,14 @@ export interface components {
         EvidenceView: {
             /** Format: uuid */
             id: string;
+            /** @enum {string} */
+            subject: "GUARDIAN" | "TEACHER";
+            /** Format: uuid */
+            subjectId: string;
             /** Format: uuid */
             evidenceId: string;
-            /** Format: uuid */
-            verificationId: string;
+            documentKind: string | null;
+            mediaType: string | null;
             /** Format: date-time */
             openedAt: string;
             /** Format: date-time */
@@ -7845,25 +7849,23 @@ export interface components {
                 id: string;
                 name: string | null;
                 email: string | null;
-                role: string;
+                role: string | null;
             };
-            verification: {
-                learnerName: string | null;
-                guardianName: string | null;
-                status: string | null;
-                decidedBy: {
-                    /** Format: uuid */
-                    id: string;
-                    name: string | null;
-                } | null;
-                /** Format: date-time */
-                decidedAt: string | null;
-                currentEvidence: boolean;
-            };
+            subjectName: string | null;
+            guardianName: string | null;
+            status: string | null;
+            decidedBy: {
+                /** Format: uuid */
+                id: string;
+                name: string | null;
+            } | null;
+            /** Format: date-time */
+            decidedAt: string | null;
+            currentEvidence: boolean;
         };
         EvidenceViewSummary: {
             views: number;
-            requests: number;
+            reviewed: number;
             completed: number;
         };
         EvidenceViewPage: {
@@ -7890,9 +7892,10 @@ export interface components {
         GuardianVerificationDecisionRecord: {
             /** Format: uuid */
             id: string;
-            verificationId: string;
             /** @enum {string} */
-            decision: "APPROVED" | "REJECTED" | "CHANGES_REQUESTED" | "REVOKED";
+            subject: "GUARDIAN" | "TEACHER";
+            subjectId: string;
+            decision: string;
             /** Format: date-time */
             decidedAt: string;
             reason: string;
@@ -7903,7 +7906,7 @@ export interface components {
                 email: string | null;
                 role: string | null;
             };
-            learnerName: string | null;
+            subjectName: string | null;
             guardianName: string | null;
             browser: string | null;
         };
@@ -28412,6 +28415,7 @@ export interface operations {
             query?: {
                 cursor?: string;
                 limit?: number;
+                subject?: "GUARDIAN" | "TEACHER";
             };
             header?: never;
             path?: never;
@@ -28498,6 +28502,7 @@ export interface operations {
             query?: {
                 cursor?: string;
                 limit?: number;
+                subject?: "GUARDIAN" | "TEACHER";
                 viewerId?: string;
             };
             header?: never;
@@ -28585,6 +28590,7 @@ export interface operations {
             query?: {
                 cursor?: string;
                 limit?: number;
+                subject?: "GUARDIAN" | "TEACHER";
             };
             header?: never;
             path?: never;

@@ -489,6 +489,10 @@ assert.equal((await applicant.call(`/teachers/${id}/evidence`,payload,{key})).da
  runEvidenceWorker(false);assert.equal((await db.evidence.findUniqueOrThrow({where:{id:upload.data.id}})).status,'QUARANTINED');
  runEvidenceWorker();assert.equal((await db.evidence.findUniqueOrThrow({where:{id:upload.data.id}})).status,'CLEAN');
  const download=await read(applicant);assert.equal(download.status,200);assert.equal(download.headers.get('cache-control'),'no-store');assert.match(download.headers.get('content-disposition')!,/attachment/);assert.equal(Buffer.from(await download.arrayBuffer()).toString('base64'),clean);
+ const staffPreview=randomUUID(),staffRead=await fetch(`http://127.0.0.1:4100/api/v1/evidence/${upload.data.id}/content?preview=${staffPreview}`,{headers:{Cookie:operator.cookies}});assert.equal(staffRead.status,200);assert.equal(staffRead.headers.get('x-evidence-view-id'),staffPreview);
+ const teacherView=await db.evidenceView.findUniqueOrThrow({where:{id:staffPreview}});assert.equal(teacherView.subject,'TEACHER');assert.equal(teacherView.subjectId,id);assert.equal(teacherView.documentKind,'IDENTITY');assert.equal(await db.evidenceView.count({where:{evidenceId:upload.data.id}}),1,'owners reading their own documents are not recorded');
+ const staffTeacherViews=await operator.call('/staff/evidence-views?subject=TEACHER');assert.equal(staffTeacherViews.status,200);const listed=staffTeacherViews.data.items.find((v:any)=>v.id===staffPreview);assert.equal(listed.subjectName,'Synthetic applicant');assert.equal(listed.mediaType,'application/pdf');
+ assert(!(await operator.call('/staff/evidence-views')).data.items.some((v:any)=>v.id===staffPreview),'guardian tab excludes teacher documents');
  const validUntil=new Date(Date.now()+90*86400000).toISOString();let teacherVersion=1;
  for(const kind of ['IDENTITY','QUALIFICATIONS','CAPABILITY','REFERENCES']){
   const evidence=kind==='IDENTITY'?upload:await applicant.call(`/teachers/${id}/evidence`,{...payload,kind,expectedVersion:teacherVersion});if(kind!=='IDENTITY'){assert.equal(evidence.status,201);runEvidenceWorker();}
@@ -2493,15 +2497,15 @@ test('staff report-scan openings are recorded once with browser and timing, clos
  assert(closed.data.secondsOpen<=5,'open time is capped by the server clock');assert(operationValidator('/guardian-evidence-views/{id}/completions','post','201')(closed.data));
  assert.equal((await review.call(`/guardian-evidence-views/${preview}/completions`,{imageLoaded:true,secondsOpen:1})).data.code,'ALREADY_CLOSED');
  await assert.rejects(db.evidenceView.delete({where:{id:preview}}));await assert.rejects(db.evidenceView.update({where:{id:preview},data:{secondsOpen:0}}));
- const mine=await review.call('/staff/evidence-views');assert.equal(mine.status,200);assert.deepEqual(mine.data.summary,{views:1,requests:1,completed:1});assert.equal(mine.data.items[0].verification.learnerName,'Scan Learner');
+ const mine=await review.call('/staff/evidence-views');assert.equal(mine.status,200);assert.deepEqual(mine.data.summary,{views:1,reviewed:1,completed:1});assert.equal(mine.data.items[0].subjectName,'Scan Learner');assert.equal(mine.data.items[0].subject,'GUARDIAN');
  const listValidator=operationValidator('/staff/evidence-views','get','200');assert(listValidator(mine.data),JSON.stringify(listValidator.errors));
  assert.equal((await review.call('/admin/evidence-views')).data.code,'SUPER_ADMIN_REQUIRED');assert.equal((await review.call('/admin/guardian-verification-decisions')).status,403);
  const superAdmin=await guardianReviewer();await db.account.updateMany({where:{id:(await superAdmin.call('/auth/session')).data.account.id},data:{superAdmin:true}});
  v=(await g.client.call(`/guardian-verifications/${v.id}/submissions`,{expectedVersion:(await g.client.call('/guardian-verifications/'+v.id)).data.version,confirmed:true})).data;
  const decided=await fetch(`http://127.0.0.1:4100/api/v1/admin/guardian-verifications/${v.id}/decisions`,{method:'POST',headers:{'Content-Type':'application/json',Cookie:review.cookies,Origin:'http://localhost:3000','X-CSRF-Token':review.csrf,'Idempotency-Key':randomUUID(),'User-Agent':edge},body:JSON.stringify(guardianReview({expectedVersion:v.version}))});assert.equal(decided.status,201);
- const log=await superAdmin.call('/admin/evidence-views?viewerId='+row.viewerId);assert.equal(log.status,200,JSON.stringify(log.data));assert.equal(log.data.items.length,1);assert.equal(log.data.items[0].verification.decidedBy.id,row.viewerId);assert(log.data.viewers.some((x:any)=>x.id===row.viewerId&&x.views===1));
+ const log=await superAdmin.call('/admin/evidence-views?viewerId='+row.viewerId);assert.equal(log.status,200,JSON.stringify(log.data));assert.equal(log.data.items.length,1);assert.equal(log.data.items[0].decidedBy.id,row.viewerId);assert(log.data.viewers.some((x:any)=>x.id===row.viewerId&&x.views===1));
  const logValidator=operationValidator('/admin/evidence-views','get','200');assert(logValidator(log.data),JSON.stringify(logValidator.errors));
- const decisions=await superAdmin.call('/admin/guardian-verification-decisions');assert.equal(decisions.status,200);const mineDecision=decisions.data.items.find((d:any)=>d.verificationId===v.id);
- assert.equal(mineDecision.decision,'APPROVED');assert.equal(mineDecision.browser,'Edge on Windows');assert.equal(mineDecision.learnerName,'Scan Learner');
+ const decisions=await superAdmin.call('/admin/guardian-verification-decisions');assert.equal(decisions.status,200);const mineDecision=decisions.data.items.find((d:any)=>d.subjectId===v.id);
+ assert.equal(mineDecision.decision,'APPROVED');assert.equal(mineDecision.browser,'Edge on Windows');assert.equal(mineDecision.subjectName,'Scan Learner');
  const decisionValidator=operationValidator('/admin/guardian-verification-decisions','get','200');assert(decisionValidator(decisions.data),JSON.stringify(decisionValidator.errors));
 });

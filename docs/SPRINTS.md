@@ -1,5 +1,7 @@
 # Delivery board
 
+6 December 2026 - B14 evidence access part 1/2: teacher document openings recorded and subject-filtered staff/super-admin APIs.
+
 6 December 2026 - B14/H2 evidence access record part 1/2: append-only staff scan-view log with browser and timing, close confirmation, own-history and super-admin access/decision APIs.
 
 5 December 2026 - H2 guardian registration part 1/2: verification stores learner education and submission-time learning permission; approval creates or links the learner profile.
