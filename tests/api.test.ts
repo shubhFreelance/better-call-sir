@@ -2508,4 +2508,7 @@ test('staff report-scan openings are recorded once with browser and timing, clos
  const decisions=await superAdmin.call('/admin/guardian-verification-decisions');assert.equal(decisions.status,200);const mineDecision=decisions.data.items.find((d:any)=>d.subjectId===v.id);
  assert.equal(mineDecision.decision,'APPROVED');assert.equal(mineDecision.browser,'Edge on Windows');assert.equal(mineDecision.subjectName,'Scan Learner');
  const decisionValidator=operationValidator('/admin/guardian-verification-decisions','get','200');assert(decisionValidator(decisions.data),JSON.stringify(decisionValidator.errors));
+ const overview=await review.call('/staff/overview');assert.equal(overview.status,200);const overviewValidator=operationValidator('/staff/overview','get','200');assert(overviewValidator(overview.data),JSON.stringify(overviewValidator.errors));
+ assert.equal(overview.data.daily.length,14);assert(overview.data.mine.decisionsLast7Days>=1);assert.equal(overview.data.daily.reduce((n:number,d:any)=>n+d.documentsOpened,0),overview.data.mine.documentsOpenedLast14Days);assert(overview.data.mine.documentsOpenedLast14Days>=1);assert.equal(overview.data.mine.viewedFullyPercent,100);
+ assert.equal((await g.client.call('/staff/overview')).status,403);
 });

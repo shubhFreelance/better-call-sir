@@ -1,5 +1,7 @@
 # Delivery board
 
+6 December 2026 - Staff overview API: review queues, own activity and 14-day daily counts.
+
 6 December 2026 - B14 evidence access part 1/2: teacher document openings recorded and subject-filtered staff/super-admin APIs.
 
 6 December 2026 - B14/H2 evidence access record part 1/2: append-only staff scan-view log with browser and timing, close confirmation, own-history and super-admin access/decision APIs.
