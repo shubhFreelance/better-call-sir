@@ -134,7 +134,11 @@ for (const hi of [false, true]) {
             exact: true,
           }),
         ).toBeVisible();
-      if (role === "INDEPENDENT_STUDENT") {
+      if (role === "ADMIN") {
+        await expect(page.locator(".admin-kpi")).toHaveCount(6);
+        await expect(page.locator(".admin-queue")).toHaveCount(3);
+        await expect(page.locator(".admin-kpi").first()).toHaveCSS("background-color", "rgb(255, 255, 255)");
+      } else if (role === "INDEPENDENT_STUDENT") {
         await expect(page.locator(".independent-profile .overview-card-art")).toHaveCount(1);
         await expect(page.locator(".dashboard-content .independent-guide")).toHaveCSS("background-color", "rgb(255, 255, 235)");
       } else {

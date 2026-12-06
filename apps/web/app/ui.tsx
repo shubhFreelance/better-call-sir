@@ -14,6 +14,7 @@ import { PromiseTicker } from "./promise-ticker";
 import {ServiceFollowups} from "./service-followups";
 import { MyEvidenceViews } from "./evidence-views";
 import { StaffOverview } from "./staff-overview";
+import { AdminOverview } from "./admin-overview";
 import { NotificationWorkspace } from "./notification-workspace";
 import { TuitionMinimumWorkspace } from "./tuition-minimum-workspace";
 import { LearningManagementWorkspace } from "./learning-management";
@@ -2540,6 +2541,7 @@ function DashboardPage({ tab }: { tab: string }) {
   }
   if (loading) return <State loading />;
   if (!session) return <LoginPrompt />;
+  if (session.account.role === "ADMIN" && tab === "/dashboard") return <DashboardShell tab={tab}><AdminOverview session={session} /></DashboardShell>;
   if (session.account.role === "REVIEWER" && tab === "/dashboard") return <DashboardShell tab={tab}><StaffOverview session={session} /></DashboardShell>;
   if (session.account.role === "OPERATOR" && tab === "/dashboard") return <DashboardShell tab={tab}><DirectEnquiries session={session}/></DashboardShell>;
   if (session.account.studentSetupPending) return <main className="container narrow section"><StudentConnection session={session} onSessionChange={setSession} /></main>;

@@ -7536,3 +7536,42 @@ html body .dashboard-nav-item .dashboard-subnav a.active {background:#FFFFFF;bor
 .staff-overview-table table {width:100%;border-collapse:collapse;font-size:12px;}
 .staff-overview-table th,.staff-overview-table td {padding:6px 8px;border-bottom:1px solid #E2E5D6;text-align:left;}
 @media(max-width:900px){.staff-overview-queues {grid-template-columns:minmax(0,1fr);}.staff-overview .staff-overview-activity {grid-template-columns:repeat(2,minmax(0,1fr));}}
+/* Super admin overview: KPI strip, queue charts, governance and promotions, then direct enquiries. */
+.admin-overview {display:grid;gap:16px;}
+.admin-overview-bar {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.admin-overview-bar p {margin:0;color:#52655F;font-size:12px;}
+.admin-overview-bar>div {display:flex;align-items:center;gap:10px;}
+.admin-overview-bar .filter-button {min-height:44px;font-size:12px;}
+.admin-kpis {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:0;}
+.admin-kpi {display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"icon value" "icon label";align-items:center;column-gap:10px;padding:12px 14px;border:1px solid #E2E5D6;border-radius:12px;background:#FFFFFF;color:#034F46;}
+.admin-kpi>span {grid-area:icon;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#F0D7FF;}
+.admin-kpi[data-tone=attention]>span {background:#FFF4D6;color:#7A5200;}
+.admin-kpi dt {grid-area:label;color:#52655F;font-size:11px;line-height:1.35;}
+.admin-kpi dd {grid-area:value;margin:0;font-size:22px;font-weight:700;line-height:1.15;}
+.admin-queues {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
+.admin-queue {display:grid;gap:8px;align-content:start;padding:16px 18px;border:1px solid #E2E5D6;border-radius:14px;background:#FFFFFF;min-width:0;}
+.admin-queue header {display:flex;align-items:baseline;justify-content:space-between;gap:8px;}
+.admin-queue h3 {margin:0;color:#034F46;font-size:15px;font-weight:700;}
+.admin-queue-total {color:#52655F;font-size:12px;font-weight:600;}
+.admin-queue-plot {width:100%;aspect-ratio:auto;font-size:11px;}
+.admin-queue-plot .recharts-cartesian-axis-tick-value {fill:#344A43;font-size:11px;}
+.admin-queue-value {fill:#034F46;font-size:12px;font-weight:700;}
+.admin-queue-empty {margin:0;color:#52655F;font-size:12px;}
+.admin-queue-link,.admin-governance-links a {display:inline-flex;align-items:center;gap:6px;min-height:44px;color:#034F46;font-size:12px;font-weight:700;}
+.admin-overview-pair {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;align-items:start;}
+.admin-governance {display:grid;gap:10px;padding:16px 18px;border:1px solid #E2E5D6;border-radius:14px;background:#FFFFFF;}
+.admin-governance h3 {margin:0;color:#034F46;font-size:15px;font-weight:700;}
+.admin-governance ul {display:grid;gap:8px;margin:0;padding:0;list-style:none;}
+.admin-governance li {display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;background:#FFFFEB;}
+.admin-governance li strong {display:block;color:#034F46;font-size:13px;}
+.admin-governance li small {color:#52655F;font-size:11px;}
+.admin-governance-count {color:#034F46;font-size:18px;font-weight:700;}
+.admin-governance-links {display:flex;flex-wrap:wrap;column-gap:16px;}
+.admin-overview .promotion-performance-card {margin:0;padding:16px 18px;border:1px solid #E2E5D6;border-radius:14px;}
+.admin-overview .promotion-performance-card h2 {font-size:15px;}
+.admin-overview .promotion-performance-card dd {font-size:22px;}
+.admin-overview-note {margin:0;color:#52655F;font-size:11px;line-height:1.6;}
+@media(max-width:1200px){.admin-kpis {grid-template-columns:repeat(3,minmax(0,1fr));}.admin-queues {grid-template-columns:minmax(0,1fr);}}
+@media(max-width:900px){.admin-overview-pair {grid-template-columns:minmax(0,1fr);}}
+@media(max-width:560px){.admin-kpis {grid-template-columns:repeat(2,minmax(0,1fr));}.admin-governance li {grid-template-columns:minmax(0,1fr) auto;}.admin-governance li .status-badge {grid-column:1/-1;justify-self:start;}}
+.admin-queue .admin-queue-plot {margin:4px 0 0;}
