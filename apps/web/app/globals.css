@@ -7517,3 +7517,22 @@ html body .verification-summary-card .verification-summary-fields dd {margin:4px
 html body .dashboard-nav-item .dashboard-subnav a {font-size:13px;font-weight:600;color:#344A43;background:transparent;border:1px solid transparent;}
 html body .dashboard-nav-item .dashboard-subnav a:hover {background:rgba(255,255,255,.6);}
 html body .dashboard-nav-item .dashboard-subnav a.active {background:#FFFFFF;border-color:#DAB7EC;color:#034F46;}
+/* Reviewer overview: queue cards, activity tiles and a 14-day chart. */
+.staff-workspace.staff-overview {display:grid;gap:14px;}
+.staff-overview-queues {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
+.staff-overview-queue {display:grid;gap:6px;align-content:start;padding:16px 18px;border:1px solid #E2E5D6;border-radius:14px;background:#FFFFFF;}
+.staff-overview-queue header {display:flex;align-items:center;gap:10px;}
+.staff-overview-queue header span {display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#F0D7FF;color:#034F46;}
+.staff-overview-queue h4 {margin:0;color:#034F46;font-size:13px;font-weight:700;}
+.staff-overview-number {margin:4px 0 0;color:#034F46;font-size:28px;font-weight:700;line-height:1.1;}
+.staff-overview-detail {margin:0;color:#52655F;font-size:12px;}
+.staff-overview-link {display:inline-flex;align-items:center;gap:6px;min-height:44px;color:#034F46;font-size:12px;font-weight:700;text-decoration:underline;text-underline-offset:3px;}
+.staff-overview .staff-overview-activity {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0;}
+.staff-overview-chart {display:grid;gap:10px;padding:16px 18px;border:1px solid #E2E5D6;border-radius:14px;background:#FFFFFF;}
+.staff-overview-chart h3 {margin:0;color:#034F46;font-size:15px;font-weight:700;}
+.staff-overview-chart header p {margin:2px 0 0;color:#52655F;font-size:12px;}
+.staff-overview-chart-plot {height:240px;width:100%;aspect-ratio:auto;}
+.staff-overview-table summary {min-height:44px;display:flex;align-items:center;color:#034F46;font-size:12px;font-weight:700;cursor:pointer;}
+.staff-overview-table table {width:100%;border-collapse:collapse;font-size:12px;}
+.staff-overview-table th,.staff-overview-table td {padding:6px 8px;border-bottom:1px solid #E2E5D6;text-align:left;}
+@media(max-width:900px){.staff-overview-queues {grid-template-columns:minmax(0,1fr);}.staff-overview .staff-overview-activity {grid-template-columns:repeat(2,minmax(0,1fr));}}

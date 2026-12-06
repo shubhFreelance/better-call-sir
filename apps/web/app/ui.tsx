@@ -13,6 +13,7 @@ import { LandingMotion } from "./landing-motion";
 import { PromiseTicker } from "./promise-ticker";
 import {ServiceFollowups} from "./service-followups";
 import { MyEvidenceViews } from "./evidence-views";
+import { StaffOverview } from "./staff-overview";
 import { NotificationWorkspace } from "./notification-workspace";
 import { TuitionMinimumWorkspace } from "./tuition-minimum-workspace";
 import { LearningManagementWorkspace } from "./learning-management";
@@ -2539,6 +2540,7 @@ function DashboardPage({ tab }: { tab: string }) {
   }
   if (loading) return <State loading />;
   if (!session) return <LoginPrompt />;
+  if (session.account.role === "REVIEWER" && tab === "/dashboard") return <DashboardShell tab={tab}><StaffOverview session={session} /></DashboardShell>;
   if (session.account.role === "OPERATOR" && tab === "/dashboard") return <DashboardShell tab={tab}><DirectEnquiries session={session}/></DashboardShell>;
   if (session.account.studentSetupPending) return <main className="container narrow section"><StudentConnection session={session} onSessionChange={setSession} /></main>;
   if(tab === "/dashboard/tuitions") return <DashboardShell tab={tab}>{session.account.role === "GUARDIAN" ? <GuardianOnboarding session={session} onSessionChange={setSession} overviewOnly/> : <Notice error>{appText("Use a guardian account to create a tuition request.")}</Notice>}</DashboardShell>;

@@ -857,3 +857,26 @@ test("super admins see who opened each guardian scan and teacher document, in wh
   await expect(page).toHaveURL(/subject=guardians/);
   await mine.screenshot({ path: "test-results/evidence-access-mine.png" });
 });
+test("reviewer overview shows waiting queues, own activity and a 14-day chart with a table view", async ({ page }) => {
+  await mock(page, "normal", "REVIEWER");
+  const daily = Array.from({ length: 14 }, (_, i) => ({ date: `2026-11-${String(23 + i).padStart(2, "0")}`.replace("2026-11-31", "2026-12-01").replace("2026-11-32", "2026-12-02").replace("2026-11-33", "2026-12-03").replace("2026-11-34", "2026-12-04").replace("2026-11-35", "2026-12-05").replace("2026-11-36", "2026-12-06"), decisions: [0, 1, 2, 0, 3, 1, 0, 0, 2, 4, 1, 0, 2, 3][i], documentsOpened: [1, 2, 3, 0, 4, 2, 1, 0, 3, 5, 2, 1, 3, 4][i] }));
+  const overview = { asOf: new Date().toISOString(), teachers: { waiting: 5, changesRequested: 2, approved: 18, suspended: 1 },
+    guardians: { waiting: 3, changesRequested: 1, approved: 24, oldestWaitingSince: new Date(Date.now() - 3 * 86400000).toISOString() },
+    mine: { decisionsLast7Days: 12, decisionsLast30Days: 31, teacherDecisionsLast30Days: 9, documentsOpenedLast14Days: daily.reduce((n, d) => n + d.documentsOpened, 0), viewedFullyPercent: 92 }, daily };
+  const v = validator("StaffOverview"); expect(v(overview), JSON.stringify(v.errors)).toBe(true);
+  await page.route("**/api/v1/staff/overview", (route) => route.fulfill({ json: overview }));
+  await page.setViewportSize({ width: 1440, height: 1200 });
+  await page.goto("/dashboard");
+  const desk = page.locator(".staff-overview");
+  await expect(desk.getByRole("heading", { name: "Waiting for review" })).toBeVisible();
+  const teachers = desk.locator(".staff-overview-queue").filter({ hasText: "Teacher applications" });
+  await expect(teachers.locator(".staff-overview-number")).toHaveText("5");
+  await expect(teachers.getByRole("link", { name: "Open teacher screening" })).toHaveAttribute("href", "/dashboard/review");
+  await expect(desk.locator(".staff-overview-queue").filter({ has: page.getByRole("heading", { name: "Guardian relationships", exact: true }) })).toContainText("Oldest waiting 3 days");
+  await expect(desk.locator(".staff-overview-activity")).toContainText("92%");
+  await expect(desk.locator(".staff-overview-chart .recharts-bar-rectangle").first()).toBeVisible();
+  await desk.getByText("Show as table").click();
+  await expect(desk.locator(".staff-overview-table tbody tr")).toHaveCount(14);
+  expect((await new AxeBuilder({ page }).include(".staff-overview").analyze()).violations.filter((x) => ["serious", "critical"].includes(x.impact || ""))).toEqual([]);
+  await desk.screenshot({ path: "test-results/staff-overview.png" });
+});

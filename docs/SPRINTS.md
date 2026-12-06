@@ -1,5 +1,7 @@
 # Delivery board
 
+6 December 2026 - Reviewer overview screen: queue cards, activity tiles and a 14-day chart.
+
 6 December 2026 - Staff overview API: review queues, own activity and 14-day daily counts.
 
 
