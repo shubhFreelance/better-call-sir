@@ -6709,4 +6709,6 @@ export const hindiMessages: Record<string, string> = {
   "Your review desk could not be loaded.": "आपका समीक्षा डेस्क लोड नहीं हो सका।",
   "{0} sent back for changes": "{0} बदलाव के लिए लौटाए गए",
   "{0} teachers · {1} guardian relationships": "{0} शिक्षक · {1} अभिभावक संबंध",
+  "Scans reviewed by staff": "स्टाफ़ द्वारा देखे गए स्कैन",
+  "Every guardian report scan and teacher document any staff member opened, who approved what, when and in which browser. These records cannot be edited.": "किसी भी स्टाफ़ सदस्य द्वारा खोला गया हर अभिभावक रिपोर्ट स्कैन और शिक्षक दस्तावेज़, किसने क्या मंज़ूर किया, कब और किस ब्राउज़र में। ये रिकॉर्ड बदले नहीं जा सकते।",
 };

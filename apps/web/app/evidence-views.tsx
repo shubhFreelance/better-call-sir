@@ -110,13 +110,16 @@ function MyHistory({ session, subject }: { session: Session; subject: Subject })
     </div>
   );
 }
-/** The signed-in staff member's own record of which guardian scans and teacher documents they opened. */
+/** Staff see their own record of opened guardian scans and teacher documents; super admins see every staff member's, with decisions. */
 export function MyEvidenceViews({ session }: { session: Session }) {
   const { appText } = useAppTranslation();
+  const all = !!session.account.superAdmin;
   return (
     <section className="staff-workspace evidence-views">
-      <PageBanner icon={Eye} title={appText("Scans you reviewed")} description={appText("Every guardian report scan and teacher document you opened, with the time, how long it stayed open and the browser used. This record cannot be edited.")} />
-      <SubjectTabs label={appText("Scans you reviewed")}>{(subject) => <MyHistory session={session} subject={subject} />}</SubjectTabs>
+      <PageBanner icon={Eye} title={appText(all ? "Scans reviewed by staff" : "Scans you reviewed")} description={appText(all
+        ? "Every guardian report scan and teacher document any staff member opened, who approved what, when and in which browser. These records cannot be edited."
+        : "Every guardian report scan and teacher document you opened, with the time, how long it stayed open and the browser used. This record cannot be edited.")} />
+      <SubjectTabs label={appText(all ? "Scans reviewed by staff" : "Scans you reviewed")}>{(subject) => all ? <AccessLog session={session} subject={subject} /> : <MyHistory session={session} subject={subject} />}</SubjectTabs>
     </section>
   );
 }

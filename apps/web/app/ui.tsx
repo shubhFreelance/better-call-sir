@@ -2306,7 +2306,7 @@ function DashboardShell({
             string,
             LucideIcon,
           ],
-          ["/dashboard/evidence-views", "Scans I reviewed", Eye] as [string, string, LucideIcon],
+          ["/dashboard/evidence-views", session?.account.superAdmin ? "Scans reviewed by staff" : "Scans I reviewed", Eye] as [string, string, LucideIcon],
         ]
       : []),
     ...(["ADMIN", "OPERATOR"].includes(role || "")

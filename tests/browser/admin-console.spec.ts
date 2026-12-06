@@ -841,7 +841,10 @@ test("super admins see who opened each guardian scan and teacher document, in wh
   await pane.screenshot({ path: "test-results/evidence-access-admin.png" });
   await page.goto("/dashboard/evidence-views");
   const mine = page.locator(".evidence-views"), subnav = page.locator(".dashboard-subnav").first();
-  await expect(mine.getByRole("heading", { name: "Scans you reviewed" })).toBeVisible();
+  await expect(mine.getByRole("heading", { name: "Scans reviewed by staff" })).toBeVisible();
+  await expect(page.locator(".dashboard-nav-item").filter({ hasText: "Scans reviewed by staff" }).first()).toBeVisible();
+  await expect(mine.locator(".evidence-view-facts").first()).toContainText("Asha Verma");
+  await expect(mine.getByRole("heading", { name: "Relationship decisions" })).toBeVisible();
   await expect(subnav.getByRole("link", { name: "Guardians", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(mine.locator(".evidence-view-summary")).toContainText("Requests reviewed");
   await expect(mine).toContainText("Kritrim");
@@ -879,4 +882,8 @@ test("reviewer overview shows waiting queues, own activity and a 14-day chart wi
   await expect(desk.locator(".staff-overview-table tbody tr")).toHaveCount(14);
   expect((await new AxeBuilder({ page }).include(".staff-overview").analyze()).violations.filter((x) => ["serious", "critical"].includes(x.impact || ""))).toEqual([]);
   await desk.screenshot({ path: "test-results/staff-overview.png" });
+  await page.route("**/api/v1/staff/evidence-views**", (route) => route.fulfill({ json: { items: [], nextCursor: null, summary: { views: 0, reviewed: 0, completed: 0 } } }));
+  await page.goto("/dashboard/evidence-views");
+  await expect(page.getByRole("heading", { name: "Scans you reviewed" })).toBeVisible();
+  await expect(page.getByText("You have not opened any guardian report scans yet.")).toBeVisible();
 });
