@@ -1,19 +1,10 @@
 import { Module, Controller, Get, Post, Param, Query, Body, Req, Inject } from "@nestjs/common";
 import type { EvidenceView } from "@prisma/client";
 import { z } from "zod";
-import { AppService, PersistenceModule, HttpRequest, DB, uuid, parse, fail } from "../../shared";
+import { AppService, PersistenceModule, HttpRequest, DB, uuid, parse, fail, browserName, userAgentOf } from "../../shared";
 import { pageQuery, pageBefore, pageResult } from "../../pagination";
 
-/** A readable browser and platform from the User-Agent header, e.g. "Edge on Windows". */
-// shortcut: pattern match for common browsers only; use a maintained parser if reports need versions.
-export function browserName(userAgent: string) {
-  const browser = /Edg\//.test(userAgent) ? "Edge" : /OPR\/|Opera/.test(userAgent) ? "Opera" : /Firefox\//.test(userAgent) ? "Firefox"
-    : /Chrome\//.test(userAgent) ? "Chrome" : /Safari\//.test(userAgent) ? "Safari" : "Unknown browser";
-  const platform = /Windows/.test(userAgent) ? "Windows" : /Android/.test(userAgent) ? "Android" : /iPhone|iPad/.test(userAgent) ? "iOS"
-    : /Mac OS X/.test(userAgent) ? "macOS" : /Linux/.test(userAgent) ? "Linux" : "unknown device";
-  return `${browser} on ${platform}`;
-}
-export const userAgentOf = (req: HttpRequest) => String(req.headers["user-agent"] ?? "").slice(0, 400);
+export { browserName, userAgentOf } from "../../shared";
 type Subject = "GUARDIAN" | "TEACHER";
 
 /** Records a staff opening of a private document; the browser's own preview id is reused so its close can be matched. */

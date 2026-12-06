@@ -2299,6 +2299,28 @@ test('manual enquiry intake rejects incompatible education and subject before cr
  assert.equal(await db.studentEnquiry.count({where:{studentAccountId:adult.account.id}}),0);
 });
 
+
+test('tuition register lists every tuition by stage for admins and regional tuition managers, with timeline, recorded contact reads and private notes',async()=>{
+ const {linkedChild,g}=await educationActors(),rohan=await db.teacher.findFirstOrThrow({where:{name:'Rohan Verma'}}),t=await dashboardLogin(rohan.accountId!);
+ const created=await g.call('/requests',{...intake({childId:linkedChild.id}),alias:linkedChild.alias,schoolName:linkedChild.schoolName!,schoolSubjects:linkedChild.schoolSubjects,discoveryMethod:'MANUAL',preferredTeacherId:rohan.id,budgetPaise:400000,mode:'ONLINE',subject:'Maths'});assert.equal(created.status,201,JSON.stringify(created.data));
+ const direct=(await t.call('/direct-enquiries')).data.items.find((item:any)=>item.sourceId===created.data.id),accepted=await t.call('/direct-enquiries/'+direct.id+'/responses',{action:'ACCEPT',expectedVersion:1,expectedSourceVersion:1,confirmed:true});assert.equal(accepted.status,201);
+ const id=accepted.data.arrangementId,region=(await db.tuitionRequest.findUniqueOrThrow({where:{id:created.data.id}})).region;
+ const staffOf=async(role:string,r:string)=>{const a=await db.account.create({data:{name:'Synthetic '+role,role,region:r}}),c=await dashboardLogin(a.id);await db.session.updateMany({where:{accountId:a.id},data:{mfaVerifiedAt:new Date()}});return c;};
+ await db.region.upsert({where:{id:'Synthetic elsewhere'},create:{id:'Synthetic elsewhere',countryCode:'IN',stateCode:'ZZ',cityName:'Synthetic elsewhere'},update:{}});const admin=await staffOf('ADMIN',region),manager=await staffOf('TUITION_MANAGER',region),elsewhere=await staffOf('TUITION_MANAGER','Synthetic elsewhere');
+ const list=await admin.call('/staff/tuitions?search='+encodeURIComponent(linkedChild.alias));assert.equal(list.status,200,JSON.stringify(list.data));
+ const listValidator=operationValidator('/staff/tuitions','get','200');assert(listValidator(list.data),JSON.stringify(listValidator.errors));
+ const item=list.data.items.find((x:any)=>x.id===id);assert.equal(item.stage,'AWAITING');assert.equal(item.teacherName,'Rohan Verma');assert.equal(item.subject,'Maths');assert(list.data.summary.awaiting>=1);
+ assert((await manager.call('/staff/tuitions?stage=AWAITING')).data.items.some((x:any)=>x.id===id));
+ assert(!(await elsewhere.call('/staff/tuitions')).data.items.some((x:any)=>x.id===id));assert.equal((await elsewhere.call('/staff/tuitions/PLACEMENT/'+id)).status,404);
+ assert.equal((await elsewhere.call('/staff/tuitions?region='+encodeURIComponent(region))).data.code,'REGION_FORBIDDEN');
+ assert.equal((await g.call('/staff/tuitions')).status,403);assert.equal((await t.call('/staff/tuitions/PLACEMENT/'+id+'/contacts')).status,403);
+ const contacts=await manager.call('/staff/tuitions/PLACEMENT/'+id+'/contacts');assert.equal(contacts.status,200);assert(operationValidator('/staff/tuitions/{kind}/{id}/contacts','get','200')(contacts.data));assert.equal(contacts.data.teacher.name!==null,true);
+ const note=await manager.call('/staff/tuitions/PLACEMENT/'+id+'/notes',{body:'Called the family; first class fixed.'});assert.equal(note.status,201,JSON.stringify(note.data));assert(operationValidator('/staff/tuitions/{kind}/{id}/notes','post','201')(note.data));
+ await assert.rejects(db.tuitionStaffNote.update({where:{id:note.data.id},data:{body:'changed'}}));
+ const detail=await admin.call('/staff/tuitions/PLACEMENT/'+id);assert.equal(detail.status,200);const detailValidator=operationValidator('/staff/tuitions/{kind}/{id}','get','200');assert(detailValidator(detail.data),JSON.stringify(detailValidator.errors));
+ const actions=detail.data.timeline.map((e:any)=>e.action);for(const a of ['DIRECT_ENQUIRY_ACCEPT','TUITION_CONTACTS_READ','TUITION_STAFF_NOTE_ADDED'])assert(actions.includes(a),a);
+ assert(detail.data.timeline.every((e:any)=>e.browser),'every recorded action keeps its browser');assert.equal(detail.data.notes[0].body,'Called the family; first class fixed.');
+});
 test('monthly hiring is one explicit confirmation per side and Pro calendar records only real teacher reports',async()=>{
  const {owner,linkedChild,g,s}=await educationActors(),rohan=await db.teacher.findFirstOrThrow({where:{name:'Rohan Verma'}}),t=await dashboardLogin(rohan.accountId!);
  const created=await g.call('/requests',{...intake({childId:linkedChild.id}),alias:linkedChild.alias,schoolName:linkedChild.schoolName!,schoolSubjects:linkedChild.schoolSubjects,discoveryMethod:'MANUAL',preferredTeacherId:rohan.id,budgetPaise:400000,mode:'ONLINE',subject:'Maths'});assert.equal(created.status,201,JSON.stringify(created.data));

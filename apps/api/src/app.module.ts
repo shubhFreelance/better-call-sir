@@ -7,6 +7,7 @@ import {TuitionMinimumModule} from './modules/placements/tuition-minimum';
 import {LearningManagementModule} from './modules/learners/learning-management';
 import {GuardianVerificationModule} from './modules/verification/guardian-verification';
 import {EvidenceViewsModule} from './modules/verification/evidence-views';
+import {TuitionRegisterModule} from './modules/placements/tuition-register';
 import {CommercialModule} from './modules/administration/commercial.module';
 import {StaffModule} from './modules/administration/staff.module';
 import {StudentSupportModule} from './modules/learners/student-support.module';
@@ -41,5 +42,5 @@ import {AdministrationModule} from './modules/administration/administration.modu
 import {LearningSpacesModule} from './modules/learners/learning-spaces.module';
 import {StudentGuardianModule} from './modules/learners/student-guardian.module';
 import {TuitionBookingModule} from './modules/placements/tuition-booking';
-@Module({imports:[PromotionsModule,TuitionBookingModule,StudentGuardianModule,LearningSpacesModule,LiveInboxModule,DirectEnquiriesModule,ServiceModule,NotificationsModule,TuitionMinimumModule,LearningManagementModule,GuardianVerificationModule,EvidenceViewsModule,CommercialModule,StaffModule,StudentSupportModule,StudentHiringModule,StudentEnquiriesModule,IndependentStudentsModule,LearnersModule,MfaModule,AnalyticsModule,PrivacyModule,MeetingsModule,PaymentsModule,RecurringModule,StudentAccessModule,OnboardingModule,SchedulingModule,VerificationModule,DemosModule,CatalogModule,IdentityModule,RequestsModule,MatchingModule,PlacementsModule,TeachersModule,RevisionModule,LearningRecordsModule,NotesModule,SupportModule,MembershipsModule,AdministrationModule]})
+@Module({imports:[PromotionsModule,TuitionBookingModule,StudentGuardianModule,LearningSpacesModule,LiveInboxModule,DirectEnquiriesModule,ServiceModule,NotificationsModule,TuitionMinimumModule,LearningManagementModule,GuardianVerificationModule,EvidenceViewsModule,TuitionRegisterModule,CommercialModule,StaffModule,StudentSupportModule,StudentHiringModule,StudentEnquiriesModule,IndependentStudentsModule,LearnersModule,MfaModule,AnalyticsModule,PrivacyModule,MeetingsModule,PaymentsModule,RecurringModule,StudentAccessModule,OnboardingModule,SchedulingModule,VerificationModule,DemosModule,CatalogModule,IdentityModule,RequestsModule,MatchingModule,PlacementsModule,TeachersModule,RevisionModule,LearningRecordsModule,NotesModule,SupportModule,MembershipsModule,AdministrationModule]})
 export class AppModule {}

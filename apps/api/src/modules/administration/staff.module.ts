@@ -5,7 +5,7 @@ import {Account} from '@prisma/client';
 import {AppService,PersistenceModule,HttpRequest,DB,fail,parse,uuid,version,text,privileged,hash} from '../../shared';
 import {emailAddress} from '../identity/email-otp';
 import {pageQuery,pageResult} from '../../pagination';
-const roles=z.enum(['ADMIN','OPERATOR','REVIEWER','FINANCE']);
+const roles=z.enum(['ADMIN','OPERATOR','REVIEWER','FINANCE','TUITION_MANAGER']);
 const proposal=z.object({kind:z.enum(['CREATE','CHANGE','SUSPEND','RECOVER']),targetAccountId:uuid.optional(),email:emailAddress.optional(),name:text(80).optional(),role:roles.optional(),region:text(80).optional(),expectedAuthVersion:z.number().int().nonnegative().optional(),reason:text(500),evidenceRef:z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:/-]{2,119}$/),confirmed:z.literal(true)}).strict();
 const decision=z.object({expectedVersion:version,decision:z.enum(['APPROVE','REJECT','CANCEL']),reason:text(500),independentlyVerified:z.literal(true)}).strict();
 const staffSelect={id:true,name:true,email:true,role:true,region:true,disabled:true,authVersion:true,superAdmin:true} as const;
