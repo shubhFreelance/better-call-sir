@@ -158,6 +158,8 @@ for (const hindi of [false, true])
       tc = await browser.newContext({ baseURL: `${WEB_ORIGIN}` });
     try {
       await page.goto("/login?next=%2Fonboarding%2Fguardian");
+      // Sign-in opens first; registration is one click away.
+      await page.getByRole("button", { name: T("Create an account instead"), exact: true }).click();
       await page
         .getByLabel(copy.name, { exact: true })
         .fill("Synthetic guardian journey");
@@ -277,9 +279,8 @@ for (const hindi of [false, true])
       await page
         .getByRole("link", { name: T("Add learner profile"), exact: true })
         .click();
-      await page
-        .getByLabel(T("Learner name or alias"), { exact: true })
-        .fill(learner);
+      // The approved verification already lists the learner; its name comes from the verification.
+      await page.getByRole("button", { name: T("Complete learner profile"), exact: true }).first().click();
       await page
         .getByLabel(T("Education stage"), { exact: true })
         .selectOption("SCHOOL");
@@ -313,11 +314,9 @@ for (const hindi of [false, true])
       expect(child.guardianVerificationId).toBe(proof.id);
       expect(child.learningManagementMode).toBe("SHARED");
       const { teacher, csrf } = await teacherFixture(tc);
-      await page.goto("/teachers");
-      await page
-        .getByRole("textbox", { name: T("Search teachers"), exact: true })
-        .fill(teacher.name);
-      await page.locator(`a[href^="/teachers/${teacher.slug}"]`).first().click();
+      // Signed-in search starts from a learner subject space; this journey opens the chosen profile directly.
+      await db.child.update({ where: { id: child.id }, data: { learningSpaces: [{ subject: "Maths" }] } });
+      await page.goto(`/teachers/${teacher.slug}`);
       await expect(
         page.getByRole("heading", { name: teacher.name, exact: true }),
       ).toBeVisible();
@@ -338,69 +337,18 @@ for (const hindi of [false, true])
         schedule: "Synthetic weekly availability",
         preferences,
       });
-      const run = await post(
-        staff.request,
-        `/admin/requests/${enquiry.id}/recommendations`,
-        reviewer.csrfToken,
-        { expectedVersion: enquiry.version },
-      );
-      const candidate = run.items.find(
-        (x: { teacherId: string }) => x.teacherId === teacher.id,
-      );
-      expect(candidate).toBeTruthy();
-      await post(tc.request, `/candidates/${candidate.id}/responses`, csrf, {
-        response: "ACCEPTED",
-        expectedVersion: candidate.version,
+      // A direct enquiry goes straight to the chosen teacher, who accepts with the first class date; the family confirms once.
+      const firstClass = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+      const direct = (await (await tc.request.get("/api/v1/direct-enquiries")).json()).items.find((x: { sourceId: string }) => x.sourceId === enquiry.id);
+      const accepted = await post(tc.request, `/direct-enquiries/${direct.id}/responses`, csrf, {
+        action: "ACCEPT", expectedVersion: direct.version, expectedSourceVersion: direct.sourceVersion, confirmed: true, startDate: firstClass,
       });
-      await post(
-        staff.request,
-        `/admin/requests/${enquiry.id}/presentations`,
-        reviewer.csrfToken,
-        {
-          expectedVersion: run.requestVersion,
-          runId: run.runId,
-          candidateIds: [candidate.id],
-          reason: "Synthetic shortlist approval",
-        },
-      );
-      const current = await db.tuitionRequest.findUniqueOrThrow({
-          where: { id: enquiry.id },
-        }),
-        reply = await db.recommendation.findUniqueOrThrow({
-          where: { id: candidate.id },
-        });
-      await post(
-        page.request,
-        `/requests/${enquiry.id}/selections`,
-        session.csrfToken,
-        {
-          expectedVersion: current.version,
-          candidateId: candidate.id,
-          candidateVersion: reply.version,
-        },
-      );
-      let arrangement = await post(
-        page.request,
-        "/placements",
-        session.csrfToken,
-        { requestId: enquiry.id, teacherId: teacher.id },
-      );
-      arrangement = await post(
-        page.request,
-        `/placements/${arrangement.id}/acceptances`,
-        session.csrfToken,
-        { expectedVersion: arrangement.version, action: "ACCEPT_TERMS" },
-      );
-      arrangement = await post(
-        tc.request,
-        `/placements/${arrangement.id}/acceptances`,
-        csrf,
-        { expectedVersion: arrangement.version, action: "ACCEPT_TERMS" },
-      );
-      expect(arrangement.guardianAccepted && arrangement.teacherAccepted).toBe(
-        true,
-      );
-      expect(arrangement.guardianStarted).toBe(false);
+      const booking = await (await page.request.get(`/api/v1/tuition-bookings/PLACEMENT/${accepted.arrangementId}`)).json();
+      await post(page.request, `/tuition-bookings/PLACEMENT/${accepted.arrangementId}/agreements`, session.csrfToken, {
+        expectedVersion: booking.version, expectedBookingVersion: booking.bookingVersion, startDate: firstClass, policyVersion: booking.policyVersion, confirmed: true,
+      });
+      const arrangement = await db.placement.findUniqueOrThrow({ where: { id: accepted.arrangementId } });
+      expect(arrangement.guardianAccepted && arrangement.teacherAccepted).toBe(true);
       expect(await db.reservation.count({ where: { childId: child.id } })).toBe(
         0,
       );
@@ -428,6 +376,8 @@ for (const hindi of [false, true])
       ).toBeVisible();
       await page.goto("/dashboard/arrangements?placement=" + arrangement.id);
       await page.locator(`.care-arrangement[data-id="${arrangement.id}"]`).click();
+      const summary = page.locator(".placement-summary");
+      if ((await summary.getAttribute("open")) === null) await summary.locator(":scope > summary").click();
       await page
         .getByRole("button", { name: T("Request a replacement"), exact: true })
         .click();

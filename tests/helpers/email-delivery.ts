@@ -425,6 +425,8 @@ export function emailDeliveryTests() {
       return route.fulfill({ json: [] });
     });
     await page.goto("/login");
+    // Sign-in opens first; registration is one click away.
+    await page.getByRole("button", { name: "Create an account instead", exact: true }).click();
     await page
       .getByLabel("Your name", { exact: true })
       .fill("Synthetic Email Learner");
@@ -467,6 +469,8 @@ export function emailDeliveryTests() {
       return route.fulfill({ json: [] });
     });
     await page.goto("/login");
+    // Sign-in opens first; registration is one click away.
+    await page.getByRole("button", { name: "Create an account instead", exact: true }).click();
     await page
       .getByLabel("Your name", { exact: true })
       .fill("Synthetic Pending Learner");

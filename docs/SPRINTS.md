@@ -1,5 +1,7 @@
 # Delivery board
 
+7 December 2026 - Browser test recovery second pass: sign-up, learner search, sponsored list, hiring journey, waitlist, coverage and student-device tests updated.
+
 7 December 2026 - My classes page and overview class cards for families, students and teachers; staff classes card and register class wording.
 
 7 December 2026 - Tuition classes API: upcoming/ongoing/completed/replaced per participant, teacher earnings estimate.

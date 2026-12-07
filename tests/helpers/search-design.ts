@@ -133,6 +133,9 @@ export function searchDesignChecks() {
           status: 401,
           json: { code: "SESSION_REQUIRED", message: "Sign in" },
         });
+      // Sponsored placements are a separate list; this test checks the ordinary results only.
+      if (new URL(route.request().url()).pathname.endsWith("/sponsored-teachers"))
+        return route.fulfill({ json: { items: [] } });
       return route.fulfill({
         json: {
           items: [

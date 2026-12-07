@@ -604,57 +604,21 @@ test("real guardian invitation and student device access stay owner-bound and re
     await expect(
       device.getByRole("heading", { name: "Set up your student space." }),
     ).toBeVisible();
-    await device
-      .getByLabel("How do you like to learn? (optional)")
-      .fill("More worked examples, please.");
-    await device
-      .getByRole("checkbox", {
-        name: "These education details are correct",
-        exact: true,
-      })
-      .check();
-    await device.getByRole("radio", { name: /I need guardian help/ }).check();
-    await device
-      .getByRole("button", { name: "Review student setup", exact: true })
-      .click();
-    await device
-      .getByRole("button", {
-        name: "Confirm and save student setup",
-        exact: true,
-      })
-      .click();
-    await expect(
-      device.getByRole("heading", {
-        name: "Your student setup is saved.",
-        exact: true,
-      }),
-    ).toBeVisible();
+    // Student setup is one subject space at a time.
+    const saveSpace = async () => {
+      await device.getByRole("checkbox", { name: "These education details are correct", exact: true }).check();
+      await device.getByRole("button", { name: "Review student setup", exact: true }).click();
+      await device.getByRole("button", { name: "Confirm and save student setup", exact: true }).click();
+      await expect(device.getByRole("heading", { name: "Your student setup is saved.", exact: true })).toBeVisible();
+    };
+    await device.getByRole("button", { name: "Add a subject space" }).click();
+    await device.getByLabel("Other subject", { exact: true }).fill("Physics");
+    await device.getByLabel("How do you like to learn? (optional)").fill("More worked examples, please.");
+    await saveSpace();
     await device.reload();
-    await expect(
-      device.getByLabel("How do you like to learn? (optional)"),
-    ).toHaveValue("More worked examples, please.");
-    await device
-      .getByRole("checkbox", {
-        name: "These education details are correct",
-        exact: true,
-      })
-      .check();
-    await device.getByRole("radio", { name: /I need guardian help/ }).check();
-    await device
-      .getByRole("button", { name: "Review student setup", exact: true })
-      .click();
-    await device
-      .getByRole("button", {
-        name: "Confirm and save student setup",
-        exact: true,
-      })
-      .click();
-    await expect(
-      device.getByRole("heading", {
-        name: "Your student setup is saved.",
-        exact: true,
-      }),
-    ).toBeVisible();
+    await device.getByRole("button", { name: "Edit Physics space", exact: true }).click();
+    await expect(device.getByLabel("How do you like to learn? (optional)")).toHaveValue("More worked examples, please.");
+    await saveSpace();
     await device
       .getByRole("link", { name: "Open dashboard", exact: true })
       .click();

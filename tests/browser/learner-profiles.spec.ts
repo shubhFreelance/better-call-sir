@@ -442,11 +442,11 @@ for (const permission of ["READY", "CONSENT_REQUIRED"]) test(`approved learner i
   const section=page.getByRole("region",{name:"Verified learners awaiting setup"});
   await expect(section.getByRole("heading",{name:"Anshuman",exact:true})).toBeVisible();
   await expect(section.getByRole("heading",{name:"Pending learner"})).toHaveCount(0);
-  await page.getByLabel("Find your learner").fill("An");
+  await page.getByRole("searchbox", { name: "Find your learner" }).fill("An");
   await expect(section.getByRole("heading",{name:"Anshuman",exact:true})).toBeVisible();
-  await page.getByLabel("Find your learner").fill("Different child");
+  await page.getByRole("searchbox", { name: "Find your learner" }).fill("Different child");
   await expect(section.getByRole("heading",{name:"Anshuman",exact:true})).toHaveCount(0);
-  await page.getByLabel("Find your learner").fill("An");
+  await page.getByRole("searchbox", { name: "Find your learner" }).fill("An");
   if(permission === "READY") {
     await section.getByRole("button",{name:"Complete learner profile"}).click();
     await expect(page.getByLabel("Learner name or alias")).toHaveValue("Anshuman");

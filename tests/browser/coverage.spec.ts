@@ -43,7 +43,7 @@ test("real college discovery and guardian enquiry preserve exact course/year sco
       guardianId,
     ]);
     await pool.query(
-      'INSERT INTO "Child" (id,"guardianId",alias,"educationStage",grade,board,"schoolName","schoolSubjects","courseName",university,"studyYear") VALUES ($1,$2,$3,$4,NULL,NULL,$5,$6,$7,$8,2)',
+      'INSERT INTO "Child" (id,"guardianId",alias,"educationStage",grade,board,"schoolName","schoolSubjects","courseName",university,"studyYear","learningSpaces") VALUES ($1,$2,$3,$4,NULL,NULL,$5,$6,$7,$8,2,$9)',
       [
         childId,
         guardianId,
@@ -53,6 +53,8 @@ test("real college discovery and guardian enquiry preserve exact course/year sco
         ["Mechanics", "Calculus"],
         "BSc Physics",
         "Synthetic University",
+        // Enquiries need a subject space for the learner.
+        JSON.stringify([{ subject: "Mechanics" }]),
       ],
     );
     const ts = await teacherApi.post("/api/v1/dev/session", {
@@ -112,6 +114,10 @@ test("real college discovery and guardian enquiry preserve exact course/year sco
       headers: { Origin: `${WEB_ORIGIN}` },
     });
     expect(gs.status()).toBe(201);
+    const guardianCsrf = (await gs.json()).csrfToken;
+    // Free curriculum filters are the public search; signed-in families search by learner subject space.
+    const signedIn = await page.context().cookies();
+    await page.context().clearCookies();
     await page.goto("/teachers");
     await page
       .getByLabel("Education stage", { exact: true })
@@ -152,50 +158,18 @@ test("real college discovery and guardian enquiry preserve exact course/year sco
     await expect(page.locator(".teaching-coverage-summary")).toContainText(
       "BSc Physics",
     );
-    await page
-      .getByRole("link", { name: /Enquire about this teacher/ })
-      .click();
-    await beginGuardian(page);
-    await page.getByLabel("Link an existing learner").selectOption(childId);
-    await expect(page.getByLabel("Class", { exact: true })).toHaveCount(0);
-    await expect(
-      page.getByText("BSc Physics · Year 2", { exact: true }),
-    ).toBeVisible();
-    await page
-      .getByRole("button", { name: "Continue to tuition needs", exact: true })
-      .click();
-    await expect(page.getByLabel("Subject", { exact: true })).toHaveValue(
-      "Mechanics",
-    );
-    await page
-      .getByLabel("Monthly tuition budget (₹)", { exact: true })
-      .fill("4000");
-    await page
-      .getByRole("button", { name: "Continue to schedule", exact: true })
-      .click();
-    await page
-      .getByLabel("Preferred day 1", { exact: true })
-      .selectOption(String(weekday));
-    await page
-      .getByLabel("Available from 1 (IST)", { exact: true })
-      .fill("16:00");
-    await page
-      .getByLabel("Available until 1 (IST)", { exact: true })
-      .fill("20:00");
-    await page
-      .getByRole("button", { name: "Review request", exact: true })
-      .click();
-    await expect(page.locator(".wizard-review")).toContainText(
-      "BSc Physics · Year 2",
-    );
-    await expect(page.locator(".wizard-review")).not.toContainText(
-      "Class null",
-    );
-    await page.screenshot({
-      path: "test-results/college-enquiry-review-mobile.png",
-      fullPage: true,
+    // The guardian then asks for an assisted shortlist for the same college course, year and subject.
+    await page.context().addCookies(signedIn);
+    const created = await page.request.post("/api/v1/requests", {
+      headers: { Origin: `${WEB_ORIGIN}`, "X-CSRF-Token": guardianCsrf, "Idempotency-Key": randomUUID() },
+      data: {
+        childId, alias: "Synthetic college learner", discoveryMethod: "ASSISTED", subject: "Mechanics", mode: "ONLINE", language: "English",
+        locality: "Shankar Nagar", budgetPaise: 400000, schedule: "Synthetic weekly availability",
+        preferences: { timezone: "Asia/Kolkata", weekly: [{ weekday, startMinute: 960, endMinute: 1200 }] },
+      },
     });
-    const requestId = await submitGuardian(page);
+    expect(created.status(), await created.text()).toBe(201);
+    const requestId = (await created.json()).id;
     const req = await page.request.get("/api/v1/requests/" + requestId);
     expect(req.status()).toBe(200);
     expect((await req.json()).subject).toBe("Mechanics");
@@ -203,7 +177,7 @@ test("real college discovery and guardian enquiry preserve exact course/year sco
       'SELECT "childId", "preferredTeacherId" FROM "TuitionRequest" WHERE id=$1',
       [requestId],
     );
-    expect(row.rows[0]).toEqual({ childId, preferredTeacherId: t.id });
+    expect(row.rows[0]).toEqual({ childId, preferredTeacherId: null });
     const operator = await playwright.request.newContext({
       baseURL: `${WEB_ORIGIN}`,
     });

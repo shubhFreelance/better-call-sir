@@ -249,7 +249,8 @@ test("verification, consent and failed-history recovery preserve the boundary", 
 test("empty discovery offers assistance and future coverage without claiming supply", async ({
   page,
 }) => {
-  await mock(page);
+  // Free filters are the public search; signed-in families search by learner subject space.
+  await mock(page, "normal", "ANONYMOUS");
   await page.goto("/teachers");
   await page.waitForLoadState("networkidle");
   await page
