@@ -322,7 +322,7 @@ export function PlacementCare({
           <section className="care-arrangements" aria-labelledby="care-arrangements-title">
             <header className="staff-list-heading">
               <div>
-                <h3 id="care-arrangements-title">{appText("Your tuition arrangements")}</h3>
+                <h3 id="care-arrangements-title">{appText("Your tuitions")}</h3>
                 <p>{appText(d.placements.length === 1 ? "1 arrangement · its details are below." : "{0} arrangements · choose one to see its details.", [String(d.placements.length)])}</p>
               </div>
               <RefreshButton disabled={locked} onClick={() => decision.reload()} label={appText("Refresh arrangements")} />

@@ -130,8 +130,8 @@ export function StudentSpaceCards({context, disabled, onEdit,guardian=false,sess
   const [,setSearch] = useTeacherSearchState();
   const spaces = savedSpaces(context.progress);
   const e = context.learner.education;
-  return <section aria-label={appText("Your subject spaces")}>
-    <div className="student-spaces-heading"><h2>{appText("Your subject spaces")}</h2><InfoTooltip label={appText("About subject spaces")} items={[appText("Create one space per subject, with its own language and learning preferences."),appText("Saving these preferences does not change who manages learning.")]} /></div>
+  return <section aria-label={appText("Subjects")}>
+    <div className="student-spaces-heading"><h2>{appText("Subjects")}</h2><InfoTooltip label={appText("About subjects")} items={[appText("Create one space per subject, with its own language and learning preferences."),appText("Saving these preferences does not change who manages learning.")]} /></div>
     <div className="student-spaces-grid">
       {spaces.map(space => <article className="student-subject-card" key={space.subject}>
         <div className="student-space-top"><BookOpen size={25} aria-hidden="true"/><button type="button" className="student-space-edit" disabled={disabled} onClick={()=>onEdit(space.subject)} aria-label={appText("Edit {0} space",[appCurriculum(space.subject)])} title={appText("Edit {0} space",[appCurriculum(space.subject)])}><Pencil size={18} aria-hidden="true"/></button></div>
@@ -140,7 +140,7 @@ export function StudentSpaceCards({context, disabled, onEdit,guardian=false,sess
         <p>{e.institutionName}</p>
         <p className="student-space-language">{appText("Language")}: <strong>{space.language ? appText(space.language) : appText("No language preference")}</strong></p>
       </article>)}
-      <button type="button" className="student-subject-card student-space-add" disabled={disabled || spaces.length >= 20 || !context.learner.enquiryEligible} onClick={()=>onEdit()}><Plus size={32} aria-hidden="true"/><span>{appText("Add a subject space")}</span></button>
+      <button type="button" className="student-subject-card student-space-add" disabled={disabled || spaces.length >= 20 || !context.learner.enquiryEligible} onClick={()=>onEdit()}><Plus size={32} aria-hidden="true"/><span>{appText("Add a subject")}</span></button>
     </div>
     <SpacePromotions session={session} key={context.learner.id} learnerId={context.learner.id} spaces={spaces} disabled={disabled||!context.learner.enquiryEligible}/>
     {!context.learner.enquiryEligible && <p role="status">{appText(guardian ? "Complete this learner’s education details before creating a subject space." : "Some education details are missing. Ask your guardian to complete your profile, then reload your setup.")}{guardian && <> <Link href="/dashboard/learners">{appText("Open education profiles")}</Link></>}</p>}
@@ -336,7 +336,7 @@ export function StudentSetupForm({
       className="wizard-card student-setup-form"
       aria-label={appText("Student onboarding")}
     >
-      <Button type="button" variant="ghost" className="student-setup-back" disabled={locked} onClick={onClose}><ArrowLeft size={16} aria-hidden="true" />{appText("Back to subject spaces")}</Button>
+      <Button type="button" variant="ghost" className="student-setup-back" disabled={locked} onClick={onClose}><ArrowLeft size={16} aria-hidden="true" />{appText("Back to subjects")}</Button>
       <div className="student-setup-steps">
         <StepProgress label={appText("Student setup progress")} currentStep={saved ? 2 : review ? 1 : 0}
           steps={[appText("Details and preferences"), appText("Review and save"), appText("Setup saved")]} />
@@ -349,7 +349,7 @@ export function StudentSetupForm({
             : appText("What helps you learn?")}
       </h2>
       {saved && <p className="student-saved-prompt">{review?.subjects?.length
-        ? appText("Your {0} space is saved. Add another subject from your subject spaces.",[review.subjects.map(subject => appCurriculum(subject)).join(", ")])
+        ? appText("{0} is saved. Add another subject from the subjects list.",[review.subjects.map(subject => appCurriculum(subject)).join(", ")])
         : appText("Your preferences are saved. You can update your setup to add subjects.")}</p>}
       {review ? (
         <div className="student-setup-review">
@@ -426,7 +426,7 @@ export function StudentSetupForm({
               <Link className="inline-link" href="/dashboard/learning-management">{appText("Review who manages learning")}</Link>
             </section>
             <section className="student-space-fields" aria-labelledby="student-space-fields-title">
-            <h3 id="student-space-fields-title">{appText("Your subject space")}</h3>
+            <h3 id="student-space-fields-title">{appText("Subject details")}</h3>
             <fieldset>
               <legend>
                 {appText("Subject for this space")}

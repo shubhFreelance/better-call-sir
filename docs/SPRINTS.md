@@ -1,5 +1,7 @@
 # Delivery board
 
+7 December 2026 - Plain language and a How it works page (step 4 of the simplification plan, completes it): parent-facing words are simpler - subject spaces are now subjects (Choose subjects, Add a subject, Back to subjects, Manage subjects), parents see Requests and Tuitions tabs, Your teacher requests, Your tuitions and Active tuitions instead of enquiry progress and teaching arrangements (teachers and staff keep their wording). On grouped parent pages the section header names the page once (the repeated page banner is hidden). A public How it works page (/how-it-works) explains the six steps from registering a child to tracking classes and the three words we use (Request, Tuition, Class); it is linked from the Get started card and the site footer. 25 Hindi entries. Typecheck, localization and 83 family-space, student-setup, hiring and dashboard browser cases pass plus a new How it works case (English, Hindi, phone width, axe); 9 more real-API cases pass with WEB_ORIGIN. Still failing, unchanged: the Tuitions sidebar click case and the independent journey case at Help with this enquiry (fails without this change too). Next: decide the dev-seed data for the journeys tests (restore Arjun's approval and Aarav's subjects, or rewrite the tests).
+
 7 December 2026 - My children hub, Account group and six-item parent sidebar.
 
 7 December 2026 - Tuitions hub: one sidebar item and a four-step section strip across request, tuition and class pages.

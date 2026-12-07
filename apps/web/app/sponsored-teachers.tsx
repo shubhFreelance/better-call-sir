@@ -81,7 +81,7 @@ export function SpacePromotions({
   });
   return <section className="space-promotions space-suggestions" aria-label={appText("Suggested teachers for you")}>
     <header className="space-suggestions-heading">
-      <div><h2>{appText("Suggested teachers for you")}</h2><p>{appText("Matched to your saved subject spaces.")}</p></div>
+      <div><h2>{appText("Suggested teachers for you")}</h2><p>{appText("Matched to your saved subjects.")}</p></div>
       <StatusFilters label={appText("Filter suggested teachers")} value={subject} onChange={subject => setSelection({ learnerId, subject })} options={[{ value: "", label: appText("All") }, ...spaces.map(space => ({ value: space.subject, label: appCurriculum(space.subject) }))]} />
     </header>
     <div className="sponsored-teacher-grid">

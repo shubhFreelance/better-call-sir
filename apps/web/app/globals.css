@@ -8011,3 +8011,19 @@ html body .tuition-request-review .enquiry-availability-panel button {min-height
 .my-child-links a[data-todo]::after {content:"";width:6px;height:6px;margin-left:auto;border-radius:50%;background:#8E5BB5;}
 .my-child-cta {justify-content:center;width:100%;}
 @media(max-width:400px){.my-child-links {grid-template-columns:minmax(0,1fr);}.my-children-grid {grid-template-columns:minmax(0,1fr);}}
+/* The section hub already names the page, so the page's own header would repeat it. */
+html body .tuitions-hub + .page-banner, html body .tuitions-hub + .page-title {display:none;}
+html body .how-it-works {display:grid;gap:20px;max-width:760px;}
+.how-it-works-steps {display:grid;gap:10px;margin:0;padding:0;list-style:none;}
+.how-it-works-steps > li {display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:start;gap:12px;padding:14px 16px;border:1px solid #E2E5D6;border-radius:14px;background:#FFFFFF;}
+.how-it-works-steps > li > svg {margin-top:4px;color:#034F46;}
+.how-it-works-steps h2 {margin:0;font-size:1rem;}
+.how-it-works-steps p {margin:2px 0 0;color:#4B5563;font-size:.9rem;}
+.how-it-works-words {padding:16px;border-radius:14px;background:#F6F7F1;}
+.how-it-works-words h2 {margin:0 0 8px;font-size:1rem;}
+.how-it-works-words dl {display:grid;gap:8px;margin:0;}
+.how-it-works-words dt {font-weight:700;}
+.how-it-works-words dd {margin:0;color:#4B5563;font-size:.9rem;}
+.how-it-works > .get-started-cta {justify-self:start;}
+.get-started-tools a {display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid #E2E5D6;border-radius:999px;background:#FFFFFF;color:#034F46;font-size:13px;font-weight:600;text-decoration:none;}
+.get-started-tools a:focus-visible {outline:2px solid #034F46;outline-offset:2px;}

@@ -157,6 +157,7 @@ export function GetStarted({ session }: { session: Session }) {
         </div>
         <div className="get-started-tools">
           <button type="button" className="get-started-replay" onClick={() => setReplay((n) => n + 1)}><Play size={14} aria-hidden="true" />{appText("Replay")}</button>
+          <Link href="/how-it-works">{appText("How it works")}</Link>
           <button type="button" className="get-started-hide" onClick={() => toggle(true)}>{appText("Hide")}</button>
         </div>
       </header>

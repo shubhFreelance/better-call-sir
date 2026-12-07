@@ -612,7 +612,7 @@ test("real guardian invitation and student device access stay owner-bound and re
       await device.getByRole("button", { name: "Confirm and save student setup", exact: true }).click();
       await expect(device.getByRole("heading", { name: "Your student setup is saved.", exact: true })).toBeVisible();
     };
-    await device.getByRole("button", { name: "Add a subject space" }).click();
+    await device.getByRole("button", { name: "Add a subject" }).click();
     await device.getByLabel("Other subject", { exact: true }).fill("Physics");
     await device.getByLabel("How do you like to learn? (optional)").fill("More worked examples, please.");
     await saveSpace();

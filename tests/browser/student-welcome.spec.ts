@@ -176,7 +176,7 @@ async function setup(page: Page, mode = "normal") {
 async function openEditor(page:Page) {
   await expect(page.locator(".student-welcome")).toBeVisible();
   await expect(page.getByText("Loading your student setup\u2026",{exact:true})).toHaveCount(0);
-  const add=page.getByRole("button",{name:"Add a subject space",exact:true});
+  const add=page.getByRole("button",{name:"Add a subject",exact:true});
   if(await add.isVisible() && await add.isEnabled()) await add.click();
 }
 async function choose(page: Page) {
@@ -228,7 +228,7 @@ test("subject spaces keep the dashboard sidebar, saved summary and five-second t
  await expect(page.locator(".student-subject-card").first()).toContainText("Hindi");
  await openEditor(page);await page.getByRole("checkbox",{name:"These education details are correct",exact:true}).check();await page.getByRole("radio",{name:"Science",exact:true}).check();await review(page);await save(page);
  expect(state.bodies[1].draft.spaces).toEqual([{subject:"Maths",language:"Hindi",learningPreferences:"Use pictures"},{subject:"Science"}]);
- await page.getByRole("button",{name:"Back to subject spaces",exact:true}).click();
+ await page.getByRole("button",{name:"Back to subjects",exact:true}).click();
  await expect(page.locator(".student-subject-card")).toHaveCount(3);
  const cards=page.locator(".student-subject-card");expect(await cards.first().evaluate(el=>getComputedStyle(el).backgroundColor)).toBe("rgb(228, 228, 208)");
  await page.getByRole("button",{name:"Edit Maths space",exact:true}).click();await expect(page.getByLabel("Language you prefer (optional)")).toHaveValue("Hindi");await choose(page);
@@ -236,7 +236,7 @@ test("subject spaces keep the dashboard sidebar, saved summary and five-second t
  await expect(page.locator(".action-toast")).toContainText("You cannot change the subject because you have already created a space for it.");expect(state.bodies).toHaveLength(2);
  await page.getByRole("radio",{name:"Maths",exact:true}).check();await page.getByLabel("Language you prefer (optional)").selectOption("English");await review(page);await save(page);
  expect(state.bodies[2].draft.spaces).toEqual([{subject:"Science"},{subject:"Maths",language:"English",learningPreferences:"Use pictures"}]);
- await page.getByRole("button",{name:"Back to subject spaces",exact:true}).click();
+ await page.getByRole("button",{name:"Back to subjects",exact:true}).click();
  await page.setViewportSize({width:1440,height:1000});await page.addStyleTag({content:"nextjs-portal {display:none}"});await page.screenshot({path:"test-results/student-subject-spaces.png",fullPage:true});
  await page.setViewportSize({width:360,height:800});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  expect((await new AxeBuilder({page}).include(".student-welcome").analyze()).violations).toEqual([]);
@@ -425,7 +425,7 @@ test("failed initial reads block setup entry and can recover while guardian supp
     .getByRole("button", { name: "Retry loading student setup", exact: true })
     .click();
   await expect(
-    page.getByRole("button", { name: "Add a subject space", exact: true }),
+    page.getByRole("button", { name: "Add a subject", exact: true }),
   ).toBeVisible();
 });
 test("revoked permission hides the previously loaded form and offers guardian recovery", async ({

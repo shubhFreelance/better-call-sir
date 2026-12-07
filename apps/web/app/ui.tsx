@@ -18,6 +18,7 @@ import { TuitionRegister } from "./tuition-register";
 import { MyClasses, ClassesSnapshot } from "./my-classes";
 import { SectionHub, parentGroupFor } from "./tuitions-tabs";
 import { MyChildren } from "./my-children";
+import { HowItWorks } from "./how-it-works";
 import { AdminOverview } from "./admin-overview";
 import { FamilyOverview, TeacherOverview } from "./family-overview";
 import { NotificationWorkspace } from "./notification-workspace";
@@ -554,6 +555,7 @@ function Footer() {
           <Link href="/onboarding/parent">
             {hindi ? "अपनी ज़रूरत बताएँ" : appText("Tell us what you need")}
           </Link>
+          <Link href="/how-it-works">{appText("How it works")}</Link>
           <Link href="/support">
             {hindi ? "मदद और सुरक्षा सहायता" : appText("Help & safety support")}
           </Link>
@@ -1017,9 +1019,9 @@ function Teachers() {
               {learnerSearch.learners.map(row => <option key={row.id} value={row.id}>{row.alias}</option>)}
             </select>
             </div>
-            {learnerSearch.managed && learnerSearch.learner && <div className="search-space-picker"><label htmlFor="search-learning-space">{appText("Choose subject space")}</label><select id="search-learning-space" value={effectiveSubject} disabled={learnerSearch.transitioning||learnerSearch.spacesQuery.isFetching||!!learnerSearch.spacesQuery.error} onChange={e=>{const value=e.target.value;setSearchState({filters:{...filters,subject:value,language:learnerSearch.spaces.find(space=>space.subject===value)?.language||""}});learnerSearch.selectSpace(value);}}><option value="">{appText("Choose subject space")}</option>{learnerSearch.spaces.map(space=><option key={space.subject} value={space.subject}>{appCurriculum(space.subject)}</option>)}</select>
-              {learnerSearch.spacesQuery.isPending?<p role="status">{appText("Loading subject spaces…")}</p>:learnerSearch.spacesQuery.error?<p role="alert">{appError(learnerSearch.spacesQuery.error.message)} <RefreshButton label={appText("Reload student setup")} onClick={()=>learnerSearch.spacesQuery.refetch()}/></p>:!learnerSearch.spaces.length?<p>{appText("Create a subject space before searching for teachers for this learner.")}</p>:null}
-              <Link className="inline-link" href={(session?.account.role==="GUARDIAN"?"/dashboard/learning-preferences?learner=":"/onboarding/student?learner=")+learnerSearch.learner.id}>{appText("Manage subject spaces")}</Link>
+            {learnerSearch.managed && learnerSearch.learner && <div className="search-space-picker"><label htmlFor="search-learning-space">{appText("Choose subject")}</label><select id="search-learning-space" value={effectiveSubject} disabled={learnerSearch.transitioning||learnerSearch.spacesQuery.isFetching||!!learnerSearch.spacesQuery.error} onChange={e=>{const value=e.target.value;setSearchState({filters:{...filters,subject:value,language:learnerSearch.spaces.find(space=>space.subject===value)?.language||""}});learnerSearch.selectSpace(value);}}><option value="">{appText("Choose subject")}</option>{learnerSearch.spaces.map(space=><option key={space.subject} value={space.subject}>{appCurriculum(space.subject)}</option>)}</select>
+              {learnerSearch.spacesQuery.isPending?<p role="status">{appText("Loading subjects…")}</p>:learnerSearch.spacesQuery.error?<p role="alert">{appError(learnerSearch.spacesQuery.error.message)} <RefreshButton label={appText("Reload student setup")} onClick={()=>learnerSearch.spacesQuery.refetch()}/></p>:!learnerSearch.spaces.length?<p>{appText("Choose this child’s subjects before searching for teachers.")}</p>:null}
+              <Link className="inline-link" href={(session?.account.role==="GUARDIAN"?"/dashboard/learning-preferences?learner=":"/onboarding/student?learner=")+learnerSearch.learner.id}>{appText("Manage subjects")}</Link>
             </div>}
 
             </div>
@@ -1069,7 +1071,7 @@ function Teachers() {
                 }
               >
                 {appText("Share your criteria")} <ArrowRight size={18} />
-              </Link>) : <SharedButton disabled>{appText("Choose a subject space first")}</SharedButton>}
+              </Link>) : <SharedButton disabled>{appText("Choose a subject first")}</SharedButton>}
             </section>
           )}
         </TabsContent>
@@ -1472,7 +1474,7 @@ function Profile({ slug }: { slug: string }) {
     <p>{appText("Choose a learner with complete education details before choosing a teacher.")}</p>
     <Link className="button" href="/teachers">{appText("Back to teacher search")}</Link>
   </main>;
-  if(learnerBound && !profileSpaceReady) return <main className="container section"><State loading={learnerSearch.spacesQuery.isPending||learnerSearch.spacesQuery.isFetching}/><section className="care-card"><p>{appText("Choose a saved subject space before enquiring about this teacher.")}</p><Link className="button" href={"/teachers?learner="+learnerSearch.learner!.id}>{appText("Choose subject space")}</Link>{learnerSearch.spacesQuery.error&&<RefreshButton label={appText("Reload student setup")} onClick={()=>learnerSearch.spacesQuery.refetch()}/>}</section></main>;
+  if(learnerBound && !profileSpaceReady) return <main className="container section"><State loading={learnerSearch.spacesQuery.isPending||learnerSearch.spacesQuery.isFetching}/><section className="care-card"><p>{appText("Choose one of your child’s subjects before sending this teacher a request.")}</p><Link className="button" href={"/teachers?learner="+learnerSearch.learner!.id}>{appText("Choose subject")}</Link>{learnerSearch.spacesQuery.error&&<RefreshButton label={appText("Reload student setup")} onClick={()=>learnerSearch.spacesQuery.refetch()}/>}</section></main>;
   return (
     <main className="container section">
       <div className="profile-navigation">
@@ -3327,6 +3329,8 @@ function Routes() {
     <Home />
   ) : path === "/waitlist" ? (
     <WaitlistPage />
+  ) : path === "/how-it-works" ? (
+    <HowItWorks />
   ) : path === "/teachers" ? (
     <Teachers />
   ) : path.startsWith("/teachers/") ? (

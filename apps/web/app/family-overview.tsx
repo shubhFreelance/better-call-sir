@@ -107,7 +107,7 @@ export function FamilyOverview({ session }: { session: Session }) {
         <Kpi icon={Clock3} name={appText("Awaiting teacher reply")} value={count("PENDING", "PROPOSED")} tone={count("PENDING", "PROPOSED") ? "attention" : "default"} />
         <Kpi icon={CircleCheck} name={appText("Accepted by teachers")} value={count("ACCEPTED", "PROPOSAL_ACCEPTED")} />
         <Kpi icon={MessageCircle} name={appText("Open assisted searches")} value={h?.counts.openEnquiries ?? 0} />
-        <Kpi icon={GraduationCap} name={appText("Active arrangements")} value={h?.counts.activeArrangements ?? 0} />
+        <Kpi icon={GraduationCap} name={appText("Active tuitions")} value={h?.counts.activeArrangements ?? 0} />
       </dl>
       <ClassesSnapshot session={session} />
       <div className="family-overview-grid">
@@ -193,7 +193,7 @@ export function TeacherOverview({ session }: { session: Session }) {
         <Kpi icon={Send} name={appText("Enquiries received")} value={received} />
         <Kpi icon={Clock3} name={appText("Awaiting your reply")} value={count("PENDING")} tone={count("PENDING") ? "attention" : "default"} />
         <Kpi icon={CircleCheck} name={appText("Accepted enquiries")} value={count("ACCEPTED", "PROPOSAL_ACCEPTED")} />
-        <Kpi icon={GraduationCap} name={appText("Active arrangements")} value={h?.counts.activeArrangements ?? 0} />
+        <Kpi icon={GraduationCap} name={appText("Active tuitions")} value={h?.counts.activeArrangements ?? 0} />
         <Kpi icon={Eye} name={appText("Profile visits this month")} value={r?.summary.visitsMonth ?? 0} />
         <Kpi icon={MousePointerClick} name={appText("Sponsored clicks this month")} value={r?.summary.clicksMonth ?? 0} />
       </dl>

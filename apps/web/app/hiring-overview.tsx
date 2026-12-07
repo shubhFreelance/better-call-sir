@@ -238,7 +238,7 @@ export function HiringOverview({ session, summary = true }: { session: Session; 
               { name: teacher ? "Assisted enquiries" : "Assisted enquiries", value: data.counts.enquiries, Icon: ClipboardList, tone: "lavender" },
               { name: teacher ? "Awaiting your response" : "Open enquiries", value: teacher ? data.counts.pendingResponses : data.counts.openEnquiries, Icon: MessageCircle, tone: "teal" },
               { name: "Awaiting tuition start", value: data.counts.termsPending, Icon: CalendarCheck, tone: "ivory" },
-              { name: "Active arrangements", value: data.counts.activeArrangements, Icon: GraduationCap, tone: "warm" },
+              { name: guardian ? "Active tuitions" : "Active arrangements", value: data.counts.activeArrangements, Icon: GraduationCap, tone: "warm" },
             ].map(({ name, value, Icon, tone }) => (
               <div key={name} className={`overview-stat-card tone-${tone}`}>
                 <dt><span className="overview-stat-art" aria-hidden="true"><Icon size={27} /></span><span>{appText(name)}</span></dt>
@@ -267,12 +267,12 @@ export function HiringOverview({ session, summary = true }: { session: Session; 
                     <TabsTrigger value="ENQUIRIES" disabled={locked}>
                       {teacher
                         ? appText("Assigned enquiries")
-                        : appText("Enquiry progress")}
+                        : appText(guardian ? "Requests" : "Enquiry progress")}
                     </TabsTrigger>
                     <TabsTrigger value="ARRANGEMENTS" disabled={locked}>
                       {student
                         ? appText("Your teacher")
-                        : appText("Teaching arrangements")}
+                        : appText(guardian ? "Tuitions" : "Teaching arrangements")}
                     </TabsTrigger>
                   </TabsList>
                   <TabsContent value="ENQUIRIES">
@@ -282,7 +282,7 @@ export function HiringOverview({ session, summary = true }: { session: Session; 
                           ? appText("Review your assigned enquiries")
                           : student
                             ? appText("Your teacher search progress")
-                            : appText("Your teacher enquiries")}
+                            : appText("Your teacher requests")}
                         <span className="hiring-total">{appText("{0} total", [String(data.counts.enquiries)])}</span>
                       </h3>
                       {guardian &&
@@ -443,7 +443,7 @@ export function HiringOverview({ session, summary = true }: { session: Session; 
                     <h3>
                       {student
                         ? appText("Your teacher arrangements")
-                        : appText("Your teaching arrangements")}
+                        : appText(guardian ? "Your tuitions" : "Your teaching arrangements")}
                       <span className="hiring-total">{appText("{0} total", [String(data.counts.arrangements ?? data.arrangements.length)])}</span>
                     </h3>
                     <p className="care-help">{appText("Open an arrangement to confirm the tuition, see the first class date and track classes.")}</p>
