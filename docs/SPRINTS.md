@@ -1,5 +1,7 @@
 # Delivery board
 
+7 December 2026 - My children hub, Account group and six-item parent sidebar.
+
 7 December 2026 - Tuitions hub: one sidebar item and a four-step section strip across request, tuition and class pages.
 
 7 December 2026 - Get started guide: animated six-step journey and self-ticking checklist on the guardian overview; actionable empty states.

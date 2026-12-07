@@ -16,7 +16,8 @@ import { MyEvidenceViews } from "./evidence-views";
 import { StaffOverview } from "./staff-overview";
 import { TuitionRegister } from "./tuition-register";
 import { MyClasses, ClassesSnapshot } from "./my-classes";
-import { TuitionsTabs, tuitionPaths } from "./tuitions-tabs";
+import { SectionHub, parentGroupFor } from "./tuitions-tabs";
+import { MyChildren } from "./my-children";
 import { AdminOverview } from "./admin-overview";
 import { FamilyOverview, TeacherOverview } from "./family-overview";
 import { NotificationWorkspace } from "./notification-workspace";
@@ -2204,7 +2205,8 @@ function DashboardShell({
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const mobileNavButton = useRef<HTMLButtonElement>(null);
   const role = session?.account.role;
-  const inTuitions = role === "GUARDIAN" && tuitionPaths.includes(tab);
+  // Parent sidebar items that gather several pages stay highlighted on each of them.
+  const parentGroup = role === "GUARDIAN" ? parentGroupFor(tab) : undefined;
   const links: [string, string, LucideIcon][] = [
     ["/dashboard", "Overview", LayoutDashboard],
     ["/dashboard/notifications", "Notifications", ShieldCheck],
@@ -2248,14 +2250,14 @@ function DashboardShell({
           ],
         ]
       : []),
-    ...(["GUARDIAN", "STUDENT"].includes(role || "")
+    ...(role === "STUDENT"
       ? [
           [
             "/dashboard/learning-management",
             "Who manages learning?",
             Users,
           ] as [string, string, LucideIcon],
-          ["/dashboard/learners", role === "GUARDIAN" ? "Manage children & learners" : "Education profiles", GraduationCap] as [
+          ["/dashboard/learners", "Education profiles", GraduationCap] as [
             string,
             string,
             LucideIcon,
@@ -2278,11 +2280,10 @@ function DashboardShell({
       : []),
     ...(role === "GUARDIAN"
       ? ([
-          ["/dashboard/learning-preferences", "Learning preferences", Settings],
+          ["/dashboard/children", "My children", Users],
           ["/dashboard/tuitions", "Tuitions", BookOpen],
-          ["/dashboard/family", "Learners & access", ShieldCheck],
-          ["/dashboard/supported-students", "Supported students", Users],
-          ["/dashboard/privacy", "Privacy & data", ShieldCheck],
+          ["/teachers", "Find a teacher", Search],
+          ["/dashboard/privacy", "Account", ShieldCheck],
         ] as [string, string, LucideIcon][])
       : role === "TEACHER"
         ? ([
@@ -2378,6 +2379,7 @@ function DashboardShell({
     "/onboarding/student":"Your subjects and learning preferences",
     "/onboarding/guardian":"Your verification and consent checklist",
     "/dashboard/tuitions":"Requests, active tuitions and classes in one place",
+    "/dashboard/children":"Each child's details, subjects, login and decisions",
     "/dashboard/requests":"Shortlists, teacher replies and your choice",
     "/dashboard/arrangements":"Agreed tuition, help and replacement",
     "/dashboard/family":"Student invitations, devices and permissions",
@@ -2426,7 +2428,7 @@ function DashboardShell({
           aria-label={appText("Dashboard")}
         >
           {links.map(([href, label, Icon]) => (
-            <DashboardNavItem key={href} href={href} label={label} description={descriptions[href] || "Open this workspace"} Icon={Icon} active={tab === href || inTuitions && href === "/dashboard/tuitions"} />
+            <DashboardNavItem key={href} href={href} label={label} description={descriptions[href] || "Open this workspace"} Icon={Icon} active={tab === href || parentGroup?.nav === href} />
           ))}
         </nav>
         <div className="dashboard-mobile-nav" onKeyDown={event=>{if(event.key === "Escape" && mobileNavOpen){event.preventDefault();setMobileNavOpen(false);mobileNavButton.current?.focus();}}}>
@@ -2435,7 +2437,7 @@ function DashboardShell({
             variant="ghost"
             className="dashboard-mobile-trigger"
             aria-label={appText("Dashboard menu: {0}", [
-              appText(links.find(([href]) => href === tab)?.[1] || "Overview"),
+              appText(links.find(([href]) => href === tab || parentGroup?.nav === href)?.[1] || "Overview"),
             ])}
             aria-expanded={mobileNavOpen}
             aria-controls="dashboard-mobile-sections"
@@ -2445,7 +2447,7 @@ function DashboardShell({
               <small>{appText("Dashboard menu")}</small>
               <strong>
                 {appText(
-                  links.find(([href]) => href === tab)?.[1] ||
+                  links.find(([href]) => href === tab || parentGroup?.nav === href)?.[1] ||
                     appText("Overview"),
                 )}
               </strong>
@@ -2458,7 +2460,7 @@ function DashboardShell({
             hidden={!mobileNavOpen}
           >
             {links.map(([href, label, Icon]) => (
-              <DashboardNavItem key={href} href={href} label={label} description={descriptions[href] || "Open this workspace"} Icon={Icon} active={tab === href || inTuitions && href === "/dashboard/tuitions"} mobile onNavigate={() => setMobileNavOpen(false)} />
+              <DashboardNavItem key={href} href={href} label={label} description={descriptions[href] || "Open this workspace"} Icon={Icon} active={tab === href || parentGroup?.nav === href} mobile onNavigate={() => setMobileNavOpen(false)} />
             ))}
           </nav>
         </div>
@@ -2470,7 +2472,7 @@ function DashboardShell({
           </p>
         </div>
       </aside>
-      <section className="dashboard-content" key={tab}>{inTuitions && <TuitionsTabs tab={tab} />}{children}</section>
+      <section className="dashboard-content" key={tab}>{parentGroup && <SectionHub tab={tab} />}{children}</section>
     </main>
   );
 }
@@ -2506,6 +2508,7 @@ function DashboardPage({ tab }: { tab: string }) {
         "/dashboard/learning-choices",
         "/dashboard/learning-preferences",
         "/dashboard/tuitions",
+        "/dashboard/children",
         "/dashboard/guardian-details",
         "/dashboard/minimum-tuition",
         "/dashboard/evidence-views",
@@ -2555,6 +2558,7 @@ function DashboardPage({ tab }: { tab: string }) {
   if (session.account.role === "OPERATOR" && tab === "/dashboard") return <DashboardShell tab={tab}><DirectEnquiries session={session}/></DashboardShell>;
   if (session.account.studentSetupPending) return <main className="container narrow section"><StudentConnection session={session} onSessionChange={setSession} /></main>;
   if (tab === "/dashboard/classes") return <DashboardShell tab={tab}>{["GUARDIAN", "STUDENT", "INDEPENDENT_STUDENT", "TEACHER"].includes(session.account.role) ? <MyClasses session={session} /> : <Notice error>{appText("Classes are shown to families, students and teachers. Staff use the tuition register.")}</Notice>}</DashboardShell>;
+  if (tab === "/dashboard/children") return <DashboardShell tab={tab}>{session.account.role === "GUARDIAN" ? <MyChildren session={session} /> : <Notice error>{appText("This page is for parents and guardians.")}</Notice>}</DashboardShell>;
   if(tab === "/dashboard/tuitions") return <DashboardShell tab={tab}>{session.account.role === "GUARDIAN" ? <GuardianOnboarding session={session} onSessionChange={setSession} overviewOnly/> : <Notice error>{appText("Use a guardian account to create a tuition request.")}</Notice>}</DashboardShell>;
   if(tab === "/dashboard/learning-preferences" && session.account.role === "GUARDIAN") return <DashboardShell tab={tab}><GuardianLearningSpaces session={session}/></DashboardShell>;
   if(tab === "/dashboard/guardian-details" && session.account.role === "STUDENT") return <DashboardShell tab={tab}><StudentGuardianDetails session={session}/></DashboardShell>;

@@ -38,9 +38,9 @@ export function dashboardNavigationChecks() {
     await alive();
     await expect((await nav()).getByRole("link",{name:t("Notifications"),exact:true})).toHaveAttribute("aria-current","page");
     await expect((await nav()).locator('.dashboard-nav-item').filter({has:page.locator('a[href="/dashboard"]')}).locator(".dashboard-nav-disclosure")).toHaveAttribute("aria-expanded","true");
-    await (await nav()).getByRole("link",{name:t("Manage children & learners"),exact:true}).click();
-    await expect(page).toHaveURL(/dashboard\/learners$/);
-    await expect(page.locator(".learner-profiles")).toBeVisible();
+    await (await nav()).getByRole("link",{name:t("My children"),exact:true}).click();
+    await expect(page).toHaveURL(/dashboard\/children$/);
+    await expect(page.locator(".my-children")).toBeVisible();
     await expect(page.getByRole("main")).toHaveCount(1);
     await alive();
     await page.goBack();

@@ -1630,7 +1630,7 @@ test("phone access controls have comfortable tap targets and aligned actions at 
     expect(Math.abs(paired[0].width - paired[1].width)).toBeLessThan(1);
     expect(Math.abs(paired[0].height - paired[1].height)).toBeLessThan(1);
     const menu = page.getByRole("button", {
-      name: "Dashboard menu: Learners & access",
+      name: "Dashboard menu: My children",
       exact: true,
     });
     await expect(menu).toBeVisible();
@@ -1662,7 +1662,7 @@ test("mobile dashboard menu shows the current section and supports keyboard navi
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/dashboard/family");
   const menu = page.getByRole("button", {
-    name: "Dashboard menu: Learners & access",
+    name: "Dashboard menu: My children",
     exact: true,
   });
   await menu.focus();
@@ -1672,7 +1672,7 @@ test("mobile dashboard menu shows the current section and supports keyboard navi
     exact: true,
   });
   await expect(
-    navigation.getByRole("link", { name: "Learners & access", exact: true }),
+    navigation.getByRole("link", { name: "My children", exact: true }),
   ).toHaveAttribute("aria-current", "page");
   await expect(
     page.locator(".returning-account-notice").getByRole("link", { name: "Help & safety", exact: true }),
@@ -1693,7 +1693,7 @@ test("mobile dashboard menu shows the current section and supports keyboard navi
     page.getByRole("button", { name: "Dashboard menu: Overview", exact: true }),
   ).toBeVisible();
   await expect(
-    navigation.getByRole("link", { name: "Learners & access", exact: true }),
+    navigation.getByRole("link", { name: "My children", exact: true }),
   ).toBeHidden();
 });
 

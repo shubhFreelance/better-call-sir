@@ -1028,3 +1028,35 @@ test("get started guides a new guardian to the next step with an animated journe
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.locator(".get-started").screenshot({ path: "test-results/get-started-mobile.png" });
 });
+
+test("my children shows one card per child with what is missing and direct links", async ({ page }) => {
+  await mock(page, "GUARDIAN");
+  const base = { guardianId: crypto.randomUUID(), board: "CBSE", version: 1, studentAccessRevokedAt: null, schoolName: "Synthetic school", schoolSubjects: ["Maths", "Science"], educationStage: "SCHOOL", earlyYearsLevel: null, courseName: null, university: null, studyYear: null, guardianVerificationId: null, learningManagementVersion: 1 };
+  const mira = { ...base, id: ids.child, alias: "Mira", grade: 8, studentAccountId: crypto.randomUUID(), learningManagementMode: "SHARED" };
+  const kabir = { ...base, id: crypto.randomUUID(), alias: "Kabir", grade: 6, studentAccountId: null, learningManagementMode: "GUARDIAN_ONLY" };
+  await page.route("**/api/v1/children", (route) => route.fulfill({ json: { items: [mira, kabir] } }));
+  await page.route("**/api/v1/children/*/learning-spaces", (route) => route.fulfill({ json: { learner: {}, spaces: route.request().url().includes(ids.child) ? [{ subject: "Maths" }, { subject: "Science" }] : [], version: 1 } }));
+  await page.route("**/api/v1/tuition-classes", (route) => route.fulfill({ json: { items: [{ kind: "PLACEMENT", id: crypto.randomUUID(), state: "ONGOING", paused: false, confirmed: true, learnerName: "Mira", familyName: "Synthetic guardian", teacherName: "Rohan Verma", subject: "Maths", mode: "ONLINE", startedOn: "2026-11-01", closedAt: null, createdAt: new Date().toISOString(), monthlyPaise: 300000, monthsTaught: 2, estimatedEarnedPaise: null }], summary: { upcoming: 0, ongoing: 1, completed: 0, replaced: 0 }, earnings: null } }));
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto("/dashboard/children");
+  await expect(page.locator(".dashboard-nav-item.is-active").first()).toContainText("My children");
+  await expect(page.locator(".tuitions-hub a[aria-current=page]")).toContainText("All children");
+  const cards = page.locator(".my-child");
+  await expect(cards).toHaveCount(2);
+  const m = page.getByRole("article", { name: "Mira" }), k = page.getByRole("article", { name: "Kabir" });
+  await expect(m.locator(".status-badge")).toHaveText("Ready");
+  await expect(m).toContainText("1 ongoing · 0 upcoming");
+  await expect(m).toContainText("You decide together");
+  await expect(m).toContainText("Active");
+  await expect(k.locator(".status-badge")).toHaveText("Needs subjects");
+  await expect(k.getByRole("link", { name: "Subjects" })).toHaveAttribute("data-todo", "true");
+  await expect(k.getByRole("link", { name: "Subjects" })).toHaveAttribute("href", `/dashboard/learning-preferences?learner=${kabir.id}`);
+  await expect(k.getByRole("link", { name: "Find a teacher for Kabir" })).toHaveAttribute("href", `/teachers?learner=${kabir.id}`);
+  await expect(page.getByRole("link", { name: "Register a new child" })).toHaveAttribute("href", "/guardian-verification");
+  expect((await new AxeBuilder({ page }).include(".dashboard-content").analyze()).violations.filter((x) => ["serious", "critical"].includes(x.impact || ""))).toEqual([]);
+  await page.locator(".dashboard-content").screenshot({ path: "test-results/my-children.png" });
+  const labels = await page.getByRole("navigation", { name: "Dashboard", exact: true }).locator(".dashboard-nav-row > a").allTextContents();
+  expect(labels.map((l) => l.trim())).toEqual(["Overview", "Notifications", "My children", "Tuitions", "Find a teacher", "Account"]);
+  await page.setViewportSize({ width: 390, height: 900 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
