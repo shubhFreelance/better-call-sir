@@ -1,2 +1,3 @@
-import { dashboardNavigationChecks } from "../helpers/dashboard-navigation";
+import { dashboardNavigationChecks, teacherNavigationChecks } from "../helpers/dashboard-navigation";
 dashboardNavigationChecks();
+teacherNavigationChecks();

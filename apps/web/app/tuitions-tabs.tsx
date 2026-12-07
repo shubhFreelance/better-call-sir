@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import type React from "react";
-import { BookOpen, CalendarCheck, ClipboardList, GraduationCap, Handshake, KeyRound, LayoutGrid, PlusCircle, ShieldCheck, UserCog, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, BookOpen, CalendarCheck, ClipboardList, GraduationCap, Handshake, KeyRound, LayoutGrid, Megaphone, PlusCircle, ShieldCheck, UserCog, Users, type LucideIcon } from "lucide-react";
 import { useAppTranslation } from "./locale";
 
 type Section = [href: string, label: string, hint: string, icon: LucideIcon];
@@ -29,9 +29,26 @@ export const parentGroups: Group[] = [
 ];
 export const parentGroupFor = (tab: string) => parentGroups.find((g) => g.sections.some(([href]) => href === tab));
 
-export function SectionHub({ tab }: { tab: string }) {
+/** Teacher areas that gather pages which used to be separate sidebar items. */
+export const teacherGroups: Group[] = [
+  { nav: "/dashboard/enquiries", title: "Requests", description: "Families and adult students who want you to teach them.", icon: ClipboardList, numbered: false, sections: [
+    ["/dashboard/enquiries", "Requests to you", "Reply, suggest a time or decline", ClipboardList],
+    ["/dashboard/student-opportunities", "Open student posts", "Adult students looking for a teacher", GraduationCap],
+  ] },
+  { nav: "/dashboard/classes", title: "My tuitions", description: "Every tuition you teach, from confirmation to completed.", icon: BookOpen, numbered: false, sections: [
+    ["/dashboard/classes", "Classes", "Upcoming, ongoing and completed", CalendarCheck],
+    ["/dashboard/student-arrangements", "Adult student terms", "Confirm terms with adult students", Handshake],
+  ] },
+  { nav: "/dashboard/promotions", title: "Promote profile", description: "Reach more families and see how your promotions perform.", icon: Megaphone, numbered: false, sections: [
+    ["/dashboard/promotions", "Promote", "Packages and campaign review", Megaphone],
+    ["/dashboard/promotion-insights", "Insights", "Views and interested families", BarChart3],
+  ] },
+];
+export const teacherGroupFor = (tab: string) => teacherGroups.find((g) => g.sections.some(([href]) => href === tab));
+
+export function SectionHub({ tab, groups = parentGroups }: { tab: string; groups?: Group[] }) {
   const { appText } = useAppTranslation();
-  const group = parentGroupFor(tab);
+  const group = groups.find((g) => g.sections.some(([href]) => href === tab));
   if (!group) return null;
   const Icon = group.icon;
   return (

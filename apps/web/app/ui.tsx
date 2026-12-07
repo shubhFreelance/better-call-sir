@@ -16,7 +16,7 @@ import { MyEvidenceViews } from "./evidence-views";
 import { StaffOverview } from "./staff-overview";
 import { TuitionRegister } from "./tuition-register";
 import { MyClasses, ClassesSnapshot } from "./my-classes";
-import { SectionHub, parentGroupFor } from "./tuitions-tabs";
+import { SectionHub, parentGroupFor, teacherGroupFor, teacherGroups } from "./tuitions-tabs";
 import { MyChildren } from "./my-children";
 import { HowItWorks } from "./how-it-works";
 import { AdminOverview } from "./admin-overview";
@@ -2208,13 +2208,23 @@ function DashboardShell({
   const mobileNavButton = useRef<HTMLButtonElement>(null);
   const role = session?.account.role;
   // Parent sidebar items that gather several pages stay highlighted on each of them.
-  const parentGroup = role === "GUARDIAN" ? parentGroupFor(tab) : undefined;
-  const links: [string, string, LucideIcon][] = [
+  const parentGroup = role === "GUARDIAN" ? parentGroupFor(tab) : role === "TEACHER" ? teacherGroupFor(tab) : undefined;
+  // Teachers get a short list in priority order; grouped items open a section strip.
+  const links: [string, string, LucideIcon][] = role === "TEACHER" ? [
+    ["/dashboard", "Overview", LayoutDashboard],
+    ["/dashboard/enquiries", "Requests", ClipboardList],
+    ["/dashboard/classes", "My tuitions", BookOpen],
+    ["/dashboard/notifications", "Notifications", ShieldCheck],
+    ["/onboarding/teacher", "Profile & screening", Settings],
+    ["/dashboard/promotions", "Promote profile", Megaphone],
+    ["/dashboard/privacy", "Privacy & data", ShieldCheck],
+    ["/support", "Help & safety", LifeBuoy],
+  ] : [
     ["/dashboard", "Overview", LayoutDashboard],
     ["/dashboard/notifications", "Notifications", ShieldCheck],
-    ...(["STUDENT", "INDEPENDENT_STUDENT", "TEACHER"].includes(role || "") ? [["/dashboard/classes", "My classes", BookOpen] as [string, string, LucideIcon]] : []),
-    ...(["TEACHER","ADMIN"].includes(role||"")?[["/dashboard/promotion-insights","Promotion insights",BarChart3] as [string,string,LucideIcon]]:[]),
-    ...(["TEACHER","ADMIN"].includes(role||"")?[["/dashboard/promotions",role==="ADMIN"?"Sponsored placements":"Promote profile",Megaphone] as [string,string,LucideIcon]]:[]),
+    ...(["STUDENT", "INDEPENDENT_STUDENT"].includes(role || "") ? [["/dashboard/classes", "My classes", BookOpen] as [string, string, LucideIcon]] : []),
+    ...(role === "ADMIN"?[["/dashboard/promotion-insights","Promotion insights",BarChart3] as [string,string,LucideIcon]]:[]),
+    ...(role === "ADMIN"?[["/dashboard/promotions","Sponsored placements",Megaphone] as [string,string,LucideIcon]]:[]),
     ...(role === "INDEPENDENT_STUDENT" ? ([
       ["/dashboard/enquiries", "My enquiries", ClipboardList],
       ["/dashboard/student-arrangements", "Hiring & arrangements", Users],
@@ -2287,20 +2297,7 @@ function DashboardShell({
           ["/teachers", "Find a teacher", Search],
           ["/dashboard/privacy", "Account", ShieldCheck],
         ] as [string, string, LucideIcon][])
-      : role === "TEACHER"
-        ? ([
-            ["/dashboard/enquiries", "Assigned enquiries", ClipboardList],
-            [
-              "/dashboard/student-opportunities",
-              "Independent students",
-              GraduationCap,
-            ],
-            ["/dashboard/student-arrangements", "Student arrangements", Users],
-            ["/onboarding/teacher", "Teaching profile", Settings],
-            ["/onboarding/teacher#screening-evidence", "Evidence & screening", ShieldCheck],
-            ["/dashboard/privacy", "Privacy & data", ShieldCheck],
-          ] as [string, string, LucideIcon][])
-        : role === "ADMIN"
+      : role === "ADMIN"
           ? ([["/dashboard/admin", "Control console", Settings], ["/dashboard/admin?tab=staff", "Staff access", ShieldCheck]] as [
               string,
               string,
@@ -2474,7 +2471,7 @@ function DashboardShell({
           </p>
         </div>
       </aside>
-      <section className="dashboard-content" key={tab}>{parentGroup && <SectionHub tab={tab} />}{children}</section>
+      <section className="dashboard-content" key={tab}>{parentGroup && <SectionHub tab={tab} groups={role === "TEACHER" ? teacherGroups : undefined} />}{children}</section>
     </main>
   );
 }
@@ -2614,7 +2611,7 @@ function DashboardPage({ tab }: { tab: string }) {
         {tab === "/dashboard/student-arrangements" ? (
           <StudentArrangements session={session} hindi={hindi} />
         ) : tab === "/dashboard/student-opportunities" ? (
-          <><DirectEnquiries session={session}/><StudentOpportunities session={session} hindi={hindi} /></>
+          <>{session.account.role !== "TEACHER" && <DirectEnquiries session={session}/>}<StudentOpportunities session={session} hindi={hindi} /></>
         ) : (
           <StudentSupporters session={session} hindi={hindi} />
         )}
@@ -2690,7 +2687,7 @@ function DashboardPage({ tab }: { tab: string }) {
         )}
         {session.account.role === "ADMIN" && tab === "/dashboard" && <PromotionPerformanceCard session={session}/>}
         <DirectEnquiries session={session}/>
-        {session.account.role === "TEACHER" && <section className="care-card teacher-opportunities-panel"><StudentOpportunities session={session} hindi={hindi} embedded/></section>}
+        {session.account.role === "TEACHER" && tab === "/dashboard" && <section className="care-card teacher-opportunities-panel"><StudentOpportunities session={session} hindi={hindi} embedded/></section>}
         <HiringOverview
           key={`${session.account.id}:${session.account.role}`}
           session={session}

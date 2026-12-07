@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import { dashboard } from "./dashboard-redesign";
 import { chooseHindi } from "./hindi";
 import { translateText } from "../../apps/web/app/locale";
@@ -63,5 +64,29 @@ export function dashboardNavigationChecks() {
     await expect(page.locator('.returning-account-notice a[href="/support"]')).toBeVisible();
     await expect(page.locator(".returning-account-notice")).toBeVisible();
     await expect(page.locator(".returning-account-notice")).not.toContainText("This email is already registered");
+  });
+}
+
+export function teacherNavigationChecks() {
+  test("teacher sidebar has eight items in priority order and grouped pages share a section strip", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await dashboard(page, "TEACHER");
+    await page.route("**/api/v1/student-opportunities**", route => route.fulfill({ json: { items: [], nextCursor: null } }));
+    await page.goto("/dashboard");
+    const nav = page.locator(".dashboard-desktop-nav");
+    await expect(nav.locator(".dashboard-nav-row > a")).toHaveCount(8);
+    expect(await nav.locator(".dashboard-nav-row > a").evaluateAll(links => links.map(a => a.getAttribute("aria-label")))).toEqual(["Overview", "Requests", "My tuitions", "Notifications", "Profile & screening", "Promote profile", "Privacy & data", "Help & safety"]);
+    await nav.getByRole("link", { name: "Requests", exact: true }).click();
+    await expect(page).toHaveURL(/dashboard\/enquiries$/);
+    const hub = page.locator(".tuitions-hub");
+    await expect(hub.getByRole("heading", { name: "Requests", exact: true })).toBeVisible();
+    await hub.getByRole("link", { name: /Open student posts/ }).click();
+    await expect(page).toHaveURL(/dashboard\/student-opportunities$/);
+    await expect(nav.getByRole("link", { name: "Requests", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(page.locator(".direct-inbox")).toHaveCount(0);
+    await page.screenshot({ path: "test-results/teacher-nav.png", style: "nextjs-portal{display:none!important}" });
+    await nav.getByRole("link", { name: "My tuitions", exact: true }).click();
+    await expect(hub.getByRole("link", { name: /Adult student terms/ })).toBeVisible();
+    expect((await new AxeBuilder({ page }).include(".tuitions-hub").include(".dashboard-sidebar").analyze()).violations).toEqual([]);
   });
 }
