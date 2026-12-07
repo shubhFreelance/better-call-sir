@@ -912,7 +912,7 @@ test("tuition managers see the tuition register with stages, a recorded contact 
   await expect(reg.locator(".admin-kpi")).toHaveCount(5);
   await expect(reg.locator(".tuition-register-row")).toHaveCount(2);
   await expect(reg.locator(".tuition-register-row").nth(1)).toContainText("Adult student");
-  await reg.getByRole("button", { name: "Started", exact: true }).click();
+  await reg.getByRole("button", { name: "Ongoing", exact: true }).click();
   await expect.poll(() => stages.at(-1)).toBe("STARTED");
   const row = reg.locator(".tuition-register-row").first();
   await row.getByRole("button", { name: "Open record" }).click();

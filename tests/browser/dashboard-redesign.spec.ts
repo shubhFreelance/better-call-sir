@@ -136,11 +136,11 @@ for (const hi of [false, true]) {
         ).toBeVisible();
       if (["GUARDIAN", "STUDENT", "TEACHER"].includes(role)) {
         await expect(page.locator(".family-kpis .admin-kpi")).toHaveCount(6);
-        await expect(page.locator(".family-overview .admin-queue")).toHaveCount(role === "TEACHER" ? 4 : 3);
+        await expect(page.locator(".family-overview .admin-queue")).toHaveCount(role === "TEACHER" ? 5 : 4);await expect(page.locator(".family-overview .classes-snapshot")).toHaveCount(1);
         await expect(page.locator(".overview-stat-card")).toHaveCount(0);
       } else if (role === "ADMIN") {
         await expect(page.locator(".admin-kpi")).toHaveCount(6);
-        await expect(page.locator(".admin-queue")).toHaveCount(3);
+        await expect(page.locator(".admin-queues .admin-queue")).toHaveCount(3);await expect(page.locator(".classes-snapshot")).toHaveCount(1);
         await expect(page.locator(".admin-kpi").first()).toHaveCSS("background-color", "rgb(255, 255, 255)");
       } else if (role === "INDEPENDENT_STUDENT") {
         await expect(page.locator(".independent-profile .overview-card-art")).toHaveCount(1);

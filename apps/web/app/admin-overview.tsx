@@ -60,6 +60,25 @@ export function QueueChart({ title, rows, href, action }: { title: string; rows:
     </section>
   );
 }
+type Register = components["schemas"]["TuitionRegisterPage"];
+/** Tuitions across all regions as classes: upcoming, ongoing and completed, with a path to the register. */
+function StaffClasses({ session }: { session: Session }) {
+  const { appText } = useAppTranslation();
+  const q = useQuery({ queryKey: ["tuition-register-summary", session.account.id], queryFn: ({ signal }) => api<Register>("/staff/tuitions?limit=1", { signal }), retry: false, refetchOnWindowFocus: false });
+  const s = q.data?.summary;
+  return (
+    <section className="admin-queue classes-snapshot" aria-labelledby="staff-classes-title">
+      <header><h3 id="staff-classes-title">{appText("Tuition classes")}</h3><Link className="admin-queue-link" href="/dashboard/tuition-register">{appText("Open tuition register")}<ArrowRight size={14} aria-hidden="true" /></Link></header>
+      {q.error && <Notice error>{appText("Classes could not be loaded.")}</Notice>}
+      {s && <dl className="classes-snapshot-stats">
+        <div data-state="UPCOMING"><dt>{appText("Upcoming")}</dt><dd>{s.awaiting + s.confirmed}</dd></div>
+        <div data-state="ONGOING"><dt>{appText("Ongoing")}</dt><dd>{s.started + s.paused}</dd></div>
+        <div data-state="COMPLETED"><dt>{appText("Completed")}</dt><dd>{s.closed}</dd></div>
+        <div data-state="MONEY"><dt>{appText("Awaiting confirmation")}</dt><dd>{s.awaiting}</dd></div>
+      </dl>}
+    </section>
+  );
+}
 function Governance({ o }: { o: Operations }) {
   const { appText } = useAppTranslation();
   const rows: [string, number, string][] = [
@@ -117,6 +136,7 @@ export function AdminOverview({ session }: { session: Session }) {
             <Kpi icon={UserCheck} name={appText("Teachers waiting for screening")} value={submitted} tone={submitted ? "attention" : "default"} />
             <Kpi icon={LifeBuoy} name={appText("Open support cases")} value={o.openSupport} tone={o.openSupport ? "attention" : "default"} />
           </dl>
+          <StaffClasses session={session} />
           <div className="admin-queues">
             <QueueChart title="Enquiry & matching queues" href="/dashboard/matching" action="Review matching"
               rows={o.requests.map((r) => ({ label: `${appText(label(r.status))} · ${appText(r.matchStatus.toLowerCase().replaceAll("_", " "))}`, count: r.count }))} />

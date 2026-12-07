@@ -7739,3 +7739,37 @@ html body .student-current-management .learning-management-badge {display:inline
 html body .student-welcome .student-welcome-main section.wizard-card.student-setup-form {border:1px solid #E2E5D6;box-shadow:0 1px 2px rgba(3,79,70,.04);}
 html body .student-education-review .learner-education-summary {display:grid;gap:2px;}
 html body .student-education-review .learner-education-summary > * {margin:0;line-height:1.6;}
+
+/* Classes: overview snapshot, tracker page and rows */
+html body .classes-snapshot {margin:0 0 16px;}
+.classes-snapshot > header {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.classes-snapshot-body {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px;align-items:start;}
+.classes-snapshot-stats {display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin:0;}
+.classes-snapshot-stats > div {padding:12px 14px;border-radius:12px;border:1px solid #E2E5D6;background:#FFFFFF;}
+.classes-snapshot-stats > div[data-state=UPCOMING] {background:#F8EDFF;border-color:#E6CCF5;}
+.classes-snapshot-stats > div[data-state=ONGOING] {background:#EEF5F3;border-color:#CFE3DC;}
+.classes-snapshot-stats > div[data-state=MONEY] {background:#FFFFEB;}
+.classes-snapshot-stats dt {color:#52655F;font-size:12px;font-weight:600;}
+.classes-snapshot-stats dd {margin:4px 0 0;color:#034F46;font-size:22px;font-weight:700;line-height:1.2;}
+.classes-snapshot-next h4 {margin:0 0 8px;color:#034F46;font-size:13px;}
+.class-list {display:grid;gap:0;margin:0;padding:0;list-style:none;}
+.class-list > .class-row + .class-row {border-top:1px solid #ECEEE2;}
+.class-row {display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 0;}
+.my-classes .class-list {border:1px solid #E2E5D6;border-radius:14px;background:#FFFFFF;padding:0 16px;}
+.my-classes .class-row {padding:14px 0;}
+.class-row-avatar {display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#F0D7FF;color:#034F46;font-weight:700;}
+.class-row[data-state=ONGOING] .class-row-avatar {background:#D6EDE6;}
+.class-row[data-state=COMPLETED] .class-row-avatar,.class-row[data-state=REPLACED] .class-row-avatar {background:#ECEEE2;}
+.class-row-main {display:grid;gap:1px;min-width:0;}
+.class-row-main strong {color:#034F46;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.class-row-main small {color:#52655F;font-size:12px;}
+.class-row-main .class-row-when {color:#034F46;font-weight:600;}
+.class-row-side {display:grid;justify-items:end;gap:4px;text-align:right;}
+.class-row-side .status-badge {white-space:nowrap;}
+.class-row-fee {color:#034F46;font-size:13px;font-weight:700;}
+.class-row-side small {color:#52655F;font-size:12px;}
+.my-classes .my-classes-kpis {grid-template-columns:repeat(auto-fit,minmax(160px,1fr));}
+.my-classes-note {margin:0;color:#52655F;font-size:12px;}
+.my-classes .status-filters {margin:4px 0;}
+@media(max-width:900px){.classes-snapshot-body {grid-template-columns:minmax(0,1fr);}}
+@media(max-width:520px){.class-row {grid-template-columns:36px minmax(0,1fr);}.class-row-side {grid-column:2;justify-items:start;text-align:left;}}

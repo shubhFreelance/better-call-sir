@@ -10,6 +10,7 @@ import { useAppTranslation } from "./locale";
 import { educationLabel } from "./learner-education";
 import { Kpi } from "./admin-overview";
 import { PageBanner } from "../components/ui/page-banner";
+import { ClassesSnapshot } from "./my-classes";
 import { RefreshButton } from "../components/ui/refresh-button";
 import { FilterButton } from "../components/ui/filter-button";
 import { StatusBadge } from "../components/ui/status-controls";
@@ -106,6 +107,7 @@ export function FamilyOverview({ session }: { session: Session }) {
         <Kpi icon={MessageCircle} name={appText("Open assisted searches")} value={h?.counts.openEnquiries ?? 0} />
         <Kpi icon={GraduationCap} name={appText("Active arrangements")} value={h?.counts.activeArrangements ?? 0} />
       </dl>
+      <ClassesSnapshot session={session} />
       <div className="family-overview-grid">
         <OutcomeCard counts={counts} href={enquiriesHref} action="Open enquiries & teacher choices" />
         <section className="admin-queue family-learners">
@@ -193,6 +195,7 @@ export function TeacherOverview({ session }: { session: Session }) {
         <Kpi icon={Eye} name={appText("Profile visits this month")} value={r?.summary.visitsMonth ?? 0} />
         <Kpi icon={MousePointerClick} name={appText("Sponsored clicks this month")} value={r?.summary.clicksMonth ?? 0} />
       </dl>
+      <ClassesSnapshot session={session} />
       <div className="teacher-overview-top">
         <section className="admin-queue teacher-reach">
           <header>

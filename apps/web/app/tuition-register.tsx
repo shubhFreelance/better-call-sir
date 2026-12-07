@@ -20,11 +20,11 @@ type Detail = components["schemas"]["TuitionRegisterDetail"];
 type Contacts = components["schemas"]["TuitionContacts"];
 type Stage = Item["stage"];
 const stages: Record<Stage, { label: string; tone: "warning" | "accent" | "success" | "neutral"; icon: LucideIcon }> = {
-  AWAITING: { label: "Awaiting confirmation", tone: "warning", icon: Clock3 },
-  CONFIRMED: { label: "Confirmed", tone: "accent", icon: Handshake },
-  STARTED: { label: "Started", tone: "success", icon: CircleCheck },
+  AWAITING: { label: "Upcoming · awaiting confirmation", tone: "warning", icon: Clock3 },
+  CONFIRMED: { label: "Upcoming · confirmed", tone: "accent", icon: Handshake },
+  STARTED: { label: "Ongoing", tone: "success", icon: CircleCheck },
   PAUSED: { label: "Paused", tone: "warning", icon: CirclePause },
-  CLOSED: { label: "Closed", tone: "neutral", icon: Archive },
+  CLOSED: { label: "Completed", tone: "neutral", icon: Archive },
 };
 // Plain-language names for the recorded actions staff are most likely to meet; anything else falls back to its code.
 const actions: Record<string, string> = {

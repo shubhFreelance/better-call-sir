@@ -15,6 +15,7 @@ import {ServiceFollowups} from "./service-followups";
 import { MyEvidenceViews } from "./evidence-views";
 import { StaffOverview } from "./staff-overview";
 import { TuitionRegister } from "./tuition-register";
+import { MyClasses, ClassesSnapshot } from "./my-classes";
 import { AdminOverview } from "./admin-overview";
 import { FamilyOverview, TeacherOverview } from "./family-overview";
 import { NotificationWorkspace } from "./notification-workspace";
@@ -2205,6 +2206,7 @@ function DashboardShell({
   const links: [string, string, LucideIcon][] = [
     ["/dashboard", "Overview", LayoutDashboard],
     ["/dashboard/notifications", "Notifications", ShieldCheck],
+    ...(["GUARDIAN", "STUDENT", "INDEPENDENT_STUDENT", "TEACHER"].includes(role || "") ? [["/dashboard/classes", "My classes", BookOpen] as [string, string, LucideIcon]] : []),
     ...(["TEACHER","ADMIN"].includes(role||"")?[["/dashboard/promotion-insights","Promotion insights",BarChart3] as [string,string,LucideIcon]]:[]),
     ...(["TEACHER","ADMIN"].includes(role||"")?[["/dashboard/promotions",role==="ADMIN"?"Sponsored placements":"Promote profile",Megaphone] as [string,string,LucideIcon]]:[]),
     ...(role === "INDEPENDENT_STUDENT" ? ([
@@ -2389,6 +2391,7 @@ function DashboardShell({
     "/dashboard/review":"Evidence, screening and approval decisions",
     "/dashboard/evidence-views":"Guardian report scans you opened, with time and browser",
     "/dashboard/tuition-register":"Who teaches whom, with every confirmation recorded",
+    "/dashboard/classes":"Upcoming, ongoing and completed classes",
     "/dashboard/matching":"Review and publish suitable teacher options",
     "/dashboard/student-enquiries":"Review adult-student requests",
     "/dashboard/support":"Safety, disputes and replacement cases",
@@ -2551,6 +2554,7 @@ function DashboardPage({ tab }: { tab: string }) {
   if (tab === "/dashboard/tuition-register") return <DashboardShell tab={tab}>{["ADMIN", "TUITION_MANAGER"].includes(session.account.role) ? <TuitionRegister session={session} /> : <Notice error>{appText("This page is for staff who manage tuitions.")}</Notice>}</DashboardShell>;
   if (session.account.role === "OPERATOR" && tab === "/dashboard") return <DashboardShell tab={tab}><DirectEnquiries session={session}/></DashboardShell>;
   if (session.account.studentSetupPending) return <main className="container narrow section"><StudentConnection session={session} onSessionChange={setSession} /></main>;
+  if (tab === "/dashboard/classes") return <DashboardShell tab={tab}>{["GUARDIAN", "STUDENT", "INDEPENDENT_STUDENT", "TEACHER"].includes(session.account.role) ? <MyClasses session={session} /> : <Notice error>{appText("Classes are shown to families, students and teachers. Staff use the tuition register.")}</Notice>}</DashboardShell>;
   if(tab === "/dashboard/tuitions") return <DashboardShell tab={tab}>{session.account.role === "GUARDIAN" ? <GuardianOnboarding session={session} onSessionChange={setSession} overviewOnly/> : <Notice error>{appText("Use a guardian account to create a tuition request.")}</Notice>}</DashboardShell>;
   if(tab === "/dashboard/learning-preferences" && session.account.role === "GUARDIAN") return <DashboardShell tab={tab}><GuardianLearningSpaces session={session}/></DashboardShell>;
   if(tab === "/dashboard/guardian-details" && session.account.role === "STUDENT") return <DashboardShell tab={tab}><StudentGuardianDetails session={session}/></DashboardShell>;
@@ -2622,6 +2626,7 @@ function DashboardPage({ tab }: { tab: string }) {
   if (session.account.role === "INDEPENDENT_STUDENT")
     return (
       <DashboardShell tab={tab}>
+        {tab === "/dashboard" && <ClassesSnapshot session={session} />}
         {["/dashboard","/dashboard/enquiries","/dashboard/student-enquiries"].includes(tab) && <DirectEnquiries session={session}/>}
         {tab === "/dashboard/enquiries" ||
         tab === "/dashboard/student-enquiries" ? (
