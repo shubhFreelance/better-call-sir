@@ -1413,6 +1413,14 @@ test('guardian and student share owned learner spaces with concurrency and subje
  const unlinked=await db.child.create({data:{guardianId:linkedChild.guardianId,alias:'Synthetic unlinked learner',grade:6,board:'CBSE',schoolName:'Synthetic school',schoolSubjects:['Maths']}});
  const unlinkedPath='/children/'+unlinked.id+'/learning-spaces';assert.equal((await g.call(unlinkedPath,{...body,educationVersion:unlinked.version})).status,201);assert.equal((await g.call(unlinkedPath)).data.spaces[0].subject,'Maths');assert.equal((await s.call(unlinkedPath)).status,404);
 });
+test('a guardian request for a subject the child has not saved adds it to their subjects once, in step with the student setup',async()=>{
+ const {g,s:student,linkedChild}=await educationActors(false),path='/children/'+linkedChild.id+'/learning-spaces',body={...intake({childId:linkedChild.id}),alias:linkedChild.alias,schoolName:linkedChild.schoolName!,schoolSubjects:linkedChild.schoolSubjects,discoveryMethod:'ASSISTED',subject:'Science',language:'Hindi'};
+ assert.deepEqual((await g.call(path)).data.spaces,[]);
+ const first=await g.call('/requests',body);assert.equal(first.status,201,JSON.stringify(first.data));
+ assert.deepEqual((await g.call(path)).data.spaces,[{subject:'Science',language:'Hindi'}]);assert.deepEqual((await student.call('/onboarding/student/context')).data.progress.draft.spaces,[{subject:'Science',language:'Hindi'}]);
+ assert.equal(await db.audit.count({where:{aggregateId:linkedChild.id,action:'LEARNER_SPACES_SAVED'}}),1);
+ assert.equal((await g.call('/requests',{...body,language:'English'})).status,201);assert.deepEqual((await g.call(path)).data.spaces,[{subject:'Science',language:'Hindi'}]);
+});
 test('student subject spaces retain independent preferences and reject duplicate subjects without changing authority',async()=>{
  const {s,linkedChild}=await educationActors(false),path='/onboarding/student/confirmations';
  const before=await db.child.findUniqueOrThrow({where:{id:linkedChild.id}});

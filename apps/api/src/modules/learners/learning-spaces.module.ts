@@ -3,7 +3,7 @@ import {z} from 'zod';
 import {AppService,PersistenceModule,HttpRequest,uuid,version,parse,fail} from '../../shared';
 import {learningAuthority} from './learning-management';
 import {learnerProjection} from './learners.module';
-import {learnerSpaces,spacesSchema} from './learning-spaces';
+import {learnerSpaces,spacesSchema,storeSpaces} from './learning-spaces';
 @Controller('api/v1')
 class LearningSpacesController {
  constructor(@Inject(AppService) private readonly service:AppService){}
@@ -17,8 +17,7 @@ class LearningSpacesController {
    const child=await learningAuthority(db,this.service,actor,id,true);
    if(child.learningSpacesVersion!==data.expectedVersion||child.version!==data.educationVersion)fail(409,'CONFLICT','The learner or subject spaces changed. Reload and review them again.');
    if(!learnerProjection(child).enquiryEligible)fail(409,'EDUCATION_INCOMPLETE','Complete the learner education details before saving subject spaces.');
-   const updated=await db.child.update({where:{id},data:{learningSpaces:data.spaces,learningSpacesVersion:{increment:1}}});
-   if(child.studentAccountId){const progress=await db.onboardingProgress.findUnique({where:{accountId_kind:{accountId:child.studentAccountId,kind:'STUDENT'}}});if(progress)await db.onboardingProgress.update({where:{id:progress.id},data:{draft:{...(progress.draft as object),spaces:data.spaces,subjects:data.spaces.map(s=>s.subject)},version:{increment:1}}});}
+   const updated=await storeSpaces(db,child,data.spaces);
    await this.service.audit(db,actor,req,'LEARNER_SPACES_SAVED',id,'Family member confirmed subject-specific learning preferences');
    return {learner:learnerProjection(updated),spaces:data.spaces,version:updated.learningSpacesVersion};
   },db=>learningAuthority(db,this.service,actor,id,true));

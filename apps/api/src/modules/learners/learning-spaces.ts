@@ -17,4 +17,11 @@ export async function requireLearningSpace(db:DB,child:Child,subject?:string) {
  return space;
 }
 
+/** Saves a learner's subject spaces and keeps a linked student's setup draft in step. */
+export async function storeSpaces(db:DB,child:Child,spaces:z.infer<typeof spacesSchema>){
+ const updated=await db.child.update({where:{id:child.id},data:{learningSpaces:spaces,learningSpacesVersion:{increment:1}}});
+ if(child.studentAccountId){const progress=await db.onboardingProgress.findUnique({where:{accountId_kind:{accountId:child.studentAccountId,kind:'STUDENT'}}});if(progress)await db.onboardingProgress.update({where:{id:progress.id},data:{draft:{...(progress.draft as object),spaces,subjects:spaces.map(s=>s.subject)},version:{increment:1}}});}
+ return updated;
+}
+
 export function legacyChild<T extends {learningSpaces:unknown;learningSpacesVersion:number}>({learningSpaces,learningSpacesVersion,...child}:T){return child;}
