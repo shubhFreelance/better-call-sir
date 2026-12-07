@@ -11,6 +11,7 @@ import { educationLabel } from "./learner-education";
 import { Kpi } from "./admin-overview";
 import { PageBanner } from "../components/ui/page-banner";
 import { ClassesSnapshot } from "./my-classes";
+import { GetStarted } from "./get-started";
 import { RefreshButton } from "../components/ui/refresh-button";
 import { FilterButton } from "../components/ui/filter-button";
 import { StatusBadge } from "../components/ui/status-controls";
@@ -89,6 +90,7 @@ export function FamilyOverview({ session }: { session: Session }) {
     <div className="family-overview">
       <PageBanner icon={House} title={appText(guardian ? "Parent or Guardian Dashboard" : "Your student dashboard")}
         description={appText(guardian ? "Welcome, {0}. Your learners, teacher enquiries and tuition arrangements at a glance." : "Welcome, {0}. Your teacher enquiries and learning arrangements at a glance.", [name])} />
+      {guardian && <GetStarted session={session} />}
       <div className="admin-overview-bar">
         <p>{h ? <>{appText("Current records · Updated")} {when(h.asOf, appLocale)} {appText("IST")}</> : appText("Loading current records…")}</p>
         <div>

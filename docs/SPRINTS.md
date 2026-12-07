@@ -1,5 +1,7 @@
 # Delivery board
 
+7 December 2026 - Get started guide: animated six-step journey and self-ticking checklist on the guardian overview; actionable empty states.
+
 7 December 2026 - Tuition requests section: house select, fact tiles, step strip, white icon cards.
 
 7 December 2026 - Learners & student access redesign, shared house-style learner select, 5 devices per page.

@@ -299,7 +299,10 @@ export function TuitionRequests({
             </Link>
           </Notice>
         ) : (
-          <p>{appText("No requests yet. Tell us what your family needs.")}</p>
+          <div className="tuition-empty">
+            <p>{appText("No requests yet. Find a teacher and send a request, or let us shortlist teachers for you.")}</p>
+            <FilterButton asChild accent><Link href="/teachers">{appText("Find a teacher")}</Link></FilterButton>
+          </div>
         )}
       </section>
       {request && (

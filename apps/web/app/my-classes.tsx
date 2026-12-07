@@ -132,7 +132,10 @@ export function MyClasses({ session }: { session: Session }) {
           <StatusFilters label={appText("Class state")} value={tab} onChange={setTab}
             options={[{ value: "UPCOMING" as const, label: appText("Upcoming ({0})", [String(d.summary.upcoming)]) }, { value: "ONGOING" as const, label: appText("Ongoing ({0})", [String(d.summary.ongoing)]) }, { value: "COMPLETED" as const, label: appText("Completed ({0})", [String(d.summary.completed + d.summary.replaced)]) }]} />
           {items.length ? <ul className="class-list">{items.map((i) => <ClassRow key={i.id} item={i} role={session.account.role} />)}</ul>
-            : <p className="staff-empty">{appText(tab === "UPCOMING" ? "No classes are waiting to start." : tab === "ONGOING" ? "No classes are running right now." : "No classes have finished yet.")}</p>}
+            : <div className="staff-empty my-classes-empty">
+                <p>{appText(!d.items.length ? (teacher ? "No classes yet. They appear here once you accept an enquiry." : "No classes yet. A class appears here once a teacher accepts your request.") : tab === "UPCOMING" ? "No classes are waiting to start." : tab === "ONGOING" ? "No classes are running right now." : "No classes have finished yet.")}</p>
+                {!d.items.length && <Link className="inline-link" href={teacher ? "/dashboard/enquiries" : "/teachers"}>{appText(teacher ? "Review enquiries" : "Find a teacher")}<ArrowRight size={14} aria-hidden="true" /></Link>}
+              </div>}
         </>
       )}
     </section>

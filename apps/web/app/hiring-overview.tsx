@@ -450,16 +450,17 @@ export function HiringOverview({ session, summary = true }: { session: Session; 
                     </div><InfoTooltip label={appText("About monthly hiring")} items={[appText("Mutual monthly confirmation does not confirm service start, attendance or payment.")]}/></header>
                     {!data.arrangements.length ? (
                       <section className="hiring-empty-state">
-                        <h4>{appText("No arrangement recorded yet")}</h4>
+                        <h4>{appText(teacher ? "No arrangement recorded yet" : "No tuition yet")}</h4>
                         <p>
                           {teacher
                             ? appText(
                                 "Your assigned enquiries are the next place to review.",
                               )
                             : appText(
-                                "Find a suitable teacher and review your enquiry progress.",
+                                "A tuition appears here once a teacher accepts your request. Start by finding a teacher.",
                               )}
                         </p>
+                        {!teacher && <Link className="inline-link" href="/teachers">{appText("Find a teacher")}<ArrowRight size={14} aria-hidden="true" /></Link>}
                       </section>
                     ) : (
                       <div className="hiring-enquiry-list hiring-arrangement-list">

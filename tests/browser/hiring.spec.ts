@@ -985,3 +985,40 @@ test("my classes shows upcoming, ongoing and completed tuitions for families and
   await page.setViewportSize({ width: 390, height: 900 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("get started guides a new guardian to the next step with an animated journey", async ({ page }) => {
+  await mock(page, "GUARDIAN");
+  const child = { id: ids.child, guardianId: crypto.randomUUID(), alias: "Mira", grade: 8, board: "CBSE", studentAccountId: null, version: 1, studentAccessRevokedAt: null, schoolName: "Synthetic school", schoolSubjects: ["Maths"], educationStage: "SCHOOL", earlyYearsLevel: null, courseName: null, university: null, studyYear: null, guardianVerificationId: null, learningManagementMode: "GUARDIAN_ONLY", learningManagementVersion: 1 };
+  await page.route("**/api/v1/children", (route) => route.fulfill({ json: { items: [child] } }));
+  await page.route("**/api/v1/guardian-verifications?limit=50", (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
+  await page.route(`**/api/v1/children/${ids.child}/learning-spaces`, (route) => route.fulfill({ json: { learner: {}, spaces: [], version: 0 } }));
+  await page.route("**/api/v1/tuition-classes", (route) => route.fulfill({ json: { items: [], summary: { upcoming: 0, ongoing: 0, completed: 0, replaced: 0 }, earnings: null } }));
+  await page.route("**/api/v1/direct-enquiries?**", (route) => route.fulfill({ json: { items: [], counts: {}, nextCursor: null } }));
+  await page.addInitScript(() => { if (!sessionStorage.getItem("guide-reset")) { localStorage.removeItem("bcs.get-started.hidden"); sessionStorage.setItem("guide-reset", "1"); } });
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto("/dashboard");
+  const guide = page.locator(".get-started");
+  await expect(guide.getByRole("heading", { name: "Get started" })).toBeVisible();
+  await expect(guide.locator(".get-started-list li")).toHaveCount(6);
+  await expect(guide.locator(".get-started-list li[data-state=done]")).toHaveCount(3);
+  const current = guide.locator(".get-started-list li[data-state=current]");
+  await expect(current).toContainText("Choose subjects");
+  await expect(current.getByRole("link", { name: "Choose Mira's subjects" })).toHaveAttribute("href", `/dashboard/learning-preferences?learner=${ids.child}`);
+  await expect(guide.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "3");
+  // The journey plays through and settles on the current step.
+  await expect(guide.locator(".journey-node[data-current]")).toContainText("Choose subjects");
+  await expect(guide.locator(".journey")).toHaveAttribute("data-settled", "true", { timeout: 15000 });
+  await expect(guide.locator(".journey-caption")).toContainText("Step 3");
+  await expect(guide.locator(".get-started-error")).toHaveCount(0);
+  expect((await new AxeBuilder({ page }).include(".get-started").analyze()).violations.filter((x) => ["serious", "critical"].includes(x.impact || ""))).toEqual([]);
+  await guide.screenshot({ path: "test-results/get-started.png" });
+  await guide.getByRole("button", { name: "Hide" }).click();
+  await expect(page.locator(".get-started")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Show the guide" })).toBeVisible();
+  await page.getByRole("button", { name: "Show the guide" }).click();
+  await expect(page.locator(".get-started")).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 900 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.locator(".get-started").screenshot({ path: "test-results/get-started-mobile.png" });
+});
