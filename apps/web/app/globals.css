@@ -8053,3 +8053,16 @@ html body .request-chooser {display:grid;gap:16px;margin:0 0 24px;padding:20px;b
 .request-chooser-note {margin:0;color:#7C2D12;font-size:.9rem;}
 .chosen-subject {display:flex;align-items:center;gap:10px;min-height:44px;margin:0;}
 .chosen-subject .inline-link {min-height:44px;padding:0 6px;border:0;background:none;color:#034F46;font:inherit;text-decoration:underline;cursor:pointer;}
+/* Availability: a seven-day week on tablets and up, only the chosen days on phones. */
+.weekly-week {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:12px 0;padding:0;list-style:none;}
+.weekly-week li {display:grid;align-content:start;gap:6px;min-height:84px;padding:10px;border:1px solid #E2E5D6;border-radius:12px;background:#FFFFFF;}
+.weekly-week li strong {color:#034F46;font-size:13px;}
+.weekly-week li span {padding:4px 8px;border-radius:8px;background:#F0D7FF;color:#034F46;font-size:12px;font-weight:600;line-height:1.4;}
+.weekly-week li[data-empty] {background:#F6F7F1;border-style:dashed;}
+.weekly-week li small {color:#52655F;font-size:12px;}
+html body .tuition-request-review .enquiry-availability-panel > .weekly-week {padding:0;}
+@media (min-width:720px){html body .tuition-request-review .enquiry-availability-panel {display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;align-items:start;}
+ html body .tuition-request-review .enquiry-availability-panel > * {grid-column:1;}
+ html body .tuition-request-review .enquiry-availability-panel > .weekly-week {grid-column:1 / -1;}
+ html body .tuition-request-review .enquiry-availability-panel > button {grid-column:2;grid-row:1 / span 2;}}
+@media (max-width:719px){.weekly-week {grid-template-columns:minmax(0,1fr);}.weekly-week li {grid-template-columns:110px minmax(0,1fr);align-items:center;min-height:0;}.weekly-week li span {justify-self:start;grid-column:2;}.weekly-week li[data-empty] {display:none;}}

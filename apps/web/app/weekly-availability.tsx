@@ -74,12 +74,29 @@ export function weeklyPreferences(rows: WeeklyRange[]): Weekly | null {
 export function WeeklySummary({
   preferences,
   hindi = false,
+  week = false,
 }: {
   preferences: Weekly;
   hindi?: boolean;
+  /** Show all seven days Monday first, so wide screens get a week view. */
+  week?: boolean;
 }) {
   const { appText, appError, appLocale } = useAppTranslation();
-
+  const range = (w: Weekly["weekly"][number]) => `${clock(w.startMinute)}–${w.endMinute === 1440 ? "24:00" : clock(w.endMinute)}`;
+  if (week)
+    return (
+      <ul className="weekly-week">
+        {[1, 2, 3, 4, 5, 6, 0].map((day) => {
+          const ranges = preferences.weekly.filter((w) => w.weekday === day);
+          return (
+            <li key={day} data-empty={!ranges.length || undefined}>
+              <strong>{appText((hindi ? hindiDays : weekdays)[day])}</strong>
+              {ranges.length ? ranges.map((w, i) => <span key={i}>{range(w)} {appText("IST")}</span>) : <small>{appText("No time")}</small>}
+            </li>
+          );
+        })}
+      </ul>
+    );
   return (
     <ul className="tuition-windows">
       {preferences.weekly.map((w, i) => (

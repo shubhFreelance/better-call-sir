@@ -801,9 +801,7 @@ test("family reads and updates weekly availability without changing to dated cla
 }) => {
   const state = await mock(page, "weekly");
   await page.goto("/dashboard/requests");
-  await expect(
-    page.getByText("Monday · 16:00–20:00 IST", { exact: true }),
-  ).toBeVisible();
+  await expect(page.locator(".weekly-week li").first()).toHaveText("Monday16:00–20:00 IST");
   await page
     .getByRole("button", {
       name: "Update availability preferences",
@@ -823,9 +821,7 @@ test("family reads and updates weekly availability without changing to dated cla
   await page
     .getByRole("button", { name: "Save availability preferences", exact: true })
     .click();
-  await expect(
-    page.getByText("Wednesday · 16:00–20:00 IST", { exact: true }),
-  ).toBeVisible();
+  await expect(page.locator(".weekly-week li").nth(2)).toHaveText("Wednesday16:00–20:00 IST");
   await expect(page.locator("[data-candidate-id]")).toHaveCount(0);
   expect(
     state.paths.filter((p) => p.endsWith("/schedules") && p.startsWith("POST")),
@@ -980,4 +976,19 @@ test("Hindi complete interface — शिक्षक की सूची और
   await checkHindi(page);
   await page.setViewportSize({ width: 360, height: 800 });
   await checkHindi(page);
+});
+test("weekly availability uses a seven-day week on wide screens and only the chosen days on phones", async ({ page }) => {
+  await mock(page, "weekly");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/dashboard/requests");
+  const panel = page.locator(".enquiry-availability-panel");
+  await expect(panel.locator(".weekly-week li")).toHaveCount(7);
+  await expect(panel.locator(".weekly-week li").first()).toContainText("Monday");
+  await expect(panel.locator(".weekly-week li").first()).toContainText("16:00–20:00 IST");
+  await panel.screenshot({ path: "test-results/availability-week-desktop.png", style: "nextjs-portal{display:none!important}" });
+  await page.setViewportSize({ width: 390, height: 900 });
+  await expect(panel.locator(".weekly-week li:visible")).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await panel.screenshot({ path: "test-results/availability-week-phone.png", style: "nextjs-portal{display:none!important}" });
+  expect((await new AxeBuilder({ page }).include(".enquiry-availability-panel").analyze()).violations).toEqual([]);
 });

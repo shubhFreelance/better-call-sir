@@ -619,7 +619,7 @@ export function RequestReview({
       <p className="enquiry-schedule-note">{request.schedule}</p>
       {request.schedulePreferences &&
       "weekly" in request.schedulePreferences ? (
-        <WeeklySummary preferences={request.schedulePreferences} />
+        <WeeklySummary preferences={request.schedulePreferences} week />
       ) : request.schedulePreferences?.slots.length ? (
         <ul className="tuition-windows">
           {request.schedulePreferences.slots.map((w) => (

@@ -7074,4 +7074,5 @@ export const hindiMessages: Record<string, string> = {
   "Starting soon with {0}": "{0} के साथ जल्द शुरू होगी",
   "Adding subject…": "विषय जोड़ा जा रहा है…",
   "We couldn’t add this subject. Try again.": "हम यह विषय नहीं जोड़ सके। फिर से कोशिश करें।",
+  "No time": "कोई समय नहीं",
 };
