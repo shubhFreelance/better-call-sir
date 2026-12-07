@@ -6932,6 +6932,8 @@ export interface components {
                 pendingResponses: number;
                 termsPending: number;
                 activeArrangements: number;
+                /** @description All tuition arrangements in this view, including closed ones. */
+                arrangements?: number;
             };
             enquiries: components["schemas"]["HiringEnquiry"][];
             arrangements: components["schemas"]["HiringArrangement"][];

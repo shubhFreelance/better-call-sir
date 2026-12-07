@@ -1,5 +1,8 @@
 # Delivery board
 
+7 December 2026 - Hiring dashboard counts.arrangements (all arrangements including closed).
+
+
 7 December 2026 - Enquiry progress list: compact collapsible cards, visible main action, 5 per page with Previous/Next.
 
 7 December 2026 - Browser test recovery second pass: sign-up, learner search, sponsored list, hiring journey, waitlist, coverage and student-device tests updated.
