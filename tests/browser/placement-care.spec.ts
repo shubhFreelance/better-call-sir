@@ -110,9 +110,9 @@ async function mock(page: Page, mode = "normal", role = "GUARDIAN") {
               metricVersion: "synthetic",
             },
             metrics: {},
-            children: [{ id: child, alias: "Aarav", grade: 8, board: "CBSE" }],
-            teachers: [{ id: teacher, name: "Ananya Sharma" }],
-            placements: mode === "empty" ? [] : mode==='monthly-switch'?[p,{...p,id:ids.placement,guardianAccepted:false}]:[p],
+            children: [{ id: child, alias: "Aarav", grade: 8, board: "CBSE" },...(mode==="filters"?[{ id: ids.child, alias: "Ira", grade: 6, board: "CBSE" }]:[])],
+            teachers: [{ id: teacher, name: "Ananya Sharma" },...(mode==="filters"?[{ id: ids.teacher, name: "Rohan Verma" }]:[])],
+            placements: mode === "empty" ? [] : mode==='monthly-switch'?[p,{...p,id:ids.placement,guardianAccepted:false}]:mode==='filters'?[p,{...p,id:ids.placement,childId:ids.child,teacherId:ids.teacher,requestId:replacement}]:[p],
             consent: { withdrawnAt: mode === "withdrawn" ? now() : null },
           },
         });
@@ -120,7 +120,7 @@ async function mock(page: Page, mode = "normal", role = "GUARDIAN") {
       if (path.endsWith("/requests"))
         return route.fulfill({
           json: check("RequestList", {
-            items: mode === "missing-source" ? [] : requests,
+            items: mode === "missing-source" ? [] : mode === "filters" ? [...requests,{...source,id:replacement,childId:ids.child,subject:"Science"}] : requests,
           }),
         });
       return route.fulfill({
@@ -205,7 +205,7 @@ async function replacementReview(page: Page) {
   await page
     .getByLabel("Reason for replacement")
     .fill("We need a different teaching format.");
-  await page.getByLabel("Subject", { exact: true }).selectOption("Science");
+  await page.locator("#care-subject").selectOption("Science");
   await page.getByLabel("Teaching format").selectOption("ONLINE");
   await page.getByLabel("Language", { exact: true }).selectOption("Hindi");
   await page.getByLabel("Monthly budget (₹)").fill("4500.50");
@@ -639,4 +639,16 @@ test("arrangement uses layered summary, shared actions and exact family-approved
   await page.goto("/dashboard/arrangements?arrangement="+placement);await openArrangement(page);const card=page.locator(".placement-summary");await expect(card.locator(".placement-agreed-time")).toContainText("Monday 5pm IST");await expect(card).toHaveClass(/layered-summary-card/);await expect(card.locator(".layered-summary-card-actions .filter-button")).toHaveCount(2);await expect(card.getByRole("link",{name:"Help and case progress for this arrangement",exact:true})).toHaveAttribute("href","/support?placement="+placement);expect(timingReads.length).toBeGreaterThan(0);expect(new Set(timingReads)).toEqual(new Set([placement]));
   await card.screenshot({path:"test-results/arrangement-layered-desktop.png",style:"nextjs-portal{display:none!important}"});await page.setViewportSize({width:360,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect((await new AxeBuilder({page}).include(".placement-summary").analyze()).violations).toEqual([]);await card.screenshot({path:"test-results/arrangement-layered-phone.png",style:"nextjs-portal{display:none!important}"});expect(fixture.writes).toHaveLength(0);
   await page.route("**/api/v1/direct-enquiries**",route=>route.fulfill({status:403,json:{code:"FORBIDDEN",message:"Enquiry unavailable."}}));await page.reload();await openArrangement(page);await expect(card.getByRole("alert")).toContainText("Agreed time could not be loaded");await expect(card.locator(".placement-agreed-time")).toHaveCount(0);
+});
+test('tuition cards name the teacher and subject, and filter by student, subject and teacher',async({page})=>{
+ await mock(page,'filters');await page.setViewportSize({width:1280,height:900});await page.goto('/dashboard/arrangements');
+ const cards=page.locator('.care-arrangement');await expect(cards).toHaveCount(2);
+ await expect(cards.filter({hasText:'Aarav'})).toContainText('Teacher: Ananya Sharma');await expect(cards.filter({hasText:'Aarav'})).toContainText('Subject: Maths');
+ await page.getByLabel('Subject',{exact:true}).selectOption('Science');await expect(cards).toHaveCount(1);await expect(cards).toContainText('Ira');await expect(page.locator('.care-filter-count')).toContainText('Showing 1 of 2 tuitions.');
+ await page.getByLabel('Teacher',{exact:true}).selectOption('Ananya Sharma');await expect(cards).toHaveCount(0);
+ await page.getByRole('button',{name:'Clear filters',exact:true}).click();await expect(cards).toHaveCount(2);
+ await page.getByLabel('Student',{exact:true}).selectOption('Aarav');await expect(cards).toHaveCount(1);
+ await page.locator('.care-arrangements').screenshot({path:'test-results/care-filters.png'});const head=page.locator('.placement-head');await expect(head.locator('h3')).toHaveText('Aarav · Maths');await expect(head.locator('.placement-head-facts')).toContainText('Ananya Sharma');await head.screenshot({path:'test-results/care-head.png'});
+ await page.setViewportSize({width:390,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ expect((await new AxeBuilder({page}).include('.care-arrangements').analyze()).violations).toEqual([]);
 });

@@ -8071,3 +8071,20 @@ html body .tuition-request-review .enquiry-availability-panel > .weekly-week {pa
 .tuition-journey-next {margin:0;color:#1F2937;font-size:13px;line-height:1.5;}
 .tuition-journey-next strong {color:#034F46;}
 .direct-enquiry-card .tuition-journey {grid-column:1 / -1;}
+.care-filters {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+@media (max-width:719px){.care-filters {grid-template-columns:minmax(0,1fr);}}
+.care-filter-count {display:flex;align-items:center;gap:8px;margin:0;color:#52655F;font-size:13px;}
+.care-filter-count .inline-link {min-height:44px;padding:0 4px;border:0;background:none;color:#034F46;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer;}
+.care-arrangement-who small b {color:#034F46;font-weight:600;}
+/* Selected tuition header: who, subject and status, then teacher / subject / fee tiles. */
+html body .placement-summary-heading > .placement-head {display:grid;grid-template-columns:40px minmax(0,1fr) auto;grid-template-areas:"avatar title status" "facts facts facts";align-items:center;gap:12px;}
+.placement-head > .care-arrangement-avatar {grid-area:avatar;}
+.placement-head-title {grid-area:title;display:grid;min-width:0;}
+
+html body .placement-summary .placement-head-title h3 {margin:0;font-size:18px;color:#034F46;overflow-wrap:anywhere;}
+html body .placement-head > .status-badge {grid-area:status;justify-self:end;}
+.placement-head-facts {grid-area:facts;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;}
+.placement-head-facts > div {padding:10px 12px;border:1px solid #E2E5D6;border-radius:12px;background:#FFFFFF;min-width:0;}
+.placement-head-facts dt {color:#52655F;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;}
+.placement-head-facts dd {margin:2px 0 0;color:#034F46;font-size:14px;font-weight:600;overflow-wrap:anywhere;}
+@media (max-width:640px){html body .placement-summary-heading > .placement-head {grid-template-columns:40px minmax(0,1fr);grid-template-areas:"avatar title" "status status" "facts facts";}html body .placement-head > .status-badge {justify-self:start;}.placement-head-facts {grid-template-columns:minmax(0,1fr);}}

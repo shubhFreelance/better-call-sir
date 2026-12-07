@@ -11,6 +11,7 @@ import { useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarCheck, ChevronDown, CircleMinus, RefreshCw } from "lucide-react";
 import { StatusBadge } from "../components/ui/status-controls";
+import { HouseSelect } from "../components/ui/house-select";
 import {
   api,
   type Dashboard,
@@ -72,6 +73,7 @@ export function PlacementCare({
       linkedPlacement || d.placements?.[0]?.id || "",
     ),
     [monthlyLocked,setMonthlyLocked]=useState(false),
+    [filter,setFilter]=useState({student:"",subject:"",teacher:""}),
     [action, setAction] = useState<"close" | "replace" | "">(""),
     [reason, setReason] = useState(""),
     [review, setReview] = useState(false),
@@ -327,21 +329,37 @@ export function PlacementCare({
               </div>
               <RefreshButton disabled={locked} onClick={() => decision.reload()} label={appText("Refresh arrangements")} />
             </header>
+            {(() => {
+              // shortcut: the subject comes from the loaded request pages; an older request beyond them shows no subject until more are loaded.
+              const rows = d.placements.map((x) => ({ x,
+                learner: d.children?.find((c) => c.id === x.childId)?.alias || appText("Learner"),
+                teacherName: d.teachers?.find((t) => t.id === x.teacherId)?.name || appText("Teacher {0}", [x.teacherId.slice(0, 8)]),
+                subject: requests.data?.items.find((r) => r.id === (x as Placement & { requestId?: string }).requestId)?.subject ?? "" }));
+              const options = (key: "learner" | "teacherName" | "subject") => [...new Set(rows.map((r) => r[key]).filter(Boolean))].sort();
+              const shown = rows.filter((r) => (!filter.student || r.learner === filter.student) && (!filter.subject || r.subject === filter.subject) && (!filter.teacher || r.teacherName === filter.teacher));
+              const filtering = !!(filter.student || filter.subject || filter.teacher);
+              return <>
+            {rows.length > 1 && <div className="care-filters" role="group" aria-label={appText("Filter tuitions")}>
+              <HouseSelect id="care-filter-student" label={appText("Student")} avatar={filter.student || undefined} value={filter.student} disabled={locked} onChange={(e) => setFilter({ ...filter, student: e.target.value })}><option value="">{appText("All students")}</option>{options("learner").map((v) => <option key={v} value={v}>{v}</option>)}</HouseSelect>
+              <HouseSelect id="care-filter-subject" label={appText("Subject")} value={filter.subject} disabled={locked} onChange={(e) => setFilter({ ...filter, subject: e.target.value })}><option value="">{appText("All subjects")}</option>{options("subject").map((v) => <option key={v} value={v}>{appCurriculum(v)}</option>)}</HouseSelect>
+              <HouseSelect id="care-filter-teacher" label={appText("Teacher")} value={filter.teacher} disabled={locked} onChange={(e) => setFilter({ ...filter, teacher: e.target.value })}><option value="">{appText("All teachers")}</option>{options("teacherName").map((v) => <option key={v} value={v}>{v}</option>)}</HouseSelect>
+            </div>}
+            {filtering && <p className="care-filter-count" role="status">{appText("Showing {0} of {1} tuitions.", [String(shown.length), String(rows.length)])} <button type="button" className="inline-link" onClick={() => setFilter({ student: "", subject: "", teacher: "" })}>{appText("Clear filters")}</button></p>}
             <div className="care-arrangement-grid" role="group" aria-label={appText("Tuition arrangement")}>
-              {d.placements.map((x) => {
-                const learner = d.children?.find((c) => c.id === x.childId)?.alias || appText("Learner");
-                const teacherName = d.teachers?.find((t) => t.id === x.teacherId)?.name || appText("Teacher {0}", [x.teacherId.slice(0, 8)]);
+              {shown.map(({ x, learner, teacherName, subject }) => {
                 return (
                   <button key={x.id} type="button" className="care-arrangement" data-id={x.id} aria-pressed={selected === x.id} disabled={locked}
                     onClick={() => { setSelected(x.id); setResult(null); decision.invalid(""); }}>
                     <span className="care-arrangement-avatar" aria-hidden="true">{learner.slice(0, 1).toUpperCase()}</span>
-                    <span className="care-arrangement-who"><strong>{learner}</strong><small>{teacherName}</small></span>
+                    <span className="care-arrangement-who"><strong>{learner}</strong><small>{appText("Teacher:")} <b>{teacherName}</b></small>{subject && <small>{appText("Subject:")} <b>{appCurriculum(subject)}</b></small>}</span>
                     <StatusBadge label={arrangementLabel(x)} tone={x.status === "CLOSED" ? "neutral" : x.status === "ACTIVE" || x.id === p?.id && booking?.confirmed ? "success" : "warning"} icon={x.status === "CLOSED" ? CircleMinus : CalendarCheck} />
                     <span className="care-arrangement-fee">{money(x.monthlyPaise, appLocale)} <small>{appText("monthly")}</small></span>
                   </button>
                 );
               })}
             </div>
+              </>;
+            })()}
           </section>
           {selected && !p && (
             <Notice error>
@@ -353,20 +371,21 @@ export function PlacementCare({
           {p && (
             <LayeredSummaryCard key={p.id} collapsible className="placement-summary" onClick={event=>{if(locked&&(event.target as HTMLElement).closest('summary')===event.currentTarget.firstElementChild)event.preventDefault();}} header={
               <div className="placement-summary-heading">
-                <div>
-                  <StatusBadge label={arrangementLabel(p)} tone={booking?.confirmed||p.status==="ACTIVE"?"success":"neutral"} icon={CalendarCheck}/>
-                  <h3>
-                    {d.children?.find((c) => c.id === p.childId)?.alias ||
-                      appText("Learner")}
-                    {appText("’s arrangement")}{" "}
-                  </h3>
-                  <p>
-                    {d.teachers?.find((t) => t.id === p.teacherId)?.name ||
-                      appText("Teacher {0}", [p.teacherId.slice(0, 8)])}{" "}
-                    · <strong className="placement-monthly-price">{money(p.monthlyPaise, appLocale)}</strong>{" "}
-                    {appText("monthly")}{" "}
-                  </p>
-                </div><ChevronDown size={18} aria-hidden="true"/>
+                {(() => {
+                  const learner = d.children?.find((c) => c.id === p.childId)?.alias || appText("Learner");
+                  return <div className="placement-head">
+                    <span className="care-arrangement-avatar" aria-hidden="true">{learner.slice(0, 1).toUpperCase()}</span>
+                    <div className="placement-head-title">
+                      <h3>{source?.subject ? `${learner} · ${appCurriculum(source.subject)}` : learner}</h3>
+                    </div>
+                    <StatusBadge label={arrangementLabel(p)} tone={booking?.confirmed||p.status==="ACTIVE"?"success":"neutral"} icon={CalendarCheck}/>
+                    <dl className="placement-head-facts">
+                      <div><dt>{appText("Teacher")}</dt><dd>{d.teachers?.find((t) => t.id === p.teacherId)?.name || appText("Teacher {0}", [p.teacherId.slice(0, 8)])}</dd></div>
+                      <div><dt>{appText("Subject")}</dt><dd>{source?.subject ? appCurriculum(source.subject) : "—"}</dd></div>
+                      <div><dt>{appText("Monthly fee")}</dt><dd><strong className="placement-monthly-price">{money(p.monthlyPaise, appLocale)}</strong></dd></div>
+                    </dl>
+                  </div>;
+                })()}<ChevronDown size={18} aria-hidden="true"/>
               </div>
             } footer={
               <Notice>

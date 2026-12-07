@@ -7101,4 +7101,9 @@ export const hindiMessages: Record<string, string> = {
   "Classes start": "कक्षाएँ शुरू",
   "Status:": "स्थिति:",
   "Next:": "आगे:",
+  "Filter tuitions": "ट्यूशन छाँटें",
+  "All students": "सभी छात्र",
+  "Showing {0} of {1} tuitions.": "{1} में से {0} ट्यूशन दिख रहे हैं।",
+  "Clear filters": "फ़िल्टर हटाएँ",
+  "Subject:": "विषय:",
 };
