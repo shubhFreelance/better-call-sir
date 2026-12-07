@@ -76,3 +76,16 @@ test('uncertain Science restart keeps exact retry and never resubmits Maths',asy
 test('Hindi subject overview preserves authored names and subject context',async({page})=>{
  await chooseHindi(page);await setup(page);await page.setViewportSize({width:360,height:1000});await page.goto(url);await expect(page.getByRole('button',{name:/\u0915\u0947 \u0938\u093e\u0925 \u0906\u0917\u0947 \u092c\u0922\u093c\u0947\u0902/})).toBeVisible();await expect(page.getByText('Rohan Verma',{exact:true})).toBeVisible();expect((await new AxeBuilder({page}).include('.guardian-enquiry-overview').analyze()).violations).toEqual([]);
 });
+test('parents filter saved enquiries by child and the API is asked for that child only',async({page})=>{
+ await setup(page);const ami='20000000-0000-4000-8000-0000000000a1',asked:string[]=[];
+ const child=(id:string,alias:string)=>({id,guardianId:ids.guardian,alias,grade:6,board:'CBSE',schoolName:'DPS',schoolSubjects:['Maths'],educationStage:'SCHOOL',classLevel:6});
+ const request=(id:string,childId:string,subject:string)=>({id,guardianId:ids.guardian,childId,subject,discoveryMethod:'MANUAL',status:'OPEN',version:1,mode:'ONLINE',language:'English',locality:'Raipur',budgetPaise:300000,schedule:'Monday 17:00',createdAt:new Date().toISOString()});
+ const all=[request(mathsRequest,ids.child,'Maths'),request('40000000-0000-4000-8000-0000000000a2',ami,'Science')];
+ await page.route(u=>u.pathname.endsWith('/api/v1/children'),route=>route.fulfill({json:{items:[child(ids.child,'Karina'),child(ami,'Ami')],nextCursor:null}}));
+ await page.route(u=>u.pathname.endsWith('/api/v1/requests'),route=>{const id=new URL(route.request().url()).searchParams.get('childId');asked.push(id??'');return route.fulfill({json:{items:all.filter(r=>!id||r.childId===id),nextCursor:null}});});
+ await page.goto('/dashboard/tuitions');const cards=page.locator('.submitted-enquiry-card');await expect(cards).toHaveCount(2);
+ const filter=page.getByLabel('Show tuitions for',{exact:true});await expect(filter).toHaveValue('');
+ await filter.selectOption({label:'Ami'});await expect(cards).toHaveCount(1);await expect(cards).toContainText('Science');expect(asked).toContain(ami);
+ await filter.selectOption({label:'All children'});await expect(cards).toHaveCount(2);
+ expect((await new AxeBuilder({page}).include('.enquiry-learner-filter').analyze()).violations).toEqual([]);
+});

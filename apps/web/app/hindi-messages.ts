@@ -7049,4 +7049,6 @@ export const hindiMessages: Record<string, string> = {
   "A message you send a teacher asking them to teach your child a subject.": "शिक्षक को भेजा गया संदेश, जिसमें आप उनसे बच्चे को कोई विषय पढ़ाने को कहते हैं।",
   "A teacher and your child agreed to work together. It continues until you close it.": "शिक्षक और आपका बच्चा साथ पढ़ने पर सहमत हुए। यह तब तक चलता है जब तक आप इसे बंद न करें।",
   "Each tuition shows as a class: upcoming, ongoing or completed.": "हर ट्यूशन एक कक्षा के रूप में दिखता है: आने वाली, चल रही या पूरी हुई।",
+  "Show tuitions for": "इनके ट्यूशन दिखाएँ",
+  "No enquiries for {0} yet.": "{0} के लिए अभी कोई पूछताछ नहीं है।",
 };

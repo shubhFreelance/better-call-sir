@@ -1,5 +1,7 @@
 # Remaining MVP work
 
+7 December 2026 - Student-name filter on the parent Tuitions page: parents with more than one child get a Show tuitions for dropdown (house select with the child's initial) above the saved enquiry cards, defaulting to All children. Choosing a child asks the API for that child's requests only (GET /requests?childId=), so later pages are not missed; an empty choice says No enquiries for {child} yet. 2 Hindi entries. Typecheck, localization and 12 of 13 Tuitions browser cases pass including a new filter case with axe (the long-standing sidebar click case still fails, unchanged). Next: decide the dev-seed data for the journeys tests (restore Arjun's approval and Aarav's subjects, or rewrite the tests).
+
 7 December 2026 - Requests can be filtered by child: GET /requests takes an optional childId, still limited to the caller's own requests (a student stays on their own learner; another guardian gets nothing). Contract (16 cases) and the focused real-HTTP pagination case pass. Next: student-name filter on the parent Tuitions page.
 
 

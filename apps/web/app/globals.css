@@ -8027,3 +8027,4 @@ html body .how-it-works {display:grid;gap:20px;max-width:760px;}
 .how-it-works > .get-started-cta {justify-self:start;}
 .get-started-tools a {display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid #E2E5D6;border-radius:999px;background:#FFFFFF;color:#034F46;font-size:13px;font-weight:600;text-decoration:none;}
 .get-started-tools a:focus-visible {outline:2px solid #034F46;outline-offset:2px;}
+html body .enquiry-learner-filter {max-width:320px;margin:0 0 16px;}
