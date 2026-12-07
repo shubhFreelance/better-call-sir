@@ -7964,3 +7964,22 @@ html body .tuition-request-review .enquiry-availability-panel button {min-height
 .my-classes-empty {display:grid;gap:6px;}
 .my-classes-empty p {margin:0;}
 .my-classes-empty .inline-link,.hiring-empty-state .inline-link {display:inline-flex;align-items:center;gap:4px;font-weight:600;}
+
+/* Tuitions hub: one heading and four numbered sections across the tuition pages */
+.tuitions-hub {display:grid;gap:12px;margin:0 0 16px;padding:18px 20px;border:1px solid #E2E5D6;border-radius:16px;background:#FFFFFF;}
+.tuitions-hub > header {display:flex;align-items:center;gap:12px;}
+.tuitions-hub > header > span {display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#034F46;color:#FFFFFF;}
+.tuitions-hub h1 {margin:0;color:#034F46;font-size:22px;line-height:1.2;}
+.tuitions-hub header p {margin:2px 0 0;color:#52655F;font-size:13px;}
+.tuitions-hub ol {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0;padding:4px;border-radius:14px;background:#EEF5F3;list-style:none;}
+.tuitions-hub a {display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:8px;min-height:56px;padding:8px 12px;border-radius:10px;color:#034F46;text-decoration:none;transition:background .15s;}
+.tuitions-hub a:hover {background:#FFFFFF;}
+.tuitions-hub a:focus-visible {outline:2px solid #034F46;outline-offset:2px;}
+.tuitions-hub a[aria-current=page] {background:#F0D7FF;box-shadow:0 1px 2px rgba(3,79,70,.08);}
+.tuitions-hub-step {display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#FFFFFF;border:1px solid #D9E4DF;font-size:11px;font-weight:700;}
+.tuitions-hub a[aria-current=page] .tuitions-hub-step {background:#034F46;border-color:#034F46;color:#FFFFFF;}
+.tuitions-hub-text {display:grid;min-width:0;}
+.tuitions-hub-text strong {font-size:13px;}
+.tuitions-hub-text small {color:#52655F;font-size:11px;line-height:1.35;}
+@media(max-width:900px){.tuitions-hub ol {grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:480px){.tuitions-hub ol {grid-template-columns:minmax(0,1fr);}}

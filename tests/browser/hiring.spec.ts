@@ -956,7 +956,7 @@ test("my classes shows upcoming, ongoing and completed tuitions for families and
   await expect(snap.locator("[data-state=UPCOMING] dd")).toHaveText("1");
   await expect(snap.locator("[data-state=ONGOING] dd")).toHaveText("1");
   await expect(snap).toContainText("Starts");
-  await expect(page.locator(".dashboard-nav-item").filter({ hasText: "My classes" }).first()).toBeVisible();
+  await expect(page.locator(".dashboard-nav-item").filter({ hasText: "Tuitions" }).first()).toBeVisible();
   await snap.screenshot({ path: "test-results/classes-snapshot.png" });
   await snap.getByRole("link", { name: "See all classes" }).click();
   await expect(page).toHaveURL(/\/dashboard\/classes$/);

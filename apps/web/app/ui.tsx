@@ -16,6 +16,7 @@ import { MyEvidenceViews } from "./evidence-views";
 import { StaffOverview } from "./staff-overview";
 import { TuitionRegister } from "./tuition-register";
 import { MyClasses, ClassesSnapshot } from "./my-classes";
+import { TuitionsTabs, tuitionPaths } from "./tuitions-tabs";
 import { AdminOverview } from "./admin-overview";
 import { FamilyOverview, TeacherOverview } from "./family-overview";
 import { NotificationWorkspace } from "./notification-workspace";
@@ -2203,10 +2204,11 @@ function DashboardShell({
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const mobileNavButton = useRef<HTMLButtonElement>(null);
   const role = session?.account.role;
+  const inTuitions = role === "GUARDIAN" && tuitionPaths.includes(tab);
   const links: [string, string, LucideIcon][] = [
     ["/dashboard", "Overview", LayoutDashboard],
     ["/dashboard/notifications", "Notifications", ShieldCheck],
-    ...(["GUARDIAN", "STUDENT", "INDEPENDENT_STUDENT", "TEACHER"].includes(role || "") ? [["/dashboard/classes", "My classes", BookOpen] as [string, string, LucideIcon]] : []),
+    ...(["STUDENT", "INDEPENDENT_STUDENT", "TEACHER"].includes(role || "") ? [["/dashboard/classes", "My classes", BookOpen] as [string, string, LucideIcon]] : []),
     ...(["TEACHER","ADMIN"].includes(role||"")?[["/dashboard/promotion-insights","Promotion insights",BarChart3] as [string,string,LucideIcon]]:[]),
     ...(["TEACHER","ADMIN"].includes(role||"")?[["/dashboard/promotions",role==="ADMIN"?"Sponsored placements":"Promote profile",Megaphone] as [string,string,LucideIcon]]:[]),
     ...(role === "INDEPENDENT_STUDENT" ? ([
@@ -2278,8 +2280,6 @@ function DashboardShell({
       ? ([
           ["/dashboard/learning-preferences", "Learning preferences", Settings],
           ["/dashboard/tuitions", "Tuitions", BookOpen],
-          ["/dashboard/requests", "Enquiries & teacher choices", Users],
-          ["/dashboard/arrangements", "Arrangements & replacement", RefreshCw],
           ["/dashboard/family", "Learners & access", ShieldCheck],
           ["/dashboard/supported-students", "Supported students", Users],
           ["/dashboard/privacy", "Privacy & data", ShieldCheck],
@@ -2377,7 +2377,7 @@ function DashboardShell({
     "/dashboard/learning-choices":"Choose a teacher within your permissions",
     "/onboarding/student":"Your subjects and learning preferences",
     "/onboarding/guardian":"Your verification and consent checklist",
-    "/dashboard/tuitions":"Your subject enquiries and saved tuition requests",
+    "/dashboard/tuitions":"Requests, active tuitions and classes in one place",
     "/dashboard/requests":"Shortlists, teacher replies and your choice",
     "/dashboard/arrangements":"Agreed tuition, help and replacement",
     "/dashboard/family":"Student invitations, devices and permissions",
@@ -2426,7 +2426,7 @@ function DashboardShell({
           aria-label={appText("Dashboard")}
         >
           {links.map(([href, label, Icon]) => (
-            <DashboardNavItem key={href} href={href} label={label} description={descriptions[href] || "Open this workspace"} Icon={Icon} active={tab === href} />
+            <DashboardNavItem key={href} href={href} label={label} description={descriptions[href] || "Open this workspace"} Icon={Icon} active={tab === href || inTuitions && href === "/dashboard/tuitions"} />
           ))}
         </nav>
         <div className="dashboard-mobile-nav" onKeyDown={event=>{if(event.key === "Escape" && mobileNavOpen){event.preventDefault();setMobileNavOpen(false);mobileNavButton.current?.focus();}}}>
@@ -2458,7 +2458,7 @@ function DashboardShell({
             hidden={!mobileNavOpen}
           >
             {links.map(([href, label, Icon]) => (
-              <DashboardNavItem key={href} href={href} label={label} description={descriptions[href] || "Open this workspace"} Icon={Icon} active={tab === href} mobile onNavigate={() => setMobileNavOpen(false)} />
+              <DashboardNavItem key={href} href={href} label={label} description={descriptions[href] || "Open this workspace"} Icon={Icon} active={tab === href || inTuitions && href === "/dashboard/tuitions"} mobile onNavigate={() => setMobileNavOpen(false)} />
             ))}
           </nav>
         </div>
@@ -2470,7 +2470,7 @@ function DashboardShell({
           </p>
         </div>
       </aside>
-      <section className="dashboard-content" key={tab}>{children}</section>
+      <section className="dashboard-content" key={tab}>{inTuitions && <TuitionsTabs tab={tab} />}{children}</section>
     </main>
   );
 }

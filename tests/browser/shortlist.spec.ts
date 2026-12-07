@@ -966,6 +966,7 @@ for (const [width, hindi] of [[1280, false], [390, false], [320, true]] as const
     expect(accessibility.violations.filter(item => ["serious", "critical"].includes(item.impact || ""))).toEqual([]);
     if (hindi) await checkHindi(page);
     await page.locator(".tuition-workspace").screenshot({ path: `test-results/enquiry-brief-${width}-${hindi ? "hi" : "en"}.png` });
+    if (width === 1280) { await expect(page.locator(".tuitions-hub a[aria-current=page]")).toContainText("Requests & replies"); await page.locator(".tuitions-hub").screenshot({ path: "test-results/tuitions-hub.png" }); }
     await card.getByRole("button", { name: hindi ? "उपलब्धता की पसंद बदलें" : "Update availability preferences", exact: true }).click();
     await expect(card.locator("form.tuition-confirm")).toBeVisible();
     expect(state.paths.filter(path => path.startsWith("POST"))).toEqual([]);

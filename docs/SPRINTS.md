@@ -1,5 +1,7 @@
 # Delivery board
 
+7 December 2026 - Tuitions hub: one sidebar item and a four-step section strip across request, tuition and class pages.
+
 7 December 2026 - Get started guide: animated six-step journey and self-ticking checklist on the guardian overview; actionable empty states.
 
 7 December 2026 - Tuition requests section: house select, fact tiles, step strip, white icon cards.
