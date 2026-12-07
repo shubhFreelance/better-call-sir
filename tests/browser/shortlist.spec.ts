@@ -960,12 +960,12 @@ for (const [width, hindi] of [[1280, false], [390, false], [320, true]] as const
     await expect(card.locator(".tuition-summary dd").nth(2)).toHaveCSS("font-size", "16px");
     await expect(card.locator(".enquiry-availability-panel .wizard-help")).toHaveCSS("font-size", "12px");
     await expect(card.locator(".enquiry-options-panel [role=status]")).toBeVisible();
-    await expect(card.locator(".enquiry-progress [aria-current=step]")).toHaveCount(1);
+    await expect(card.locator(".enquiry-progress-strip [aria-current=step]")).toHaveCount(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const accessibility = await new AxeBuilder({ page }).include(".tuition-request-review").analyze();
     expect(accessibility.violations.filter(item => ["serious", "critical"].includes(item.impact || ""))).toEqual([]);
     if (hindi) await checkHindi(page);
-    await card.screenshot({ path: `test-results/enquiry-brief-${width}-${hindi ? "hi" : "en"}.png` });
+    await page.locator(".tuition-workspace").screenshot({ path: `test-results/enquiry-brief-${width}-${hindi ? "hi" : "en"}.png` });
     await card.getByRole("button", { name: hindi ? "उपलब्धता की पसंद बदलें" : "Update availability preferences", exact: true }).click();
     await expect(card.locator("form.tuition-confirm")).toBeVisible();
     expect(state.paths.filter(path => path.startsWith("POST"))).toEqual([]);

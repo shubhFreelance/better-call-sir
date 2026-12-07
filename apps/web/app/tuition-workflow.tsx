@@ -32,6 +32,11 @@ import { Input } from "../components/ui/input";
 import { Alert, AlertDescription } from "../components/ui/alert";
 import { ActionToast } from "../components/ui/action-toast";
 import { DirectEnquiryStatus } from "./direct-enquiry-status";
+import { HouseSelect } from "../components/ui/house-select";
+import { StatusBadge } from "../components/ui/status-controls";
+import { StepProgress } from "../components/ui/step-progress";
+import { FilterButton } from "../components/ui/filter-button";
+import { CalendarClock, LifeBuoy, Plus, Users } from "lucide-react";
 import {
   preferences as buildPreferences,
   localTime,
@@ -250,10 +255,10 @@ export function TuitionRequests({
     <div className="tuition-workspace">
       <section className="panel">
         <div className="panel-title">
-          <h2>{appText("Your tuition requests")}</h2>
-          <Link href="/onboarding/parent" className="button secondary">
-            {appText("New request")}{" "}
-          </Link>
+          <h2>{appText("Your tuition requests")}{!!d.requests?.length && <span className="hiring-total">{appText("{0} total", [String(d.requests.length)])}</span>}</h2>
+          <FilterButton asChild accent>
+            <Link href="/onboarding/parent"><Plus size={16} aria-hidden="true" />{appText("New request")}</Link>
+          </FilterButton>
         </div>
         <p>
           {appText(
@@ -271,16 +276,9 @@ export function TuitionRequests({
           </Notice>
         )}
         {request ? (
-          <div className="field">
-            <label htmlFor="tuition-request">
-              {appText("Choose a tuition request")}
-            </label>
-            <select
-              id="tuition-request"
-              value={request.id}
-              disabled={locked}
-              onChange={(e) => setSelected(e.target.value)}
-            >
+          <HouseSelect id="tuition-request" className="tuition-request-picker" label={appText("Choose a tuition request")}
+            avatar={d.children?.find((c) => c.id === request.childId)?.alias || appText("Learner")}
+            value={request.id} disabled={locked} onChange={(e) => setSelected(e.target.value)}>
               {d.requests?.map((r) => (
                 <option key={r.id} value={r.id}>
                   {d.children?.find((c) => c.id === r.childId)?.alias ||
@@ -290,8 +288,7 @@ export function TuitionRequests({
                   {new Date(r.createdAt).toLocaleDateString(appLocale)}
                 </option>
               ))}
-            </select>
-          </div>
+          </HouseSelect>
         ) : selected ? (
           <Notice error>
             {appText(
@@ -559,10 +556,16 @@ export function RequestReview({
   return (
     <section className="panel tuition-request-review">
       <div className="panel-title">
-        <h2>
-          {child?.alias || appText("Your learner")} ·{" "}
-          {appCurriculum(request.subject)}
-        </h2>
+        <div className="tuition-review-title">
+          <span className="house-select-avatar" aria-hidden="true">{(child?.alias || appText("Your learner")).slice(0, 1).toUpperCase()}</span>
+          <div>
+            <h2>
+              {child?.alias || appText("Your learner")} ·{" "}
+              {appCurriculum(request.subject)}
+            </h2>
+            <p>{appText("Requested {0}", [new Date(request.createdAt).toLocaleDateString(appLocale, { day: "numeric", month: "short", year: "numeric" })])}</p>
+          </div>
+        </div>
         <RefreshButton
           variant="outline"
           disabled={decision.busy || decision.uncertain}
@@ -593,52 +596,22 @@ export function RequestReview({
         </div>
         <div>
           <dt>{appText("Request status")}</dt>
-          <dd>{request.directEnquiryId ? <DirectEnquiryStatus session={session} enquiryId={request.directEnquiryId} disabled={decision.locked || !!form || scheduleOpen}/> : appText(request.status.toLowerCase().replaceAll("_", " "))}</dd>
+          <dd>{request.directEnquiryId ? <DirectEnquiryStatus session={session} enquiryId={request.directEnquiryId} disabled={decision.locked || !!form || scheduleOpen}/> : <StatusBadge label={appText(request.status.charAt(0) + request.status.slice(1).toLowerCase().replaceAll("_", " "))} tone={request.status === "OPEN" ? "accent" : request.status === "CLOSED" ? "neutral" : "success"} icon={request.status === "OPEN" ? CalendarClock : Users} />}</dd>
         </div>
       </dl>
-      {!request.directEnquiryId && <ol
-        className="enquiry-progress"
-        aria-label={appText("Enquiry to hiring progress")}
-      >
-        {[
-          "Enquiry saved",
-          request.candidates.some(
-            (c) => current(c) && c.response === "ACCEPTED",
-          )
-            ? "Teacher interest received"
-            : "Awaiting reviewed teacher options",
-          request.selectedCandidateId
-            ? "Teacher choice recorded"
-            : "Choose your teacher",
-          placement
-            ? placement.guardianAccepted && placement.teacherAccepted
-              ? "Hiring terms confirmed"
-              : "Confirm hiring terms"
-            : "Review monthly hiring terms",
-        ].map((label, index) => (
-          <li
-            key={index}
-            aria-current={
-              (placement
-                ? 3
-                : request.selectedCandidateId
-                  ? 3
-                  : request.candidates.some(
-                        (c) => current(c) && c.response === "ACCEPTED",
-                      )
-                    ? 2
-                    : 1) === index
-                ? "step"
-                : undefined
-            }
-          >
-            {appText(label)}
-          </li>
-        ))}
-      </ol>}
+      {!request.directEnquiryId && <div className="enquiry-progress-strip">
+        <StepProgress label={appText("Enquiry to hiring progress")}
+          currentStep={placement ? 3 : request.selectedCandidateId ? 3 : request.candidates.some((c) => current(c) && c.response === "ACCEPTED") ? 2 : 1}
+          steps={[
+            appText("Enquiry saved"),
+            appText(request.candidates.some((c) => current(c) && c.response === "ACCEPTED") ? "Teacher interest received" : "Awaiting reviewed teacher options"),
+            appText(request.selectedCandidateId ? "Teacher choice recorded" : "Choose your teacher"),
+            appText(placement ? placement.guardianAccepted && placement.teacherAccepted ? "Hiring terms confirmed" : "Confirm hiring terms" : "Review monthly hiring terms"),
+          ]} />
+      </div>}
       <div className="enquiry-availability-panel">
       <h3 id="enquiry-availability" tabIndex={-1}>
-        {appText("Your availability preferences")}{" "}
+        <CalendarClock size={18} aria-hidden="true" />{appText("Your availability preferences")}
       </h3>
       <p className="enquiry-schedule-note">{request.schedule}</p>
       {request.schedulePreferences &&
@@ -876,7 +849,7 @@ export function RequestReview({
       ) : !request.directEnquiryId && (
         <>
           <section className="enquiry-options-panel">
-          <h3>{appText("Reviewed teacher options")}</h3>
+          <h3><Users size={18} aria-hidden="true" />{appText("Reviewed teacher options")}</h3>
           <p className="wizard-help">
             {appText(
               "Options are reviewed using your criteria. Teacher acceptance, your choice and an optional demo are separate steps; no automatic assignment is made.",
@@ -1230,14 +1203,14 @@ export function RequestReview({
           )}
         </div>
       )}
-      {(!request.directEnquiryId || !!demos.data?.items.length) && <HistoryPages
+      {!!demos.data?.items.length && <HistoryPages
         history={demos}
         label="Optional demo history"
         disabled={decision.locked || !!form || scheduleOpen}
       />}
       <Feedback decision={decision} />
-      <Link href={`/support?request=${request.id}`} className="inline-link">
-        {appText("Get help with this request")}{" "}
+      <Link href={`/support?request=${request.id}`} className="inline-link tuition-help-link">
+        <LifeBuoy size={16} aria-hidden="true" />{appText("Get help with this request")}
       </Link>
     </section>
   );

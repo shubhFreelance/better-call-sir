@@ -6940,4 +6940,5 @@ export const hindiMessages: Record<string, string> = {
   "Invite a learner, authorize a device or revoke student sessions. No child email or phone number is needed.": "विद्यार्थी को आमंत्रित करें, डिवाइस अधिकृत करें या विद्यार्थी सत्र रद्द करें। बच्चे का ईमेल या फ़ोन नंबर ज़रूरी नहीं है।",
   "Name each device so you recognise it, such as “Study tablet”. Names are private reminders. 5 per page.": "हर डिवाइस को पहचानने लायक नाम दें, जैसे “Study tablet”। नाम निजी रिमाइंडर हैं। हर पृष्ठ पर 5।",
   "Revoke": "रद्द करें",
+  "Requested {0}": "{0} को अनुरोध किया",
 };
