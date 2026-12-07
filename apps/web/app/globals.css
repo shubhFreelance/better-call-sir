@@ -8088,3 +8088,16 @@ html body .placement-head > .status-badge {grid-area:status;justify-self:end;}
 .placement-head-facts dt {color:#52655F;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;}
 .placement-head-facts dd {margin:2px 0 0;color:#034F46;font-size:14px;font-weight:600;overflow-wrap:anywhere;}
 @media (max-width:640px){html body .placement-summary-heading > .placement-head {grid-template-columns:40px minmax(0,1fr);grid-template-areas:"avatar title" "status status" "facts facts";}html body .placement-head > .status-badge {justify-self:start;}.placement-head-facts {grid-template-columns:minmax(0,1fr);}}
+/* Request rows: white card, initial, subject chip, quiet date; lavender edge when a reply is needed. */
+html body .direct-enquiry-card.layered-summary-card {background:#FFFFFF;border:1px solid #E2E5D6;border-radius:14px;box-shadow:none;}
+html body .direct-enquiry-card.layered-summary-card:has(.direct-enquiry-heading[data-needs-reply]) {border-color:#E6CCF5;box-shadow:0 0 0 1px #E6CCF5 inset;}
+html body .direct-enquiry-card.layered-summary-card > .layered-summary-card-header:hover {background:#FBFCF7;}
+html body .direct-enquiry-card .direct-enquiry-heading {display:flex;align-items:center;gap:12px;}
+.direct-enquiry-avatar {flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#F0D7FF;color:#034F46;font-weight:700;font-size:15px;}
+html body .direct-enquiry-card .direct-enquiry-heading > div:not(.direct-enquiry-summary-meta) {flex:1;min-width:0;display:grid;gap:2px;}
+html body .direct-enquiry-card .direct-enquiry-heading > div:not(.direct-enquiry-summary-meta) > strong {color:#034F46;font-size:15px;font-weight:700;}
+html body .direct-enquiry-card .direct-enquiry-heading > div:not(.direct-enquiry-summary-meta) > span {color:#52655F;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.direct-enquiry-subject {margin-right:6px;padding:2px 8px;border-radius:999px;background:#EEF5F3;color:#034F46;font-weight:600;}
+html body .direct-enquiry-card .direct-enquiry-summary-meta time {color:#52655F;font-size:12px;}
+html body .direct-enquiry-card .direct-enquiry-heading > .direct-enquiry-avatar {display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:10px;background:#F0D7FF;color:#034F46;font-size:15px;font-weight:700;line-height:1;white-space:normal;}
+html body .direct-enquiry-card.layered-summary-card > .layered-summary-card-header {background:#FFFFFF;}

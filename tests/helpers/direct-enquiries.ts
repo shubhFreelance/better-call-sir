@@ -167,7 +167,7 @@ test("teacher compact inbox, keyboard expansion, proposal and accepted arrangeme
   await page.keyboard.press("Enter");
   await expect(cards.first()).toHaveAttribute("open", "");
   await expect(cards.first()).toContainText("Monday 17:00\u201319:00 IST");
-  await expect(cards.first()).toHaveClass(/layered-summary-card/);await expect(cards.first().locator(".layered-summary-card-header")).toHaveCSS("background-color","rgb(255, 255, 235)");await expect(cards.first().locator(".layered-summary-card-footer")).toHaveCSS("background-color","rgb(248, 237, 255)");await expect(cards.first().locator(".layered-summary-card-footer .filter-button")).toHaveCount(0);await expect(cards.first().locator(".layered-summary-card-actions")).toHaveCSS("background-color","rgb(255, 255, 255)");await expect(cards.first().locator(".direct-enquiry-actions .filter-button")).toHaveCount(3);await expect(cards.first().getByRole("button",{name:"Accept enquiry",exact:true})).toHaveAttribute("data-accent","true");await cards.first().screenshot({path:"test-results/layered-enquiry-teacher.png",style:"nextjs-portal{display:none!important}"});
+  await expect(cards.first()).toHaveClass(/layered-summary-card/);await expect(cards.first().locator(".layered-summary-card-header")).toHaveCSS("background-color","rgb(255, 255, 255)");await expect(cards.first().locator(".layered-summary-card-footer")).toHaveCSS("background-color","rgb(248, 237, 255)");await expect(cards.first().locator(".layered-summary-card-footer .filter-button")).toHaveCount(0);await expect(cards.first().locator(".layered-summary-card-actions")).toHaveCSS("background-color","rgb(255, 255, 255)");await expect(cards.first().locator(".direct-enquiry-actions .filter-button")).toHaveCount(3);await expect(cards.first().getByRole("button",{name:"Accept enquiry",exact:true})).toHaveAttribute("data-accent","true");await cards.first().screenshot({path:"test-results/layered-enquiry-teacher.png",style:"nextjs-portal{display:none!important}"});
   await cards
     .first()
     .getByRole("button", { name: "Suggest another time", exact: true })
@@ -397,6 +397,7 @@ test("each enquiry shows a four-step strip and whose move it is, for the teacher
   await expect(accepted.locator("[aria-current=step]")).toContainText("Confirm tuition");
   await expect(accepted).toContainText("Next: Confirm the first class date and fees.");
   await accepted.screenshot({ path: "test-results/tuition-journey-teacher.png" });
+  await page.locator(".direct-inbox").screenshot({ path: "test-results/teacher-requests.png", style: "nextjs-portal{display:none!important}" });
   await cards.nth(1).locator(":scope > summary").click();
   await expect(cards.nth(1).locator(".tuition-journey [aria-current=step]")).toContainText("Teacher replies");
   await expect(cards.nth(1).locator(".tuition-journey")).toContainText("The family suggested another time. Agree or suggest another.");

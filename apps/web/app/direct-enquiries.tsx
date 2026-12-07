@@ -235,11 +235,12 @@ export function DirectEnquiries({ session, onViewEnquiry, disabled = false, enqu
             education = l.education ?? l;
           const agreedTiming = (item.status === "ACCEPTED" || item.proposal?.agreedSchedule) && item.proposal?.familyConfirmed ? item.proposal.agreedTiming || item.proposal.timing : undefined;
           const heading = (
-              <div className="direct-enquiry-heading">
+              <div className="direct-enquiry-heading" data-needs-reply={item.canReply && item.sourceOpen && item.status === "PENDING" || undefined}>
+                <span className="direct-enquiry-avatar" aria-hidden="true">{l.name.slice(0, 1).toUpperCase()}</span>
                 <div>
                   <strong>{l.name}</strong>
                   <span>
-                    {appCurriculum(item.subject)} ·{" "}
+                    <b className="direct-enquiry-subject">{appCurriculum(item.subject)}</b>{" "}
                     {appText(
                       teacher || staff
                         ? item.kind === "GUARDIAN"
