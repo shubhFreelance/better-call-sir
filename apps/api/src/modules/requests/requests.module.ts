@@ -92,7 +92,7 @@ class RequestsController {
   }
 
   @Get('requests') async requests(@Req() req: Request,@Query() query:unknown) {
-    const account=await this.service.actor(req,['GUARDIAN','STUDENT','ADMIN','OPERATOR']),data=parse(pageQuery.extend({status:z.enum(['OPEN','PLACED','CLOSED','MATCHED']).optional()}),query),where={...(account.role==='GUARDIAN'?{guardianId:account.id}:account.role==='STUDENT'?{childId:(await this.db.child.findUniqueOrThrow({where:{studentAccountId:account.id}})).id}:account.role==='OPERATOR'?{region:account.region}:{}),...(data.status?{status:data.status}:{})};
+    const account=await this.service.actor(req,['GUARDIAN','STUDENT','ADMIN','OPERATOR']),data=parse(pageQuery.extend({status:z.enum(['OPEN','PLACED','CLOSED','MATCHED']).optional(),childId:uuid.optional()}),query),where={...(data.childId?{childId:data.childId}:{}),...(account.role==='GUARDIAN'?{guardianId:account.id}:account.role==='STUDENT'?{childId:(await this.db.child.findUniqueOrThrow({where:{studentAccountId:account.id}})).id}:account.role==='OPERATOR'?{region:account.region}:{}),...(data.status?{status:data.status}:{})};
     if(account.role==='STUDENT'){const child=await this.db.child.findUniqueOrThrow({where:{studentAccountId:account.id}});await learningAuthority(this.db,this.service,account,child.id);}
     const anchor=data.cursor?await this.db.tuitionRequest.findFirst({where:{...where,id:data.cursor},select:{id:true,createdAt:true}}):null;
     if(data.cursor&&!anchor)fail(404,'NOT_FOUND','Request cursor is unavailable.');

@@ -8742,6 +8742,14 @@
                 "MATCHED"
               ]
             }
+          },
+          {
+            "name": "childId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ]
       }

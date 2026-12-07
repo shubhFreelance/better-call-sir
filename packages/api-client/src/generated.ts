@@ -12776,6 +12776,7 @@ export interface operations {
                 limit?: number;
                 cursor?: string;
                 status?: "OPEN" | "PLACED" | "CLOSED" | "MATCHED";
+                childId?: string;
             };
             header?: never;
             path?: never;

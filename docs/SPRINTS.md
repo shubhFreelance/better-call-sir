@@ -1,5 +1,7 @@
 # Delivery board
 
+7 December 2026 - Requests can be filtered by child: GET /requests takes an optional childId, still limited to the caller's own requests (a student stays on their own learner; another guardian gets nothing). Contract (16 cases) and the focused real-HTTP pagination case pass. Next: student-name filter on the parent Tuitions page.
+
 7 December 2026 - Hiring dashboard counts.arrangements (all arrangements including closed).
 
 7 December 2026 - Tuition classes API: upcoming/ongoing/completed/replaced per participant, teacher earnings estimate.

@@ -1,5 +1,7 @@
 # Remaining MVP work
 
+7 December 2026 - Requests can be filtered by child: GET /requests takes an optional childId, still limited to the caller's own requests (a student stays on their own learner; another guardian gets nothing). Contract (16 cases) and the focused real-HTTP pagination case pass. Next: student-name filter on the parent Tuitions page.
+
 7 December 2026 - Hiring dashboard total arrangements: counts.arrangements gives every tuition arrangement in the view, including closed ones, so the arrangements tab can show a total beside its 5-per-page list. Contract and integration tests pass.
 
 7 December 2026 - Tuition classes API (owner request): a class is one tuition (teacher, learner, subject). GET tuition-classes gives the signed-in guardian (own placements plus adult students who granted MANAGE support), managed student, adult student or teacher every tuition with a class state: UPCOMING (not started, including awaiting confirmation), ONGOING (first class date reached, not closed; paused flagged), COMPLETED (closed) or REPLACED (closed with a replacement), plus counts. Teachers also get months taught, an estimated amount earned per tuition and in total (monthly fee x months taught, counting the starting month) and current monthly income from ongoing tuitions; managed students do not see fees. Staff keep using the tuition register with the same states. Shared helpers in placements/class-state. Integration and contract tests pass. Next: classes pages and overview cards.
