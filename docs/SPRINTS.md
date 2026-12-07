@@ -1,5 +1,7 @@
 # Delivery board
 
+7 December 2026 - A guardian's tuition request adds a new subject to the child's subjects: when a parent picks a subject in the request form that the child has not saved, submitting saves the subject (with the chosen language) and the request together, once, keeps a linked student's setup in step and records LEARNER_SPACES_SAVED. Requests started by a student or staff still need a saved subject. Typecheck and a new real-HTTP case pass; the full API suite has the same 5 failures with and without this change (database role, backup restore, key rewrap, staff bootstrap, independent proposal). Next: tell parents in the request form that the subject will be added.
+
 7 December 2026 - Requests can be filtered by child: GET /requests takes an optional childId, still limited to the caller's own requests (a student stays on their own learner; another guardian gets nothing). Contract (16 cases) and the focused real-HTTP pagination case pass. Next: student-name filter on the parent Tuitions page.
 
 7 December 2026 - Hiring dashboard counts.arrangements (all arrangements including closed).
