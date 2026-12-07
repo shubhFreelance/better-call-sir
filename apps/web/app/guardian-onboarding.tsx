@@ -508,6 +508,15 @@ function Wizard({
     enabled: step > 0,
     retry: false,
   });
+  const childSpaces = useQuery({
+    queryKey: ["learner-spaces", session.account.id, values.childId],
+    queryFn: ({ signal }) => api<{ spaces: { subject: string }[] }>(`/children/${values.childId}/learning-spaces`, { signal }),
+    enabled: !!values.childId,
+    retry: false,
+  });
+  const savedSubjects = childSpaces.data?.spaces.map((space) => space.subject) ?? [];
+  // Submitting adds a subject the child has not saved yet, so say so before the review.
+  const newSubject = !!childSpaces.data && !!values.subject && !savedSubjects.some((saved) => saved.toLowerCase() === values.subject.toLowerCase());
   useEffect(() => {
     if (!searchContext.get("learner") || initial.draft.childId && initial.draft.childId !== searchContext.get("learner")) return;
     const child = children.data?.items.find(c => c.id === searchContext.get("learner"));
@@ -1168,6 +1177,7 @@ function Wizard({
                       id="subject"
                       label={appText("Subject")}
                       error={errors.subject}
+                      hint={newSubject ? appText("{0} isn't in {1}'s subjects yet. It will be added when you submit.", [appCurriculum(values.subject), values.alias]) : undefined}
                     >
                       <CurriculumChoice
                         id="subject"
@@ -1175,6 +1185,7 @@ function Wizard({
                         onChange={(v) => change("subject", v)}
                         suggestions={[
                           ...new Set([
+                            ...savedSubjects,
                             ...subjectSuggestions,
                             ...(selectedChild?.schoolSubjects || []),
                           ]),
@@ -1415,7 +1426,7 @@ function Wizard({
                     {
                       title: "Tuition needs",
                       edit: 2,
-                      content: `${appCurriculum(values.subject)} · ${appText(values.mode === "HOME" ? "At home" : "Online")} · ${appCurriculum(values.language)}${values.mode === "HOME" ? ` · ${values.locality}` : ""}`,
+                      content: `${appCurriculum(values.subject)} · ${appText(values.mode === "HOME" ? "At home" : "Online")} · ${appCurriculum(values.language)}${values.mode === "HOME" ? ` · ${values.locality}` : ""}${newSubject ? "\n" + appText("{0} will be added to {1}'s subjects.", [appCurriculum(values.subject), values.alias]) : ""}`,
                     },
                     {
                       title: "Monthly budget",

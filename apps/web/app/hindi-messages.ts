@@ -7051,4 +7051,6 @@ export const hindiMessages: Record<string, string> = {
   "Each tuition shows as a class: upcoming, ongoing or completed.": "हर ट्यूशन एक कक्षा के रूप में दिखता है: आने वाली, चल रही या पूरी हुई।",
   "Show tuitions for": "इनके ट्यूशन दिखाएँ",
   "No enquiries for {0} yet.": "{0} के लिए अभी कोई पूछताछ नहीं है।",
+  "{0} isn't in {1}'s subjects yet. It will be added when you submit.": "{0} अभी {1} के विषयों में नहीं है। अनुरोध भेजने पर इसे जोड़ दिया जाएगा।",
+  "{0} will be added to {1}'s subjects.": "{0} को {1} के विषयों में जोड़ा जाएगा।",
 };

@@ -89,3 +89,10 @@ test('parents filter saved enquiries by child and the API is asked for that chil
  await filter.selectOption({label:'All children'});await expect(cards).toHaveCount(2);
  expect((await new AxeBuilder({page}).include('.enquiry-learner-filter').analyze()).violations).toEqual([]);
 });
+test('a subject the child has not saved is offered after saved ones and flagged before review',async({page})=>{
+ const state=await setup(page);await page.route(u=>u.pathname.endsWith('/children/'+ids.child+'/learning-spaces'),route=>route.fulfill({json:{learner:{id:ids.child},spaces:[{subject:'Maths'}],version:1}}));
+ await page.goto(url);await page.getByRole('article',{name:'New enquiry: Science',exact:true}).getByRole('button',{name:'Continue with Science',exact:true}).click();await page.getByRole('checkbox').check();await page.getByRole('button',{name:'Agree and continue',exact:true}).click();
+ await page.getByRole('button',{name:'Continue to tuition needs',exact:true}).click();const subject=page.getByLabel('Subject',{exact:true});await expect(subject).toHaveValue('Science');
+ await expect(subject.locator('option').nth(1)).toHaveText('Maths');await expect(page.getByText("Science isn't in Karina's subjects yet. It will be added when you submit.",{exact:true})).toBeVisible();
+ await subject.selectOption('Maths');await expect(page.getByText(/isn't in Karina's subjects yet/)).toHaveCount(0);expect(state.submissions()).toBe(0);
+});
