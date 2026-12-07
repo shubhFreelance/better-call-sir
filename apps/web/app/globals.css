@@ -7812,3 +7812,26 @@ html body .hiring-pagination {display:flex;align-items:center;justify-content:sp
 .hiring-arrangement-links {justify-content:flex-start;gap:8px 18px;}
 html body .hiring-arrangements-panel .hiring-arrangements-heading {display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:0;margin:20px 0 4px;background:none;border:0;box-shadow:none;}
 html body .hiring-arrangements-heading h3 {margin:0;}
+
+/* Your learners: compact rows with subject chips and a short access link */
+html body .hiring-learners-card {display:grid;gap:10px;padding:18px 20px;}
+.hiring-learners-head {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.hiring-learners-head h3 {margin:0;color:#034F46;font-size:18px;}
+.hiring-learners-head .inline-link {display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;}
+html body .hiring-learners {display:grid;gap:0;margin:0;padding:0;list-style:none;}
+html body .hiring-learners > li {display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 0;margin:0;border:0;border-top:1px solid #ECEEE2;}
+html body .hiring-learners > li:first-child {border-top:0;}
+.hiring-learner-avatar {display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#F0D7FF;color:#034F46;font-weight:700;font-size:14px;}
+.hiring-learner-main {display:grid;gap:2px;min-width:0;}
+.hiring-learner-main strong {color:#034F46;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.hiring-learner-main small {color:#52655F;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.hiring-learner-subjects {display:flex;flex-wrap:wrap;gap:4px;margin-top:2px;}
+.hiring-learner-subjects > span {padding:1px 8px;border-radius:999px;background:#EEF5F3;color:#034F46;font-size:11px;font-weight:600;}
+.hiring-learner-access {display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:4px 10px;border:1px solid #E2E5D6;border-radius:999px;background:#FFFFFF;color:#034F46;font-size:12px;font-weight:600;text-decoration:none;}
+.hiring-learner-access:hover {border-color:#0F8A74;background:#F7FBF9;}
+.hiring-learner-access:focus-visible {outline:2px solid #034F46;outline-offset:2px;}
+.hiring-learners-more {display:inline-flex;align-items:center;justify-self:start;gap:4px;min-height:36px;padding:0 4px;border:0;background:none;color:#034F46;font:inherit;font-size:13px;font-weight:600;cursor:pointer;}
+.hiring-learners-more[aria-expanded=true] svg {transform:rotate(180deg);}
+html body .hiring-learners .hiring-learner-avatar {display:grid;place-items:center;width:34px;height:34px;margin:0;padding:0;border-radius:50%;background:#F0D7FF;color:#034F46;font-size:14px;font-weight:700;line-height:1;}
+html body .hiring-learners .hiring-learner-subjects {display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 0;}
+html body .hiring-learners .hiring-learner-subjects > span {display:inline-block;margin:0;padding:1px 8px;border-radius:999px;background:#EEF5F3;color:#034F46;font-size:11px;font-weight:600;}

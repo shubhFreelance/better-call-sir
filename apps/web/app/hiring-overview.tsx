@@ -56,6 +56,7 @@ export function HiringOverview({ session, summary = true }: { session: Session; 
     [cursors, setCursors] = useState<string[]>([]),
     // Rows whose teacher has recorded a completed class (reported by the confirmation card).
     [recorded, setRecorded] = useState<Record<string, boolean>>({}),
+    [showAllLearners, setShowAllLearners] = useState(false),
     [selected, setSelected] = useState<Enquiry | null>(null),
     [response, setResponse] = useState("ACCEPTED"),
     [ack, setAck] = useState(false);
@@ -712,48 +713,42 @@ export function HiringOverview({ session, summary = true }: { session: Session; 
                 </Link>
               )}
               {data.learners.length > 0 && (
-                <section className="care-card">
-                  <div className="hiring-section-heading">
-                    <h3>
-                      {student
-                        ? appText("Your learner profile")
-                        : appText("Your learners")}
+                <section className="care-card hiring-learners-card" aria-labelledby="hiring-learners-title">
+                  <header className="hiring-learners-head">
+                    <h3 id="hiring-learners-title">
+                      {student ? appText("Your learner profile") : appText("Your learners")}
+                      {!student && <span className="hiring-total">{data.learnersLimited ? appText("20+ total") : appText("{0} total", [String(data.learners.length)])}</span>}
                     </h3>
-                    {guardian && (
-                      <Link href="/dashboard/family" className="inline-link">
-                        {appText("Manage learner permissions")}{" "}
-                      </Link>
-                    )}
-                  </div>
+                    {guardian && <Link href="/dashboard/family" className="inline-link">{appText("Permissions")}<ArrowRight size={14} aria-hidden="true" /></Link>}
+                  </header>
                   <ul className="hiring-learners">
-                    {data.learners.map((c) => (
+                    {(showAllLearners ? data.learners : data.learners.slice(0, 5)).map((c) => (
                       <li key={c.id}>
-                        <div>
+                        <span className="hiring-learner-avatar" aria-hidden="true">{c.alias.slice(0, 1).toUpperCase()}</span>
+                        <div className="hiring-learner-main">
                           <strong>{c.alias}</strong>
-                          <span>{appText(educationLabel(c))}</span>
-                          {c.schoolName && <span>{c.schoolName}</span>}
+                          <small>{[appText(educationLabel(c)), c.schoolName].filter(Boolean).join(" · ")}</small>
                           {!!c.schoolSubjects?.length && (
-                            <span>
-                              {c.schoolSubjects.length}{" "}
-                              {appText("class subjects:")}{" "}
-                              {c.schoolSubjects
-                                .map((value) => appText(value))
-                                .join(", ")}
+                            <span className="hiring-learner-subjects" aria-label={appText("{0} class subjects: {1}", [String(c.schoolSubjects.length), c.schoolSubjects.map((value) => appText(value)).join(", ")])}>
+                              {c.schoolSubjects.slice(0, 3).map((value) => <span key={value}>{appText(value)}</span>)}
+                              {c.schoolSubjects.length > 3 && <span>+{c.schoolSubjects.length - 3}</span>}
                             </span>
                           )}
                         </div>
                         {guardian && (
-                          <Link
-                            href={`/dashboard/family?learner=${c.id}`}
-                            className="inline-link"
-                          >
-                            {appText("Manage")} {c.alias}
-                            {appText("’s access")}{" "}
+                          <Link href={`/dashboard/family?learner=${c.id}`} className="hiring-learner-access" aria-label={appText("Manage") + " " + c.alias + appText("’s access")}>
+                            <ShieldCheck size={14} aria-hidden="true" />{appText("Access")}
                           </Link>
                         )}
                       </li>
                     ))}
                   </ul>
+                  {data.learners.length > 5 && (
+                    <button type="button" className="hiring-learners-more" aria-expanded={showAllLearners} onClick={() => setShowAllLearners(!showAllLearners)}>
+                      {showAllLearners ? appText("Show fewer") : appText("Show all {0}", [String(data.learners.length)])}
+                      <ChevronDown size={14} aria-hidden="true" />
+                    </button>
+                  )}
                   {data.learnersLimited && (
                     <p className="care-help">
                       {appText(

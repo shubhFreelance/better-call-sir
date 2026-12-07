@@ -1,5 +1,7 @@
 # Delivery board
 
+7 December 2026 - Your learners panel: compact rows, subject chips, access pill, total and show-all toggle.
+
 7 December 2026 - Teaching arrangements list matches enquiry rows; totals and Showing X-Y of N pager on both tabs.
 
 7 December 2026 - Hiring dashboard counts.arrangements (all arrangements including closed).

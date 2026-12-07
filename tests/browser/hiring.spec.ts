@@ -353,6 +353,7 @@ test("guardian gets enquiry details, next actions and learner controls without p
   await expect(
     page.getByRole("link", { name: "Manage Mira’s access" }),
   ).toHaveAttribute("href", `/dashboard/family?learner=${ids.child}`);
+  await page.locator(".hiring-learners-card").screenshot({ path: "test-results/hiring-learners.png" });
   await expect(
     page.getByRole("navigation", { name: "Dashboard" }),
   ).not.toContainText("Revision bookings");
