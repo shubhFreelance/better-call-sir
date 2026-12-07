@@ -37806,6 +37806,156 @@
         }
       }
     },
+    "/tuition-classes": {
+      "get": {
+        "operationId": "listTuitionClasses",
+        "tags": [
+          "tuition-register"
+        ],
+        "summary": "The signed-in guardian's, student's or teacher's tuitions as classes: upcoming (not yet started), ongoing (first class reached, not closed), completed or replaced (closed). Teachers also get an estimated earnings figure from monthly fees; students do not see fees.",
+        "security": [
+          {
+            "cookieSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Backend-confirmed result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TuitionClasses"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "failure": {
+                    "value": {
+                      "code": "VALIDATION",
+                      "message": "Validation",
+                      "requestId": "80000000-0000-4000-8000-000000000001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required/expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "failure": {
+                    "value": {
+                      "code": "SESSION_EXPIRED",
+                      "message": "Session required/expired",
+                      "requestId": "80000000-0000-4000-8000-000000000001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership, consent, CSRF or Origin denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "failure": {
+                    "value": {
+                      "code": "CONSENT_REQUIRED",
+                      "message": "Role, ownership, consent, CSRF or Origin denied",
+                      "requestId": "80000000-0000-4000-8000-000000000001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or inaccessible resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version, eligibility, reservation or retry conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "failure": {
+                    "value": {
+                      "code": "CONFLICT",
+                      "message": "Version, eligibility, reservation or retry conflict",
+                      "requestId": "80000000-0000-4000-8000-000000000001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "failure": {
+                    "value": {
+                      "code": "RATE_LIMIT",
+                      "message": "Rate limit",
+                      "requestId": "80000000-0000-4000-8000-000000000001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Provider unavailable or feature paused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "failure": {
+                    "value": {
+                      "code": "PROVIDER_UNAVAILABLE",
+                      "message": "Provider unavailable or feature paused",
+                      "requestId": "80000000-0000-4000-8000-000000000001"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/staff/overview": {
       "get": {
         "operationId": "getStaffOverview",
@@ -56466,6 +56616,172 @@
                 ]
               }
             }
+          }
+        }
+      },
+      "TuitionClasses": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "summary",
+          "earnings"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "id",
+                "state",
+                "paused",
+                "confirmed",
+                "learnerName",
+                "familyName",
+                "teacherName",
+                "subject",
+                "mode",
+                "startedOn",
+                "closedAt",
+                "createdAt",
+                "monthlyPaise",
+                "monthsTaught",
+                "estimatedEarnedPaise"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "PLACEMENT",
+                    "INDEPENDENT"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "UPCOMING",
+                    "ONGOING",
+                    "COMPLETED",
+                    "REPLACED"
+                  ]
+                },
+                "paused": {
+                  "type": "boolean"
+                },
+                "confirmed": {
+                  "type": "boolean"
+                },
+                "learnerName": {
+                  "type": "string"
+                },
+                "familyName": {
+                  "type": "string"
+                },
+                "teacherName": {
+                  "type": "string"
+                },
+                "subject": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "mode": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "startedOn": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date"
+                },
+                "closedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "monthlyPaise": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "monthsTaught": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "estimatedEarnedPaise": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "summary": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "upcoming",
+              "ongoing",
+              "completed",
+              "replaced"
+            ],
+            "properties": {
+              "upcoming": {
+                "type": "integer"
+              },
+              "ongoing": {
+                "type": "integer"
+              },
+              "completed": {
+                "type": "integer"
+              },
+              "replaced": {
+                "type": "integer"
+              }
+            }
+          },
+          "earnings": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "monthlyIncomePaise",
+                  "estimatedEarnedPaise"
+                ],
+                "properties": {
+                  "monthlyIncomePaise": {
+                    "type": "integer"
+                  },
+                  "estimatedEarnedPaise": {
+                    "type": "integer"
+                  }
+                }
+              }
+            ]
           }
         }
       },

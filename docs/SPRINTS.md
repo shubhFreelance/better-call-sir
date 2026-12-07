@@ -1,5 +1,8 @@
 # Delivery board
 
+7 December 2026 - Tuition classes API: upcoming/ongoing/completed/replaced per participant, teacher earnings estimate.
+
+
 7 December 2026 - Student subject-space setup redesign: step strip, compact education card, one-line management, grouped subject space card.
 
 7 December 2026 - Arrangements page: card picker with status and fee, single refresh, history paging moved to the end.
