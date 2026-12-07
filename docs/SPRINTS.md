@@ -1,5 +1,7 @@
 # Delivery board
 
+7 December 2026 - Tuition classes API: upcoming/ongoing/completed/replaced per participant, teacher earnings estimate.
+
 6 December 2026 - Teacher accept with first class date; family demo-first request with teacher demo date before tuition confirmation.
 
 6 December 2026 - Single tuition confirmation API: teacher sets first class date, family confirms once; frozen terms snapshot; contact needs Pro.

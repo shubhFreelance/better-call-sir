@@ -4025,6 +4025,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tuition-classes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in guardian's, student's or teacher's tuitions as classes: upcoming (not yet started), ongoing (first class reached, not closed), completed or replaced (closed). Teachers also get an estimated earnings figure from monthly fees; students do not see fees. */
+        get: operations["listTuitionClasses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/overview": {
         parameters: {
             query?: never;
@@ -8145,6 +8162,42 @@ export interface components {
                 name: string | null;
                 email: string | null;
                 phone: string | null;
+            };
+        };
+        TuitionClasses: {
+            items: {
+                /** @enum {string} */
+                kind: "PLACEMENT" | "INDEPENDENT";
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                state: "UPCOMING" | "ONGOING" | "COMPLETED" | "REPLACED";
+                paused: boolean;
+                confirmed: boolean;
+                learnerName: string;
+                familyName: string;
+                teacherName: string;
+                subject: string | null;
+                mode: string | null;
+                /** Format: date */
+                startedOn: string | null;
+                /** Format: date-time */
+                closedAt: string | null;
+                /** Format: date-time */
+                createdAt: string;
+                monthlyPaise: number | null;
+                monthsTaught: number;
+                estimatedEarnedPaise: number | null;
+            }[];
+            summary: {
+                upcoming: number;
+                ongoing: number;
+                completed: number;
+                replaced: number;
+            };
+            earnings: null | {
+                monthlyIncomePaise: number;
+                estimatedEarnedPaise: number;
             };
         };
         StaffOverview: {
@@ -29525,6 +29578,89 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TuitionStaffNote"];
+                };
+            };
+            /** @description Validation */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Session required/expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Role, ownership, consent, CSRF or Origin denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Missing or inaccessible resource */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Version, eligibility, reservation or retry conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Provider unavailable or feature paused */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listTuitionClasses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Backend-confirmed result. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TuitionClasses"];
                 };
             };
             /** @description Validation */

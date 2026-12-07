@@ -4,6 +4,7 @@ import { z } from "zod";
 import { AppService, PersistenceModule, HttpRequest, DB, uuid, parse, fail, text } from "../../shared";
 import { pageQuery } from "../../pagination";
 import { closePlacement } from "./closure";
+import { classState, monthsTaught } from "./class-state";
 
 const kinds = z.enum(["PLACEMENT", "INDEPENDENT"]);
 const stages = z.enum(["AWAITING", "CONFIRMED", "STARTED", "PAUSED", "CLOSED"]);
@@ -14,20 +15,23 @@ type Row = {
   subject: string | null; mode: string | null; monthlyPaise: number | null; placementFeePaise: number | null;
   familyConfirmed: boolean; teacherConfirmed: boolean; startedOn: string | null; createdAt: Date; closedAt: Date | null;
   pausedAt: Date | null; pauseReason: string | null; sourceIds: string[];
+  studentAccountId: string | null; replaced: boolean;
 };
 /** Guardian-hired placements and adult-student arrangements as one register, each reduced to the stage staff care about. */
 const register = Prisma.sql`WITH base AS (
  SELECT 'PLACEMENT'::text kind,p.id,r.region,p.status,c.alias "learnerName",g.name "familyName",g.id "familyAccountId",t.name "teacherName",t."accountId" "teacherAccountId",
   r.subject,r.mode,p."monthlyPaise",p."placementFeePaise",p."guardianAccepted" "familyConfirmed",p."teacherAccepted" "teacherConfirmed",
   coalesce(to_char(p."startedAt" AT TIME ZONE 'Asia/Kolkata','YYYY-MM-DD'),CASE WHEN m."familyConfirmedAt" IS NOT NULL AND m."teacherConfirmedAt" IS NOT NULL THEN m."commencementDate" END) "startedOn",
-  p."createdAt",p."closedAt",ARRAY[p."requestId"]||coalesce((SELECT array_agg(d.id) FROM "DirectEnquiry" d WHERE d.kind='GUARDIAN' AND d."sourceId"=p."requestId"),'{}') "sourceIds"
+  p."createdAt",p."closedAt",ARRAY[p."requestId"]||coalesce((SELECT array_agg(d.id) FROM "DirectEnquiry" d WHERE d.kind='GUARDIAN' AND d."sourceId"=p."requestId"),'{}') "sourceIds",
+  c."studentAccountId",EXISTS(SELECT 1 FROM "TuitionRequest" x WHERE x."rematchFromPlacementId"=p.id) replaced
  FROM "Placement" p JOIN "TuitionRequest" r ON r.id=p."requestId" JOIN "Child" c ON c.id=p."childId" JOIN "Account" g ON g.id=p."guardianId" JOIN "Teacher" t ON t.id=p."teacherId"
  LEFT JOIN "TuitionMinimum" m ON m.kind='PLACEMENT' AND m."resourceId"=p.id
  UNION ALL
  SELECT 'INDEPENDENT',a.id,a.region,a.status,s.name,s.name,s.id,t.name,t."accountId",e.subject,e.mode,(a.terms->>'monthlyPaise')::int,(a.terms->>'placementFeePaise')::int,
   a."studentAcceptedAt" IS NOT NULL,a."teacherAcceptedAt" IS NOT NULL,
   CASE WHEN m."familyConfirmedAt" IS NOT NULL AND m."teacherConfirmedAt" IS NOT NULL THEN m."commencementDate" END,
-  a."createdAt",a."closedAt",array_remove(ARRAY[a."enquiryId"],NULL)||coalesce((SELECT array_agg(d.id) FROM "DirectEnquiry" d WHERE d.kind='INDEPENDENT' AND d."sourceId"=a."enquiryId"),'{}')
+  a."createdAt",a."closedAt",array_remove(ARRAY[a."enquiryId"],NULL)||coalesce((SELECT array_agg(d.id) FROM "DirectEnquiry" d WHERE d.kind='INDEPENDENT' AND d."sourceId"=a."enquiryId"),'{}'),
+  a."studentAccountId",EXISTS(SELECT 1 FROM "StudentEnquiry" x WHERE x."rematchFromArrangementId"=a.id)
  FROM "StudentArrangement" a JOIN "Account" s ON s.id=a."studentAccountId" JOIN "Teacher" t ON t.id=a."teacherId"
  LEFT JOIN "StudentEnquiry" e ON e.id=a."enquiryId" LEFT JOIN "TuitionMinimum" m ON m.kind='INDEPENDENT' AND m."resourceId"=a.id
 ), register AS (
@@ -40,7 +44,7 @@ const action = z.object({ action: z.enum(["PAUSE", "RESUME", "CLOSE", "REPLACE"]
 const regionOf = (a: Account) => (a.role === "TUITION_MANAGER" ? a.region : undefined);
 const inRegion = (region?: string) => (region ? Prisma.sql`region=${region}` : Prisma.sql`TRUE`);
 const row = (r: Row) => {
-  const { sourceIds: _s, familyAccountId: _f, teacherAccountId: _t, ...rest } = r;
+  const { sourceIds: _s, familyAccountId: _f, teacherAccountId: _t, studentAccountId: _a, replaced: _r, ...rest } = r;
   return rest;
 };
 
@@ -54,6 +58,30 @@ class TuitionRegisterController {
     const [r] = await db.$queryRaw<Row[]>(Prisma.sql`${register} SELECT * FROM register WHERE kind=${kind} AND id=${id}::uuid AND ${inRegion(region)}`);
     if (!r) fail(404, "NOT_FOUND", "This tuition is not in your register.");
     return r;
+  }
+
+  /** The signed-in family's, student's or teacher's classes by state; teachers also get an earnings estimate. */
+  @Get("tuition-classes") async classes(@Req() req: HttpRequest) {
+    const actor = await this.service.actor(req, ["GUARDIAN", "STUDENT", "INDEPENDENT_STUDENT", "TEACHER"]);
+    const scope = actor.role === "TEACHER" ? Prisma.sql`"teacherAccountId"=${actor.id}::uuid`
+      : actor.role === "STUDENT" ? Prisma.sql`kind='PLACEMENT' AND "studentAccountId"=${actor.id}::uuid`
+      : actor.role === "INDEPENDENT_STUDENT" ? Prisma.sql`kind='INDEPENDENT' AND "familyAccountId"=${actor.id}::uuid`
+      // Guardians see their own placements and adult students who gave them MANAGE support.
+      : Prisma.sql`(kind='PLACEMENT' AND "familyAccountId"=${actor.id}::uuid) OR (kind='INDEPENDENT' AND "familyAccountId" IN (SELECT "studentAccountId" FROM "StudentGuardianGrant" WHERE "acceptedById"=${actor.id}::uuid AND status='ACTIVE' AND "supportMode"='MANAGE'))`;
+    // shortcut: newest 200 tuitions per person, add paging when anyone has more.
+    const rows = await this.service.db.$queryRaw<Row[]>(Prisma.sql`${register} SELECT * FROM register WHERE ${scope} ORDER BY coalesce("startedOn",to_char("createdAt",'YYYY-MM-DD')) DESC,id DESC LIMIT 200`);
+    const teacher = actor.role === "TEACHER", money = actor.role !== "STUDENT";
+    const items = rows.map((r) => {
+      const state = classState(r), months = monthsTaught(r.startedOn, r.closedAt);
+      return { kind: r.kind, id: r.id, state, paused: r.stage === "PAUSED", confirmed: r.stage !== "AWAITING", learnerName: r.learnerName, familyName: r.familyName, teacherName: r.teacherName,
+        subject: r.subject, mode: r.mode, startedOn: r.startedOn, closedAt: r.closedAt, createdAt: r.createdAt,
+        monthlyPaise: money ? r.monthlyPaise : null, monthsTaught: months, estimatedEarnedPaise: teacher ? months * (r.monthlyPaise ?? 0) : null };
+    });
+    const count = (st: string) => items.filter((i) => i.state === st).length;
+    return {
+      items, summary: { upcoming: count("UPCOMING"), ongoing: count("ONGOING"), completed: count("COMPLETED"), replaced: count("REPLACED") },
+      earnings: teacher ? { monthlyIncomePaise: items.filter((i) => i.state === "ONGOING").reduce((n, i) => n + (i.monthlyPaise ?? 0), 0), estimatedEarnedPaise: items.reduce((n, i) => n + (i.estimatedEarnedPaise ?? 0), 0) } : null,
+    };
   }
 
   /** Every tuition from enquiry acceptance to close, newest first; tuition managers see only their region. */

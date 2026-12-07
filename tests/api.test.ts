@@ -19,6 +19,7 @@ import {totp,newMfaSecret,encryptMfa,decryptMfa} from '../apps/api/src/modules/i
 import {otpDigest} from '../apps/api/src/modules/identity/email-otp';
 import {completeCheckout} from '../apps/api/src/modules/payments/checkout';
 import {requestStats,recordRequest,thresholds,worst} from '../apps/api/src/metrics';
+import {monthsTaught} from '../apps/api/src/modules/placements/class-state';
 process.env.MFA_ENCRYPTION_KEY=randomBytes(32).toString('base64');
 process.env.OTP_HASH_KEY=randomBytes(32).toString('base64');
 process.env.EMAIL_WEBHOOK_SECRET='whsec_'+randomBytes(32).toString('base64');
@@ -2399,6 +2400,30 @@ test('teachers accept with the first class date, or with a demo date when the fa
   await db.directEnquiry.update({where:{id:b.row.id},data:{demoDate:today}});
   assert.equal((await agree(b.g,fv,plus(5))).status,201);
  }finally{await db.teacher.update({where:{id:rohan.id},data:{demoOptIn:rohan.demoOptIn}});}
+});
+
+test('tuition classes show each person their tuitions as upcoming, ongoing, completed or replaced, with a teacher earnings estimate',async()=>{
+ assert.equal(monthsTaught(null,null,'2026-12-07'),0);assert.equal(monthsTaught('2026-12-08',null,'2026-12-07'),0);assert.equal(monthsTaught('2026-12-07',null,'2026-12-07'),1);assert.equal(monthsTaught('2026-10-01',null,'2026-12-07'),3);
+ const rohan=await db.teacher.findFirstOrThrow({where:{name:'Rohan Verma'}}),t=await dashboardLogin(rohan.accountId!);
+ const {linkedChild,g,s}=await educationActors();
+ const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'}).format(new Date()),plus=(n:number)=>{const d=new Date(today+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
+ const open=async(startDate:string)=>{const created=await g.call('/requests',{...intake({childId:linkedChild.id}),alias:linkedChild.alias,schoolName:linkedChild.schoolName!,schoolSubjects:linkedChild.schoolSubjects,discoveryMethod:'MANUAL',preferredTeacherId:rohan.id,budgetPaise:400000,mode:'ONLINE',subject:'Maths'});assert.equal(created.status,201,JSON.stringify(created.data));
+  const row=(await t.call('/direct-enquiries')).data.items.find((i:any)=>i.sourceId===created.data.id),acc=await t.call('/direct-enquiries/'+row.id+'/responses',{action:'ACCEPT',expectedVersion:1,expectedSourceVersion:1,confirmed:true,startDate});assert.equal(acc.status,201,JSON.stringify(acc.data));
+  const path='/tuition-bookings/PLACEMENT/'+acc.data.arrangementId,b=(await g.call(path)).data;assert.equal((await g.call(path+'/agreements',{expectedVersion:b.version,expectedBookingVersion:b.bookingVersion,startDate,policyVersion:b.policyVersion,confirmed:true})).status,201);return acc.data.arrangementId as string;};
+ const ongoing=await open(today);
+ const staff=await db.account.create({data:{name:'Synthetic classes admin',role:'ADMIN'}}),admin=await dashboardLogin(staff.id);await db.session.updateMany({where:{accountId:staff.id},data:{mfaVerifiedAt:new Date()}});
+ assert.equal((await admin.call(`/staff/tuitions/PLACEMENT/${ongoing}/actions`,{action:'CLOSE',reason:'Term finished',confirmed:true})).status,201);
+ const replaced=await open(today);assert.equal((await admin.call(`/staff/tuitions/PLACEMENT/${replaced}/actions`,{action:'REPLACE',reason:'Different style needed',confirmed:true})).status,201);
+ const current=await open(today),upcoming=await open(plus(5));
+ const mine=await g.call('/tuition-classes');assert.equal(mine.status,200);const v=operationValidator('/tuition-classes','get','200');assert(v(mine.data),JSON.stringify(v.errors));
+ const state=(id:string)=>mine.data.items.find((i:any)=>i.id===id)?.state;
+ assert.equal(state(ongoing),'COMPLETED');assert.equal(state(replaced),'REPLACED');assert.equal(state(current),'ONGOING');assert.equal(state(upcoming),'UPCOMING');
+ assert.deepEqual(mine.data.summary,{upcoming:1,ongoing:1,completed:1,replaced:1});assert.equal(mine.data.earnings,null);assert(mine.data.items.every((i:any)=>i.monthlyPaise>0&&i.estimatedEarnedPaise===null));
+ const student=(await s.call('/tuition-classes')).data;assert.equal(student.items.length,4);assert(student.items.every((i:any)=>i.monthlyPaise===null));
+ const teacher=(await t.call('/tuition-classes')).data;const tc=teacher.items.find((i:any)=>i.id===current);assert.equal(tc.monthsTaught,1);assert.equal(tc.estimatedEarnedPaise,tc.monthlyPaise);
+ assert(teacher.earnings.monthlyIncomePaise>=tc.monthlyPaise);assert(teacher.earnings.estimatedEarnedPaise>=tc.monthlyPaise*3);
+ assert.equal(teacher.items.find((i:any)=>i.id===upcoming).estimatedEarnedPaise,0);
+ assert.equal((await admin.call('/tuition-classes')).status,403);
 });
 test('monthly hiring is one explicit confirmation per side and Pro calendar records only real teacher reports',async()=>{
  const {owner,linkedChild,g,s}=await educationActors(),rohan=await db.teacher.findFirstOrThrow({where:{name:'Rohan Verma'}}),t=await dashboardLogin(rohan.accountId!);
