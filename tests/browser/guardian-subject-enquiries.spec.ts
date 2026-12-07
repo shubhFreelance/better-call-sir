@@ -96,3 +96,26 @@ test('a subject the child has not saved is offered after saved ones and flagged 
  await expect(subject.locator('option').nth(1)).toHaveText('Maths');await expect(page.getByText("Science isn't in Karina's subjects yet. It will be added when you submit.",{exact:true})).toBeVisible();
  await subject.selectOption('Maths');await expect(page.getByText(/isn't in Karina's subjects yet/)).toHaveCount(0);expect(state.submissions()).toBe(0);
 });
+async function chooserData(page:Page,posts:any[]=[]){
+ let spaces=[{subject:'Maths'},{subject:'Science'}];
+ await page.route(u=>u.pathname.endsWith('/children/'+ids.child+'/learning-spaces'),route=>{if(route.request().method()==='POST'){const body=route.request().postDataJSON();posts.push(body);spaces=body.spaces;}return route.fulfill({status:route.request().method()==='POST'?201:200,json:{learner:{id:ids.child,alias:'Karina',version:3},spaces,version:posts.length+1}});});
+ await page.route(u=>u.pathname.endsWith('/tuition-classes'),route=>route.fulfill({json:{items:[{kind:'PLACEMENT',id:ids.placement,state:'ONGOING',paused:false,confirmed:true,learnerName:'Karina',familyName:'Synthetic guardian',teacherName:'Ananya Sharma',subject:'Maths',mode:'ONLINE',startedOn:'2026-11-02',closedAt:null,createdAt:'2026-10-01T00:00:00Z',monthlyPaise:300000,monthsTaught:1,estimatedEarnedPaise:null}],summary:{upcoming:0,ongoing:1,completed:0,replaced:0},earnings:null}}));
+}
+test('Start a request shows each subject status, offers replace or another teacher, and shortlists without asking for child and subject again',async({page})=>{
+ const state=await setup(page);await chooserData(page);await page.goto('/dashboard/tuitions');
+ const chooser=page.locator('.request-chooser');await expect(chooser.getByRole('heading',{name:'Start a new request',exact:true})).toBeVisible();
+ const maths=chooser.getByRole('radio',{name:/^Maths/});await expect(chooser.getByRole('radio',{name:'Maths Ongoing with Ananya Sharma'})).toBeVisible();
+ await maths.check();await expect(chooser.getByRole('link',{name:'Replace this teacher',exact:true})).toHaveAttribute('href','/dashboard/arrangements?placement='+ids.placement);
+ await expect(chooser.getByRole('button',{name:'Shortlist for me',exact:true})).toHaveCount(0);
+ await chooser.getByRole('button',{name:'Add another Maths teacher',exact:true}).click();await chooser.screenshot({path:'test-results/request-chooser.png',style:'nextjs-portal{display:none!important}'});
+ await page.setViewportSize({width:390,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ expect((await new AxeBuilder({page}).include('.request-chooser').analyze()).violations).toEqual([]);await page.setViewportSize({width:1280,height:900});
+ await chooser.getByRole('button',{name:'Shortlist for me',exact:true}).click();await page.getByRole('checkbox').check();await page.getByRole('button',{name:'Agree and continue',exact:true}).click();
+ await expect(page.locator('.chosen-subject')).toContainText('Karina · Maths');expect(state.getDraft().draft).toMatchObject({childId:ids.child,subject:'Maths',discoveryMethod:'ASSISTED'});expect(state.submissions()).toBe(0);
+});
+test('choosing a teacher yourself for a new subject saves the subject first, then opens the filtered teacher search',async({page})=>{
+ const posts:any[]=[];await setup(page);await chooserData(page,posts);await page.goto('/dashboard/tuitions');const chooser=page.locator('.request-chooser');
+ await chooser.getByRole('radio',{name:/^Another subject/}).check();await chooser.getByLabel('Subject',{exact:true}).selectOption('English');
+ await chooser.getByRole('button',{name:"I'll choose a teacher",exact:true}).click();await expect(page).toHaveURL(/\/teachers\?learner=.*&subject=English$/);
+ expect(posts).toEqual([{expectedVersion:1,educationVersion:3,confirmed:true,spaces:[{subject:'Maths'},{subject:'Science'},{subject:'English'}]}]);
+});

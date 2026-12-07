@@ -257,7 +257,7 @@ export function TuitionRequests({
         <div className="panel-title">
           <h2>{appText("Your tuition requests")}{!!d.requests?.length && <span className="hiring-total">{appText("{0} total", [String(d.requests.length)])}</span>}</h2>
           <FilterButton asChild accent>
-            <Link href="/onboarding/parent"><Plus size={16} aria-hidden="true" />{appText("New request")}</Link>
+            <Link href="/dashboard/tuitions"><Plus size={16} aria-hidden="true" />{appText("New request")}</Link>
           </FilterButton>
         </div>
         <p>

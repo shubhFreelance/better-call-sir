@@ -12,10 +12,11 @@ import {HouseSelect} from "../components/ui/house-select";
 import {useHistory,HistoryPages} from "./history";
 import {useMonthlyBooking} from "./monthly-hiring";
 import {useAppTranslation} from "./locale";
+import {RequestChooser} from "./request-chooser";
 
 type Conversations=paths["/direct-enquiries"]["get"]["responses"][200]["content"]["application/json"];
 type Conversation=Conversations["items"][number];
-export function GuardianEnquiryOverview({session,completedId,subject,learnerId,teacherId,teacherName,selectedIntent,justSubmitted,hasDraft=false,busy,onContinue}:{session:Session;completedId:string;subject:string;learnerId:string;teacherId:string;teacherName?:string;selectedIntent:boolean;justSubmitted:boolean;hasDraft?:boolean;busy:boolean;onContinue:()=>void}){
+export function GuardianEnquiryOverview({session,completedId,subject,learnerId,teacherId,teacherName,selectedIntent,justSubmitted,hasDraft=false,busy,onContinue,onShortlist}:{session:Session;completedId:string;subject:string;learnerId:string;teacherId:string;teacherName?:string;selectedIntent:boolean;justSubmitted:boolean;hasDraft?:boolean;busy:boolean;onContinue:()=>void;onShortlist?:(child:Child,subject:string)=>void}){
  const {appText,appCurriculum}=useAppTranslation(),heading=useRef<HTMLHeadingElement>(null);
  useEffect(()=>{heading.current?.focus();},[]);
  const [shownLearner,setShownLearner]=useState("");
@@ -29,7 +30,9 @@ export function GuardianEnquiryOverview({session,completedId,subject,learnerId,t
  const checking=selectedIntent&&!justSubmitted&&!!completedId&&current.isPending;
  const rows=[...(submitted?[submitted]:[]),...(requests.data?.items??[])].filter((row,index,all)=>all.findIndex(item=>item.id===row.id)===index&&(!shownLearner||row.childId===shownLearner));
  const kids=!learners.error?learners.data?.items??[]:[];
+ const choosing=!!onShortlist&&!selectedIntent&&!justSubmitted;
  return <section className="guardian-enquiry-overview">
+  {choosing&&<RequestChooser session={session} blocked={hasDraft||busy} onShortlist={onShortlist!}/>}
   <PageBanner icon={BookOpen} headingRef={heading} title={appText(justSubmitted?"Your tuition request is saved.":"Your subject enquiries")} description={appText("Each subject has its own enquiry. Saved requests stay unchanged when you start another.")}/>
   {kids.length>1&&<div className="enquiry-learner-filter"><HouseSelect id="enquiry-learner-filter" label={appText("Show tuitions for")} avatar={kids.find(k=>k.id===shownLearner)?.alias} value={shownLearner} disabled={busy} onChange={e=>setShownLearner(e.target.value)}><option value="">{appText("All children")}</option>{kids.map(k=><option key={k.id} value={k.id}>{k.alias}</option>)}</HouseSelect></div>}
   {checking&&<p role="status">{appText("Checking your selected subject…")}</p>}
@@ -45,7 +48,7 @@ export function GuardianEnquiryOverview({session,completedId,subject,learnerId,t
   {conversations.error&&<div role="alert"><p>{appText("Teacher reply status could not be loaded. Open an enquiry to check its latest progress.")}</p><RefreshButton label={appText("Refresh enquiries")} disabled={busy} onClick={()=>void conversations.refetch()}/></div>}
   <HistoryPages history={requests} label="Subject enquiry history" disabled={busy}/>
   {conversations.hasNextPage&&<HistoryPages history={conversations} label="Teacher reply history" disabled={busy}/>}
-  <FilterButtonGroup><FilterButton asChild accent><Link href="/dashboard/requests">{appText("View tuition requests")}</Link></FilterButton>{newSelection?<FilterButton asChild><Link href="/teachers">{appText("Explore teachers")}</Link></FilterButton>:<FilterButton disabled={busy||checking||selectedIntent&&!justSubmitted&&!!current.error} onClick={onContinue}>{appText(busy?"Starting enquiry…":hasDraft?"Resume saved enquiry":"Create another request")}</FilterButton>}</FilterButtonGroup>
+  <FilterButtonGroup><FilterButton asChild accent><Link href="/dashboard/requests">{appText("View tuition requests")}</Link></FilterButton>{newSelection?<FilterButton asChild><Link href="/teachers">{appText("Explore teachers")}</Link></FilterButton>:(!choosing||hasDraft)&&<FilterButton disabled={busy||checking||selectedIntent&&!justSubmitted&&!!current.error} onClick={onContinue}>{appText(busy?"Starting enquiry…":hasDraft?"Resume saved enquiry":"Create another request")}</FilterButton>}</FilterButtonGroup>
  </section>;
 }
 function SubmittedEnquiryCard({session,request,current,conversation,learnerName}:{session:Session;request:TuitionRequest;current:boolean;conversation?:Conversation;learnerName?:string}){

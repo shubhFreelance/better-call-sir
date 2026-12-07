@@ -291,7 +291,7 @@ export function HiringOverview({ session, summary = true }: { session: Session; 
                         !data.gate.privacyPaused && (
                           <Link
                             className="inline-link"
-                            href="/onboarding/parent"
+                            href="/dashboard/tuitions"
                           >
                             {appText("New tuition enquiry")}{" "}
                           </Link>

@@ -447,6 +447,8 @@ function Wizard({
   const [additional, setAdditional] = useState(initial.kind === "ENQUIRY");
   const [success, setSuccess] = useState(initial.completedResourceId || "");
   const [justSubmitted,setJustSubmitted]=useState(false);
+  // Child and subject picked on Start a request; the form then skips straight to tuition needs.
+  const [chosen,setChosen]=useState<{child:Child;subject:string}|null>(null);
   const [overview,setOverview]=useState(overviewOnly||initial.kind === "ENQUIRY" && initial.version === 0 && !Object.keys(initial.draft).length && selectedIntent);
   const draftPath = additional ? "/onboarding/enquiry" : "/onboarding/parent";
   const [step, setStep] = useState(0);
@@ -665,7 +667,7 @@ function Wizard({
         );
         setSaved(true);
       }
-      setStep((v) => v + 1);
+      setStep((v) => (v === 0 && chosen ? 2 : v + 1));
     } catch (error) {
       setServerError(
         error instanceof ApiError
@@ -734,9 +736,11 @@ function Wizard({
         ? `${name}-hint`
         : undefined,
   });
-  async function startAnotherEnquiry(){
+  async function startAnotherEnquiry(choice?:{child:Child;subject:string}){
     if(busy)return;
-    if(!progress.completedResourceId){setOverview(false);return;}
+    setChosen(choice??null);
+    const picked=choice?{childId:choice.child.id,alias:choice.child.alias,schoolName:choice.child.schoolName||"",schoolSubjects:choice.child.schoolSubjects?.join(", ")||"",grade:String(choice.child.grade??""),board:choice.child.board||"",subject:choice.subject}:{};
+    if(!progress.completedResourceId){setValues(old=>({...old,...picked}));setStep(0);setOverview(false);return;}
     setBusy(true);
     try {
       const next = progress.kind === "ENQUIRY" && !!progress.completedResourceId
@@ -768,6 +772,7 @@ function Wizard({
         schoolSubjects: "",
         alias: "",
         schedule: "",
+        ...picked,
       });
       setWindows([{ start: "", duration: "40" }]);
       setWeeklyMode(true);
@@ -791,7 +796,7 @@ function Wizard({
   }
   if (success || overview)
     return <Page className="container section tuition-subject-enquiries">
-      <GuardianEnquiryOverview session={session} completedId={success} subject={values.subject} learnerId={searchContext.get("learner")||values.childId} teacherId={teacherId} teacherName={teacher?.name} selectedIntent={selectedIntent} justSubmitted={justSubmitted} hasDraft={!progress.completedResourceId&&!!Object.keys(progress.draft).length} busy={busy} onContinue={()=>void startAnotherEnquiry()}/>
+      <GuardianEnquiryOverview session={session} completedId={success} subject={values.subject} learnerId={searchContext.get("learner")||values.childId} teacherId={teacherId} teacherName={teacher?.name} selectedIntent={selectedIntent} justSubmitted={justSubmitted} hasDraft={!progress.completedResourceId&&!!Object.keys(progress.draft).length} busy={busy} onContinue={()=>void startAnotherEnquiry()} onShortlist={(child,subject)=>void startAnotherEnquiry({child,subject})}/>
       {serverError&&<Alert variant="destructive"><AlertDescription>{appError(serverError)} <RefreshButton disabled={busy} onClick={onReload} label={appText("Reload saved progress")}/></AlertDescription></Alert>}
     </Page>;
   return (
@@ -1179,7 +1184,7 @@ function Wizard({
                       error={errors.subject}
                       hint={newSubject ? appText("{0} isn't in {1}'s subjects yet. It will be added when you submit.", [appCurriculum(values.subject), values.alias]) : undefined}
                     >
-                      <CurriculumChoice
+                      {chosen ? <p className="chosen-subject"><strong id="subject">{values.alias} · {appCurriculum(values.subject)}</strong> <button type="button" className="inline-link" onClick={() => { setChosen(null); setOverview(true); }}>{appText("Change")}</button></p> : <CurriculumChoice
                         id="subject"
                         value={values.subject}
                         onChange={(v) => change("subject", v)}
@@ -1193,7 +1198,7 @@ function Wizard({
                         customLabel={appText("Subject name")}
                         error={!!errors.subject}
                         errorId={errors.subject ? "subject-error" : undefined}
-                      />
+                      />}
                     </Field>
                     <Field
                       id="mode"
