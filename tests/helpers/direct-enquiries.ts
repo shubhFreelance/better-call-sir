@@ -384,3 +384,21 @@ test("families can ask for a demo first and the teacher then accepts with the de
  await form.getByLabel("Demo class date").fill(firstDay);await form.getByRole("checkbox").check();await page.getByRole("dialog").screenshot({path:"test-results/accept-with-demo-date.png",style:"nextjs-portal{display:none!important}"});
  await form.getByRole("button",{name:"Confirm reply",exact:true}).click();expect(teacher.writes[0]).toMatchObject({action:"ACCEPT",demoDate:firstDay});expect(teacher.writes[0].startDate).toBeUndefined();
 });
+test("each enquiry shows a four-step strip and whose move it is, for the teacher", async ({ page }) => {
+  const { items } = await inbox(page);
+  items[0].status = "ACCEPTED"; (items[0] as any).arrangementId = id;
+  items[1].status = "PROPOSED"; items[1].proposal = { proposedBy: "FAMILY", familyConfirmed: false, schedule: requestedWeek, version: 1 };
+  await page.route(u => u.pathname.endsWith("/tuition-bookings/PLACEMENT/" + id), route => route.fulfill({ json: { id, kind: "PLACEMENT", version: 1, month: "2026-12", bookingVersion: 1, monthlyPaise: 300000, familyConfirmed: false, teacherConfirmed: false, confirmed: false, startDate: firstDay, teacherAgreed: false, familyAgreed: true, agreed: false, started: false, paused: false, closed: false, earliestStartDate: firstDay, latestStartDate: firstDay } }));
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto("/dashboard");
+  const cards = page.locator(".direct-inbox details");
+  await cards.nth(0).locator(":scope > summary").click();
+  const accepted = cards.nth(0).locator(".tuition-journey");
+  await expect(accepted.locator("[aria-current=step]")).toContainText("Confirm tuition");
+  await expect(accepted).toContainText("Next: Confirm the first class date and fees.");
+  await accepted.screenshot({ path: "test-results/tuition-journey-teacher.png" });
+  await cards.nth(1).locator(":scope > summary").click();
+  await expect(cards.nth(1).locator(".tuition-journey [aria-current=step]")).toContainText("Teacher replies");
+  await expect(cards.nth(1).locator(".tuition-journey")).toContainText("The family suggested another time. Agree or suggest another.");
+  expect((await new AxeBuilder({ page }).include(".tuition-journey").analyze()).violations).toEqual([]);
+});

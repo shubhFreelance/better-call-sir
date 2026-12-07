@@ -8066,3 +8066,8 @@ html body .tuition-request-review .enquiry-availability-panel > .weekly-week {pa
  html body .tuition-request-review .enquiry-availability-panel > .weekly-week {grid-column:1 / -1;}
  html body .tuition-request-review .enquiry-availability-panel > button {grid-column:2;grid-row:1 / span 2;}}
 @media (max-width:719px){.weekly-week {grid-template-columns:minmax(0,1fr);}.weekly-week li {grid-template-columns:110px minmax(0,1fr);align-items:center;min-height:0;}.weekly-week li span {justify-self:start;grid-column:2;}.weekly-week li[data-empty] {display:none;}}
+.tuition-journey {display:grid;gap:8px;margin:0 0 14px;padding:12px 14px;border-radius:14px;background:#EEF5F3;}
+.tuition-journey .step-progress {margin:0;}
+.tuition-journey-next {margin:0;color:#1F2937;font-size:13px;line-height:1.5;}
+.tuition-journey-next strong {color:#034F46;}
+.direct-enquiry-card .tuition-journey {grid-column:1 / -1;}

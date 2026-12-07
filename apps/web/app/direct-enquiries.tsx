@@ -18,6 +18,7 @@ import { ProposalScheduleFields,requestedProposalSchedule,readProposalSchedule,m
 import { Textarea } from "../components/ui/textarea";
 import { useAppTranslation } from "./locale";
 import { useDecision, Feedback } from "./tuition-workflow";
+import { TuitionJourney } from "./tuition-journey";
 type Inbox =
   paths["/direct-enquiries"]["get"]["responses"][200]["content"]["application/json"];
 type Item = Inbox["items"][number];
@@ -282,6 +283,7 @@ export function DirectEnquiries({ session, onViewEnquiry, disabled = false, enqu
           const arrangementLink = item.arrangementId && <FilterButton asChild><Link href={item.kind === "GUARDIAN" ? "/dashboard/arrangements?arrangement=" + item.arrangementId : "/dashboard/student-arrangements"}>{appText("View tuition arrangement")}</Link></FilterButton>;
           if (onViewEnquiry) return <article className="direct-enquiry-card" key={item.id}>{heading}</article>;
           return <LayeredSummaryCard collapsible={!enquiryId} className="direct-enquiry-card" key={item.id} open={conversation === item.id ? true : undefined} header={heading} footer={<>
+                {!staff && <TuitionJourney session={session} item={item} />}
                 <div className="direct-preferred-time">
                   <strong>{appText(agreedTiming ? "Original preferred time" : "Preferred time")}</strong>
                   <p>{preferred(item.preferredTime)}</p>

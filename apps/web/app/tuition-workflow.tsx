@@ -32,6 +32,7 @@ import { Input } from "../components/ui/input";
 import { Alert, AlertDescription } from "../components/ui/alert";
 import { ActionToast } from "../components/ui/action-toast";
 import { DirectEnquiryStatus } from "./direct-enquiry-status";
+import { TuitionJourneyFor } from "./tuition-journey";
 import { HouseSelect } from "../components/ui/house-select";
 import { StatusBadge } from "../components/ui/status-controls";
 import { StepProgress } from "../components/ui/step-progress";
@@ -612,6 +613,7 @@ export function RequestReview({
             appText(placement ? placement.guardianAccepted && placement.teacherAccepted ? "Hiring terms confirmed" : "Confirm hiring terms" : "Review monthly hiring terms"),
           ]} />
       </div>}
+      {request.directEnquiryId && <TuitionJourneyFor session={session} enquiryId={request.directEnquiryId} />}
       <div className="enquiry-availability-panel">
       <h3 id="enquiry-availability" tabIndex={-1}>
         <CalendarClock size={18} aria-hidden="true" />{appText("Your availability preferences")}
