@@ -76,7 +76,7 @@ async function mock(
   const devicePageReads: (string | null)[] = [];
   if (mode.startsWith("devices-"))
     sessions = Array.from(
-      { length: mode === "devices-tail" ? 21 : 52 },
+      { length: mode === "devices-tail" ? 6 : 13 },
       (_, i) => ({
         familyId: `${91000000 + i}-0000-4000-8000-000000000095`,
         deviceLabel: `Tablet ${i + 1}`,
@@ -303,7 +303,8 @@ async function mock(
     }
     if (path.endsWith("/student-sessions")) {
       if (req.method() === "GET") {
-        const cursor = new URL(req.url()).searchParams.get("cursor");
+        const cursor = new URL(req.url()).searchParams.get("cursor"),
+          size = Number(new URL(req.url()).searchParams.get("limit") || 20);
         devicePageReads.push(cursor);
         if (mode === "devices-page-error" && cursor && !pageReadFailed) {
           pageReadFailed = true;
@@ -328,12 +329,12 @@ async function mock(
         const remaining = sessions.filter(
             (d) => !cursor || d.familyId > cursor,
           ),
-          items = remaining.slice(0, 20);
+          items = remaining.slice(0, size);
         const result = {
           items,
           childVersion: version,
           accessRevoked: revoked,
-          nextCursor: remaining.length > 20 ? items.at(-1)!.familyId : null,
+          nextCursor: remaining.length > size ? items.at(-1)!.familyId : null,
         };
         const check = validator("StudentSessions");
         expect(check(result), JSON.stringify(check.errors)).toBe(true);
@@ -1421,29 +1422,31 @@ test("guardians can browse all device pages and return without mixing sessions",
   const state = await mock(page, "devices-paged");
   await page.goto("/dashboard/family");
   await expect(page.getByText("Tablet 1", { exact: true })).toBeVisible();
-  await expect(page.getByText("Tablet 20", { exact: true })).toBeVisible();
-  await expect(page.getByText("Tablet 21", { exact: true })).toHaveCount(0);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.locator(".family-access").screenshot({ path: "test-results/family-access.png" });
+  await expect(page.getByText("Tablet 5", { exact: true })).toBeVisible();
+  await expect(page.getByText("Tablet 6", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Next devices", exact: true }).click();
   await expect(page.getByText("Device page 2", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Authorized student sessions" }),
   ).toBeFocused();
-  await expect(page.getByText("Tablet 21", { exact: true })).toBeVisible();
+  await expect(page.getByText("Tablet 6", { exact: true })).toBeVisible();
   await expect(page.getByText("Tablet 1", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Next devices", exact: true }).click();
-  await expect(page.getByText("Tablet 52", { exact: true })).toBeVisible();
+  await expect(page.getByText("Tablet 13", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Next devices", exact: true }),
   ).toHaveCount(0);
   await page
     .getByRole("button", { name: "Previous devices", exact: true })
     .click();
-  await expect(page.getByText("Tablet 21", { exact: true })).toBeVisible();
+  await expect(page.getByText("Tablet 6", { exact: true })).toBeVisible();
   expect(state.devicePageReads).toContain(
-    "91000019-0000-4000-8000-000000000095",
+    "91000004-0000-4000-8000-000000000095",
   );
   expect(state.devicePageReads).toContain(
-    "91000039-0000-4000-8000-000000000095",
+    "91000009-0000-4000-8000-000000000095",
   );
 });
 test("later-page device naming locks navigation and refreshes the same page", async ({
@@ -1453,7 +1456,7 @@ test("later-page device naming locks navigation and refreshes the same page", as
   await page.goto("/dashboard/family");
   await page.getByRole("button", { name: "Next devices", exact: true }).click();
   await page
-    .getByRole("button", { name: "Rename device 91000020", exact: true })
+    .getByRole("button", { name: "Rename device 91000005", exact: true })
     .click();
   await page.getByLabel("Device label (optional)").fill("Shared desk");
   await expect(
@@ -1474,10 +1477,10 @@ test("later-page device naming locks navigation and refreshes the same page", as
   await expect(page.getByText("Shared desk", { exact: true })).toBeVisible();
   await expect(page.getByText("Device page 2", { exact: true })).toBeVisible();
   expect(state.labelBodies[0].familyId).toBe(
-    "91000020-0000-4000-8000-000000000095",
+    "91000005-0000-4000-8000-000000000095",
   );
   expect(state.devicePageReads.at(-1)).toBe(
-    "91000019-0000-4000-8000-000000000095",
+    "91000004-0000-4000-8000-000000000095",
   );
   await page
     .getByRole("button", { name: "Previous devices", exact: true })
@@ -1492,7 +1495,7 @@ test("revoking the last device on a later page leaves a useful route back", asyn
   await page.goto("/dashboard/family");
   await page.getByRole("button", { name: "Next devices", exact: true }).click();
   await page
-    .getByRole("button", { name: "Revoke session 91000020", exact: true })
+    .getByRole("button", { name: "Revoke session 91000005", exact: true })
     .click();
   await page.getByLabel("Reason for revoking access").fill("Unused tablet");
   await page
@@ -1509,7 +1512,7 @@ test("revoking the last device on a later page leaves a useful route back", asyn
       "No active student sessions on this page. Go back to previous devices or refresh the list.",
     ),
   ).toBeVisible();
-  expect(state.bodies[0].familyId).toBe("91000020-0000-4000-8000-000000000095");
+  expect(state.bodies[0].familyId).toBe("91000005-0000-4000-8000-000000000095");
   await page
     .getByRole("button", { name: "Previous devices", exact: true })
     .click();
@@ -1536,7 +1539,7 @@ test("failed device pages hide stale actions and can retry or go back", async ({
   await page
     .getByRole("button", { name: "Refresh student access", exact: true })
     .click();
-  await expect(page.getByText("Tablet 21", { exact: true })).toBeVisible();
+  await expect(page.getByText("Tablet 6", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Authorized student sessions" }),
   ).toBeFocused();
@@ -1553,7 +1556,7 @@ test("device page controls support mobile keyboard and accessible recovery", asy
   await page.goto("/dashboard/family");
   await page.getByRole("button", { name: "Next devices", exact: true }).focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByText("Tablet 21", { exact: true })).toBeVisible();
+  await expect(page.getByText("Tablet 6", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Authorized student sessions" }),
   ).toBeFocused();

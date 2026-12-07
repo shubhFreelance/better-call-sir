@@ -12,6 +12,10 @@ import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
 import { Alert, AlertDescription } from "../components/ui/alert";
 import { InvitationRecovery } from "./invitation-recovery";
+import { StatusBadge } from "../components/ui/status-controls";
+import { HouseSelect } from "../components/ui/house-select";
+import { FilterButton, FilterButtonGroup } from "../components/ui/filter-button";
+import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, CircleMinus, Clock3, ShieldCheck, ShieldOff, Smartphone } from "lucide-react";
 type SwitchCallbacks = {
   onSwitchStart: (studentId?: string) => void;
   onSwitchFailure: (message: string, uncertain: boolean) => void;
@@ -113,13 +117,14 @@ function VerifiedFamily({
     children.data?.items[0];
   return (
     <div className="family-access">
-      <section className="panel">
-        <h2>{appText("Learners & student access")}</h2>
-        <p>
-          {appText(
-            "Create a learner’s first invitation, authorize this browser for an existing learner, or revoke student sessions. No child email or phone number is required.",
-          )}{" "}
-        </p>
+      <section className="panel family-picker-panel">
+        <header className="family-panel-head">
+          <div>
+            <h2>{appText("Learners & student access")}{!!children.data?.items.length && <span className="hiring-total">{appText("{0} total", [String(children.data.items.length)])}</span>}</h2>
+            <p>{appText("Invite a learner, authorize a device or revoke student sessions. No child email or phone number is needed.")}</p>
+          </div>
+          <Link href="/dashboard/learners" className="inline-link family-profiles-link">{appText("Education profiles")}<ArrowRight size={14} aria-hidden="true" /></Link>
+        </header>
         {!consentActive && (
           <Notice>
             {appText(
@@ -137,23 +142,14 @@ function VerifiedFamily({
             </Button>
           </>
         ) : child ? (
-          <div className="field">
-            <label htmlFor="family-learner">
-              {appText("Choose a learner")}
-            </label>
-            <select
-              id="family-learner"
-              value={child.id}
-              disabled={locked}
-              onChange={(e) => setSelected(e.target.value)}
-            >
-              {children.data?.items.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.alias} · {appText(educationLabel(c))}
-                </option>
-              ))}
-            </select>
-          </div>
+          <HouseSelect id="family-learner" className="family-learner-picker" label={appText("Choose a learner")} avatar={child.alias}
+            value={child.id} disabled={locked} onChange={(e) => setSelected(e.target.value)}>
+            {children.data?.items.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.alias} · {appText(educationLabel(c))}
+              </option>
+            ))}
+          </HouseSelect>
         ) : (
           <p>
             {appText(
@@ -161,9 +157,6 @@ function VerifiedFamily({
             )}
           </p>
         )}
-        <Link href="/dashboard/learners" className="inline-link">
-          {appText("Add or view education profiles")}{" "}
-        </Link>
       </section>
       {child && (
         <LearnerAccess
@@ -222,7 +215,7 @@ function LearnerAccess({
     refetchOnReconnect: false,
     queryFn: ({ signal }) =>
       api<Sessions>(
-        `/children/${child.id}/student-sessions${cursor ? "?cursor=" + encodeURIComponent(cursor) : ""}`,
+        `/children/${child.id}/student-sessions?limit=5${cursor ? "&cursor=" + encodeURIComponent(cursor) : ""}`,
         { signal },
       ),
     retry: false,
@@ -473,13 +466,18 @@ function LearnerAccess({
   return (
     <section className="panel family-student-access">
       <div className="panel-title">
-        <h2>
-          {child.alias}
-          {appText("’s student space")}
-        </h2>
+        <div className="family-space-title">
+          <span className="family-select-avatar" aria-hidden="true">{child.alias.slice(0, 1).toUpperCase()}</span>
+          <div>
+            <h2>
+              {child.alias}
+              {appText("’s student space")}
+            </h2>
+            <p>{appText(educationLabel(child))}</p>
+          </div>
+        </div>
         <RefreshButton variant="outline" disabled={locked} onClick={refresh} label={appText("Refresh student access")} />
       </div>
-      <p>{appText(educationLabel(child))}</p>
       {query.isPending ? (
         <p role="status">{appText("Loading student access…")}</p>
       ) : query.error ? (
@@ -487,13 +485,10 @@ function LearnerAccess({
       ) : (
         query.data && (
           <>
-            <p className="badge">
-              {!child.studentAccountId
-                ? appText("Not activated")
-                : query.data.accessRevoked
-                  ? appText("Access revoked")
-                  : appText("Student space activated")}
-            </p>
+            <StatusBadge
+              label={!child.studentAccountId ? appText("Not activated") : query.data.accessRevoked ? appText("Access revoked") : appText("Student space activated")}
+              tone={!child.studentAccountId ? "warning" : query.data.accessRevoked ? "neutral" : "success"}
+              icon={!child.studentAccountId ? Clock3 : query.data.accessRevoked ? CircleMinus : CircleCheck} />
             {child.studentAccountId ? (
               <>
                 <h3 ref={pageHeading} tabIndex={-1}>
@@ -501,23 +496,21 @@ function LearnerAccess({
                 </h3>
                 <p className="wizard-help">
                   {appText(
-                    "Give each session a name you recognize, such as “Study tablet”. Labels are private reminders, not verified device information. Browse all current sessions, 20 per page.",
+                    "Name each device so you recognise it, such as “Study tablet”. Names are private reminders. 5 per page.",
                   )}{" "}
                 </p>
                 {query.data.items.length ? (
                   <ul className="family-session-list">
                     {query.data.items.map((device) => (
                       <li key={device.familyId}>
+                        <span className="family-device-icon" aria-hidden="true"><Smartphone size={16} /></span>
                         <div>
                           <strong>
                             {device.deviceLabel ||
                               appText("Unnamed student device")}
                           </strong>
                           <p>
-                            {appText("Session")} {device.familyId.slice(0, 8)}
-                          </p>
-                          <p>
-                            {appText("Expires")}{" "}
+                            {appText("Session")} {device.familyId.slice(0, 8)} · {appText("Expires")}{" "}
                             {date(device.expiresAt, appLocale)} {appText("IST")}
                           </p>
                         </div>
@@ -540,8 +533,8 @@ function LearnerAccess({
                             ])}
                           >
                             {device.deviceLabel
-                              ? appText("Rename device")
-                              : appText("Name device")}
+                              ? appText("Rename")
+                              : appText("Name")}
                           </Button>
                           <Button
                             variant="outline"
@@ -551,7 +544,7 @@ function LearnerAccess({
                               device.familyId.slice(0, 8),
                             ])}
                           >
-                            {appText("Revoke session")}{" "}
+                            {appText("Revoke")}
                           </Button>
                         </div>
                       </li>
@@ -566,9 +559,9 @@ function LearnerAccess({
                       : appText("No active student sessions.")}
                   </p>
                 )}
-                <div className="wizard-actions">
-                  <Button
-                    className="button"
+                <FilterButtonGroup className="family-space-actions">
+                  <FilterButton
+                    accent
                     disabled={
                       locked || conflict || !consentActive || query.isFetching
                     }
@@ -577,11 +570,9 @@ function LearnerAccess({
                       child.alias,
                     ])}
                   >
-                    {appText("Authorize this device")}{" "}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="button secondary"
+                    <ShieldCheck size={16} aria-hidden="true" />{appText("Authorize this device")}
+                  </FilterButton>
+                  <FilterButton
                     disabled={
                       locked ||
                       conflict ||
@@ -590,9 +581,9 @@ function LearnerAccess({
                     }
                     onClick={() => choose("revoke")}
                   >
-                    {appText("Revoke all student access")}{" "}
-                  </Button>
-                </div>
+                    <ShieldOff size={16} aria-hidden="true" />{appText("Revoke all student access")}
+                  </FilterButton>
+                </FilterButtonGroup>
               </>
             ) : (
               <InvitationRecovery
@@ -617,24 +608,23 @@ function LearnerAccess({
           </p>
           <div className="family-device-actions">
             {pageCursors.length > 0 && (
-              <Button
-                variant="outline"
+              <FilterButton
                 disabled={locked || query.isFetching || !!action}
                 onClick={() => browseDevices(pageCursors.slice(0, -1))}
               >
-                {appText("Previous devices")}{" "}
-              </Button>
+                <ChevronLeft size={16} aria-hidden="true" />{appText("Previous devices")}
+              </FilterButton>
             )}
             {query.data?.nextCursor && !query.error && (
-              <Button
-                variant="outline"
+              <FilterButton
+                accent
                 disabled={locked || query.isFetching || !!action}
                 onClick={() =>
                   browseDevices([...pageCursors, query.data!.nextCursor!])
                 }
               >
-                {appText("Next devices")}{" "}
-              </Button>
+                {appText("Next devices")}<ChevronRight size={16} aria-hidden="true" />
+              </FilterButton>
             )}
           </div>
           {action && (pageCursors.length > 0 || query.data?.nextCursor) && (
@@ -860,7 +850,10 @@ function FamilyConsent({
   }
   return (
     <section className="panel family-consent">
-      <h2>{appText("Guardian consent")}</h2>
+      <header className="family-consent-head">
+        <h2>{appText("Guardian consent")}</h2>
+        <StatusBadge label={appText(active ? "Active" : "Paused")} tone={active ? "success" : "warning"} icon={active ? CircleCheck : Clock3} />
+      </header>
       <p>
         {active
           ? appText(

@@ -61,7 +61,7 @@ test('a newly saved Science space immediately loads its promoted teachers',async
 });
 
 test('guardian creates and edits isolated spaces for each learner using the shared setup flow',async({page})=>{
- const state=await setup(page);await page.goto('/dashboard/learning-preferences?learner='+childId);
+ const state=await setup(page);await page.goto('/dashboard/learning-preferences?learner='+childId);await page.setViewportSize({width:1280,height:900});await page.locator('.learner-search-context').screenshot({path:'test-results/learning-preferences-learner.png'});
  await expect(page.locator('.dashboard-sidebar')).toBeVisible();await expect(page.getByText('Create a subject space before searching for teachers for this learner.',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Add a subject space',exact:true}).click();await expect(page.locator('#space-learner')).toBeDisabled();
  await page.getByRole('checkbox',{name:'These education details are correct',exact:true}).check();await page.getByRole('radio',{name:'Maths',exact:true}).check();await page.getByLabel('Language you prefer (optional)').selectOption('Hindi');

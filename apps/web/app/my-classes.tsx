@@ -66,7 +66,8 @@ function ClassRow({ item, role, compact = false }: { item: Item; role: string; c
 /** Overview card: counts by state and the next classes to start. */
 export function ClassesSnapshot({ session }: { session: Session }) {
   const { appText, appLocale } = useAppTranslation();
-  const q = useTuitionClasses(session), d = q.data, teacher = session.account.role === "TEACHER";
+  // An unexpected reply is treated like an unavailable one rather than breaking the dashboard.
+  const q = useTuitionClasses(session), d = q.data?.summary ? q.data : undefined, teacher = session.account.role === "TEACHER";
   const next = (d?.items ?? []).filter((i) => i.state === "UPCOMING").sort((a, b) => (a.startedOn ?? "9999").localeCompare(b.startedOn ?? "9999")).slice(0, 3);
   return (
     <section className="admin-queue classes-snapshot" aria-labelledby="classes-snapshot-title">
@@ -98,7 +99,7 @@ export function ClassesSnapshot({ session }: { session: Session }) {
 /** Full page: every tuition as a class, by state, with the teacher's earnings estimate. */
 export function MyClasses({ session }: { session: Session }) {
   const { appText, appLocale } = useAppTranslation();
-  const q = useTuitionClasses(session), d = q.data, teacher = session.account.role === "TEACHER";
+  const q = useTuitionClasses(session), d = q.data?.summary ? q.data : undefined, teacher = session.account.role === "TEACHER";
   const [tab, setTab] = useState<Tab>("UPCOMING");
   const items = (d?.items ?? []).filter((i) => (tab === "COMPLETED" ? ["COMPLETED", "REPLACED"].includes(i.state) : i.state === tab))
     .sort((a, b) => tab === "UPCOMING" ? (a.startedOn ?? "9999").localeCompare(b.startedOn ?? "9999") : (b.startedOn ?? "").localeCompare(a.startedOn ?? ""));

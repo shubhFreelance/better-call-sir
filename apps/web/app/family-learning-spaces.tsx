@@ -11,6 +11,7 @@ import {StudentSetupForm,StudentSpaceCards} from './student-welcome';
 import {ActionToast} from '../components/ui/action-toast';
 import {RefreshButton} from '../components/ui/refresh-button';
 import {FilterButton} from '../components/ui/filter-button';
+import {HouseSelect} from '../components/ui/house-select';
 type Snapshot=components['schemas']['LearnerSpaces'];
 export function CreateSpacesCard({guardian=false}:{guardian?:boolean}){
  const {appText}=useAppTranslation();
@@ -24,7 +25,7 @@ export function GuardianLearningSpaces({session}:{session:Session}){
  function notify(message:string,error=false){setNotice(current=>({id:current.id+1,message,error}));}
  const context:components['schemas']['StudentSetupContext']|null=snapshot?{learner:snapshot.learner,spacesVersion:snapshot.version,authority:'GUARDIAN_MANAGED' as const,progress:{kind:'STUDENT' as const,state:snapshot.spaces.length?'READY':'ACTIVE',draft:{spaces:snapshot.spaces,subjects:snapshot.spaces.map(space=>space.subject)},version:snapshot.version,completedResourceId:snapshot.spaces.length?snapshot.learner.id:null}}:null;
  return <div className="student-welcome"><ActionToast key={notice.id} message={notice.message?appText(notice.message):''} error={notice.error}/><PageBanner icon={Settings} title={appText('Learning preferences')} description={appText('Create one space per subject, with its own language and learning preferences.')}/>
-  <div className="learner-search-context"><label htmlFor="space-learner">{appText('Choose learner')}</label><select id="space-learner" disabled={!!editor||family.transitioning} value={family.learner?.id||''} onChange={e=>{setEditor(null);family.select(e.target.value);}}><option value="">{appText('Choose learner')}</option>{family.learners.map(learner=><option key={learner.id} value={learner.id}>{learner.alias}</option>)}</select>{family.query.hasNextPage&&<FilterButton type="button" onClick={()=>family.query.fetchNextPage()} disabled={family.query.isFetchingNextPage}>{appText('Load more learners')}</FilterButton>}</div>
+  <div className="learner-search-context"><HouseSelect id="space-learner" label={appText('Choose learner')} avatar={family.learner?.alias} disabled={!!editor||family.transitioning} value={family.learner?.id||''} onChange={e=>{setEditor(null);family.select(e.target.value);}}><option value="">{appText('Choose learner')}</option>{family.learners.map(learner=><option key={learner.id} value={learner.id}>{learner.alias}</option>)}</HouseSelect>{family.query.hasNextPage&&<FilterButton type="button" onClick={()=>family.query.fetchNextPage()} disabled={family.query.isFetchingNextPage}>{appText('Load more learners')}</FilterButton>}</div>
   {family.query.isPending||family.spacesQuery.isPending&&family.learner?<p role="status">{appText('Loading learner profiles…')}</p>:null}
   {(family.query.error||family.spacesQuery.error)&&<div role="alert"><p>{appError((family.query.error||family.spacesQuery.error)!.message)}</p><RefreshButton label={appText('Reload student setup')} onClick={()=>{void family.query.refetch();void family.spacesQuery.refetch();}}/></div>}
   {snapshot&&!snapshot.spaces.length&&<p className="student-space-guidance">{appText('Create a subject space before searching for teachers for this learner.')}</p>}
