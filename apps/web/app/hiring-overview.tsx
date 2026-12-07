@@ -1,5 +1,5 @@
 "use client";
-import { TuitionArrangementCard } from "./monthly-hiring";
+import { MonthlyHiring } from "./monthly-hiring";
 import { InfoTooltip } from "../components/ui/info-tooltip";
 import { RefreshButton } from "../components/ui/refresh-button";
 import { TeacherDashboardProfile } from "./teacher-dashboard-profile";
@@ -54,6 +54,8 @@ export function HiringOverview({ session, summary = true }: { session: Session; 
       arrangementId ? "ARRANGEMENTS" : "ENQUIRIES",
     ),
     [cursors, setCursors] = useState<string[]>([]),
+    // Rows whose teacher has recorded a completed class (reported by the confirmation card).
+    [recorded, setRecorded] = useState<Record<string, boolean>>({}),
     [selected, setSelected] = useState<Enquiry | null>(null),
     [response, setResponse] = useState("ACCEPTED"),
     [ack, setAck] = useState(false);
@@ -280,6 +282,7 @@ export function HiringOverview({ session, summary = true }: { session: Session; 
                           : student
                             ? appText("Your teacher search progress")
                             : appText("Your teacher enquiries")}
+                        <span className="hiring-total">{appText("{0} total", [String(data.counts.enquiries)])}</span>
                       </h3>
                       {guardian &&
                         data.gate?.verified &&
@@ -440,8 +443,9 @@ export function HiringOverview({ session, summary = true }: { session: Session; 
                       {student
                         ? appText("Your teacher arrangements")
                         : appText("Your teaching arrangements")}
+                      <span className="hiring-total">{appText("{0} total", [String(data.counts.arrangements ?? data.arrangements.length)])}</span>
                     </h3>
-                    <p className="care-help">{appText("Confirm your month and tuition below. Everything stays in this card.")}</p>
+                    <p className="care-help">{appText("Open an arrangement to confirm the tuition, see the first class date and track classes.")}</p>
                     </div><InfoTooltip label={appText("About monthly hiring")} items={[appText("Mutual monthly confirmation does not confirm service start, attendance or payment.")]}/></header>
                     {!data.arrangements.length ? (
                       <section className="hiring-empty-state">
@@ -457,42 +461,54 @@ export function HiringOverview({ session, summary = true }: { session: Session; 
                         </p>
                       </section>
                     ) : (
-                      <div className="hiring-card-grid">
-                        {data.arrangements.map((p) => (
-                          <TuitionArrangementCard key={p.id} session={session} kind="PLACEMENT" id={p.id} title={p.teacher.name} started={p.guardianStarted && p.teacherReceiptConfirmed} subtitle={<>{appCurriculum(p.subject)} · {p.mode === "HOME" ? appText("At home") : appText("Online")} · {p.learner.alias}</>} disabled={!!selected||decision.locked||!!query.error||query.isFetching||!!monthlyLockedId&&monthlyLockedId!==p.id} onLockChange={monthlyLock} footer={
-                            <details className="hiring-support"><summary>{appText("Support and existing records")}</summary>
-                            <Link
-                              className="inline-link"
-                              href={minimumHref("PLACEMENT", p.id)}
-                            >
-                              {appText(
-                                "Minimum tuition and start confirmations",
-                              )}
-                            </Link>
-                            <Link
-                              className="inline-link"
-                              href={`/support?placement=${p.id}`}
-                            >
-                              {appText("Help and case progress")}{" "}
-                            </Link>
-                            {guardian && (
-                              <Link
-                                href={`/dashboard/arrangements?placement=${p.id}`}
-                                className="inline-link"
-                              >
-                                {appText("Support or replacement")}{" "}
-                              </Link>
-                            )}
-                            </details>                          }/>
-
-                        ))}
+                      <div className="hiring-enquiry-list hiring-arrangement-list">
+                        {data.arrangements.map((p) => {
+                          const confirmed = p.guardianAccepted && p.teacherAccepted, started = p.guardianStarted && p.teacherReceiptConfirmed;
+                          const stateLabel = p.status === "CLOSED" ? "Closed" : started || p.status === "ACTIVE" ? "Active" : confirmed ? "Terms confirmed" : "Terms pending";
+                          const tone = p.status === "CLOSED" ? "neutral" : started || p.status === "ACTIVE" ? "success" : confirmed ? "accent" : "warning";
+                          const rowLocked = !!monthlyLockedId && monthlyLockedId === p.id;
+                          return (
+                          <article className="hiring-enquiry hiring-arrangement" key={p.id} aria-label={appText("Arrangement with {0}", [p.teacher.name])}>
+                            <details className="hiring-enquiry-fold">
+                              <summary className="hiring-enquiry-top" onClick={(event) => { if (rowLocked) event.preventDefault(); }}>
+                                <span className="hiring-enquiry-avatar" aria-hidden="true">{p.teacher.name.slice(0, 1).toUpperCase()}</span>
+                                <span className="hiring-enquiry-title">
+                                  <strong>{p.teacher.name}</strong>
+                                  <small>{p.learner.alias} · {appCurriculum(p.subject)}</small>
+                                </span>
+                                <span className="hiring-enquiry-facts">
+                                  <span>{p.mode === "HOME" ? appText("At home") : appText("Online")}</span>
+                                  {p.monthlyPaise !== undefined && <span>{appText("{0}/month", [money(p.monthlyPaise, appLocale)])}</span>}
+                                  {(started || recorded[p.id]) && <span className="arrangement-start-badge">{appText("Classes started")}</span>}
+                                </span>
+                                <StatusBadge label={appText(stateLabel)} tone={tone} icon={p.status === "CLOSED" || started ? CircleCheck : Clock3} />
+                                <ChevronDown className="hiring-enquiry-chevron" size={18} aria-hidden="true" />
+                              </summary>
+                              <div className="hiring-arrangement-body">
+                                <MonthlyHiring session={session} kind="PLACEMENT" id={p.id}
+                                  disabled={!!selected || decision.locked || !!query.error || query.isFetching || !!monthlyLockedId && monthlyLockedId !== p.id}
+                                  onLockChange={monthlyLock} onClassRecordedChange={(value) => setRecorded((r) => (!!r[p.id] === value ? r : { ...r, [p.id]: value }))} />
+                              </div>
+                            </details>
+                            <div className="hiring-enquiry-actions hiring-arrangement-links">
+                              <Link className="inline-link" href={minimumHref("PLACEMENT", p.id)}>{appText("Minimum tuition and start confirmations")}</Link>
+                              <Link className="inline-link" href={`/support?placement=${p.id}`}>{appText("Help and case progress")}</Link>
+                              {guardian && <Link className="inline-link" href={`/dashboard/arrangements?placement=${p.id}`}>{appText("Support or replacement")}<ArrowRight size={14} aria-hidden="true" /></Link>}
+                            </div>
+                          </article>
+                          );
+                        })}
                       </div>
                     )}
                   </TabsContent>
                 </Tabs>
                 {(data.nextCursor || cursors.length > 0) && (
                   <div className="hiring-pagination">
-                    <span className="hiring-pagination-label">{appText("Page {0} · 5 per page", [String(cursors.length + 1)])}</span>
+                    <span className="hiring-pagination-label">{(() => {
+                      const shown = section === "ARRANGEMENTS" ? data.arrangements.length : data.enquiries.length, from = cursors.length * 5 + (shown ? 1 : 0);
+                      const total = section === "ARRANGEMENTS" ? data.counts.arrangements ?? shown : data.counts.enquiries;
+                      return appText("Showing {0}–{1} of {2} · page {3}", [String(from), String(cursors.length * 5 + shown), String(total), String(cursors.length + 1)]);
+                    })()}</span>
                     <FilterButtonGroup>
                       <FilterButton
                         disabled={locked || query.isFetching || !!query.error || !cursors.length}

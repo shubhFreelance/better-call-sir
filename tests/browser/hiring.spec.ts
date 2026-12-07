@@ -376,7 +376,7 @@ test("student can explore and see their own enquiry and teacher while purchases 
   );
   await page.getByRole("tab", { name: "Your teacher", exact: true }).click();
   await expect(
-    page.getByRole("group", {name: "Synthetic reviewed teacher", exact:true}),
+    page.getByRole("article", { name: "Arrangement with Synthetic reviewed teacher", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByText("Recorded monthly terms", { exact: true }),
@@ -512,12 +512,13 @@ test("pagination keeps full totals and resets when switching to arrangements", a
   await expect(
     page.getByRole("article", { name: "Science enquiry for Mira" }),
   ).toBeVisible();
-  await expect(page.getByText(/^Page 2/)).toBeVisible();
+  await expect(page.locator(".hiring-pagination-label")).toContainText("page 2");
   await page.getByRole("tab", { name: "Teaching arrangements" }).click();
   await expect(
-    page.getByRole("group", {name: "Synthetic reviewed teacher", exact:true}),
+    page.getByRole("article", { name: "Arrangement with Synthetic reviewed teacher", exact: true }),
   ).toBeVisible();
-  await expect(page.getByText(/^Page 1/)).toBeVisible();
+  await expect(page.locator(".hiring-pagination-label")).toContainText("page 1");
+  await page.locator(".hiring-records").screenshot({ path: "test-results/hiring-arrangement-list.png" });
   expect(state.reads.some((p) => p.endsWith("/dashboard/hiring"))).toBe(true);
 });
 test("unavailable and failed refresh states remain distinct from empty enquiries", async ({
@@ -724,18 +725,18 @@ test("an expired scoped page can return to the first page without retrying a for
 });
 
 for(const mode of ['classes-started','free-confirmed'])test('collapsed arrangement start badge follows recorded commencement, not booking: '+mode,async({page})=>{
- await mock(page,'GUARDIAN',mode);await page.goto('/dashboard');await page.getByRole('tab',{name:'Teaching arrangements',exact:true}).click();const card=page.locator('.tuition-arrangement-card').first();await expect(card).not.toHaveAttribute('open');await expect(card.locator('.arrangement-start-badge')).toHaveCount(mode==='classes-started'?1:0);if(mode==='classes-started'){await expect(card.locator('.arrangement-start-badge')).toHaveText('Classes started');const heading=page.locator('.hiring-arrangements-heading');await expect(heading.locator('h3')).toHaveCSS('margin','0px');await expect(heading.locator('p')).toHaveCSS('margin','0px');await expect(heading.locator(':scope > div')).toHaveCSS('gap','6px');await page.setViewportSize({width:360,height:850});expect((await new AxeBuilder({page}).include('.tuition-arrangement-card').analyze()).violations).toEqual([]);await card.screenshot({path:'test-results/arrangement-started-badge-phone.png',style:'nextjs-portal{display:none!important}'});await page.locator('.hiring-records').screenshot({path:'test-results/arrangement-section-spacing-phone.png',style:'nextjs-portal{display:none!important}'});}
+ await mock(page,'GUARDIAN',mode);await page.goto('/dashboard');await page.getByRole('tab',{name:'Teaching arrangements',exact:true}).click();const card=page.locator('.hiring-arrangement .hiring-enquiry-fold').first();await expect(card).not.toHaveAttribute('open');await expect(card.locator('.arrangement-start-badge')).toHaveCount(mode==='classes-started'?1:0);if(mode==='classes-started'){await expect(card.locator('.arrangement-start-badge')).toHaveText('Classes started');const heading=page.locator('.hiring-arrangements-heading');await expect(heading.locator('h3')).toHaveCSS('margin','0px');await expect(heading.locator('p')).toHaveCSS('margin','0px');await expect(heading.locator(':scope > div')).toHaveCSS('gap','6px');await page.setViewportSize({width:360,height:850});expect((await new AxeBuilder({page}).include('.hiring-arrangement .hiring-enquiry-fold').analyze()).violations).toEqual([]);await card.screenshot({path:'test-results/arrangement-started-badge-phone.png',style:'nextjs-portal{display:none!important}'});await page.locator('.hiring-records').screenshot({path:'test-results/arrangement-section-spacing-phone.png',style:'nextjs-portal{display:none!important}'});}
 });
 
 test("arrangements start compact and months reveal an inline calendar with honest activity and completion counts",async({page})=>{
- const state=await mock(page,'GUARDIAN','leap-calendar');state.seedCompletion('2028-02-03');await page.goto('/dashboard');await page.getByRole('tab',{name:'Teaching arrangements',exact:true}).click();const card=page.locator('.tuition-arrangement-card').first();await expect(card).not.toHaveAttribute('open');await expect(card.locator('.monthly-hiring')).not.toBeVisible();await card.locator(':scope > summary').focus();await page.keyboard.press('Enter');await expect(card).toHaveAttribute('open','');
+ const state=await mock(page,'GUARDIAN','leap-calendar');state.seedCompletion('2028-02-03');await page.goto('/dashboard');await page.getByRole('tab',{name:'Teaching arrangements',exact:true}).click();const card=page.locator('.hiring-arrangement .hiring-enquiry-fold').first();await expect(card).not.toHaveAttribute('open');await expect(card.locator('.monthly-hiring')).not.toBeVisible();await card.locator(':scope > summary').focus();await page.keyboard.press('Enter');await expect(card).toHaveAttribute('open','');
  const calendar=card.locator('.class-calendar');await expect(calendar.locator('.class-calendar-months button')).toHaveCount(12);await expect(calendar.locator('.class-calendar-grid')).toHaveCount(0);await expect(calendar.locator('.has-tuition')).toHaveCount(1);await expect(calendar.locator('.has-tuition')).toHaveCSS('background-color','rgb(240, 215, 255)');await calendar.getByRole('button',{name:'February 2028',exact:true}).click();await expect(calendar.locator('.class-calendar-grid button')).toHaveCount(29);await expect(calendar).toContainText('Classes recorded complete: 1');await expect(calendar.locator('.class-month-detail')).toHaveCSS('animation-name','class-month-reveal');
  await calendar.getByRole('button',{name:'March 2028',exact:true}).click();await expect(calendar).toContainText('No tuition is recorded for this month.');await expect(calendar.locator('.class-calendar-grid button')).toHaveCount(31);await expect(calendar.locator('.is-completed')).toHaveCount(0);for(const button of await calendar.locator('.class-calendar-grid button').all())await expect(button).toBeDisabled();await calendar.getByLabel('Year',{exact:true}).selectOption('2027');await expect(calendar.locator('.has-tuition')).toHaveCount(0);await expect(calendar.locator('.class-calendar-grid')).toHaveCount(0);await calendar.getByLabel('Year',{exact:true}).selectOption('2028');await calendar.getByRole('button',{name:'February 2028',exact:true}).click();
- await expect(calendar.locator('.class-month-detail')).toHaveCSS('opacity','1');await page.setViewportSize({width:390,height:1000});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect((await new AxeBuilder({page}).include('.tuition-arrangement-card').analyze()).violations).toEqual([]);await card.screenshot({path:'test-results/compact-arrangement-months-phone.png',style:'nextjs-portal{display:none!important}'});await page.setViewportSize({width:1440,height:1000});await card.screenshot({path:'test-results/compact-arrangement-months-desktop.png',style:'nextjs-portal{display:none!important}'});await card.locator(':scope > summary').click();await expect(card).not.toHaveAttribute('open');expect(state.writes).toHaveLength(0);
+ await expect(calendar.locator('.class-month-detail')).toHaveCSS('opacity','1');await page.setViewportSize({width:390,height:1000});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect((await new AxeBuilder({page}).include('.hiring-arrangement .hiring-enquiry-fold').analyze()).violations).toEqual([]);await card.screenshot({path:'test-results/compact-arrangement-months-phone.png',style:'nextjs-portal{display:none!important}'});await page.setViewportSize({width:1440,height:1000});await card.screenshot({path:'test-results/compact-arrangement-months-desktop.png',style:'nextjs-portal{display:none!important}'});await card.locator(':scope > summary').click();await expect(card).not.toHaveAttribute('open');expect(state.writes).toHaveLength(0);
 });
 
 test("Hindi month selector fits phones and respects reduced motion",async({page})=>{
- await chooseHindi(page);await mock(page,'GUARDIAN','leap-calendar');await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:360,height:950});await page.goto('/dashboard');await page.getByRole('tab').last().click();const card=page.locator('.tuition-arrangement-card').first();await card.locator(':scope > summary').click();await card.locator('.class-calendar-months .has-tuition').click();await expect(card.locator('.class-month-detail')).toHaveCSS('animation-name','none');await expect(card.locator('.class-calendar-grid button')).toHaveCount(29);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect((await new AxeBuilder({page}).include('.tuition-arrangement-card').analyze()).violations).toEqual([]);await card.screenshot({path:'test-results/compact-arrangement-months-hindi.png',style:'nextjs-portal{display:none!important}'});
+ await chooseHindi(page);await mock(page,'GUARDIAN','leap-calendar');await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:360,height:950});await page.goto('/dashboard');await page.getByRole('tab').last().click();const card=page.locator('.hiring-arrangement .hiring-enquiry-fold').first();await card.locator(':scope > summary').click();await card.locator('.class-calendar-months .has-tuition').click();await expect(card.locator('.class-month-detail')).toHaveCSS('animation-name','none');await expect(card.locator('.class-calendar-grid button')).toHaveCount(29);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect((await new AxeBuilder({page}).include('.hiring-arrangement .hiring-enquiry-fold').analyze()).violations).toEqual([]);await card.screenshot({path:'test-results/compact-arrangement-months-hindi.png',style:'nextjs-portal{display:none!important}'});
 });
 
 test("Pro teacher records and corrects completed class dates; expiry hides completion data",async({page})=>{
@@ -763,7 +764,7 @@ async function openTerms(page: Page) {
   await page
     .getByRole("tab", { name: "Teaching arrangements", exact: true })
     .click();
-  const card=page.locator(".tuition-arrangement-card").first();await expect(card).not.toHaveAttribute("open");await card.locator(":scope > summary").click();
+  const card=page.locator(".hiring-arrangement .hiring-enquiry-fold").first();await expect(card).not.toHaveAttribute("open");await card.locator(":scope > summary").click();
   await expect(page.getByRole("region",{name:"Tuition confirmation",exact:true})).toBeVisible();
 }
 const termsAck = (page: Page) =>
@@ -885,7 +886,7 @@ test("uncertain hiring acceptance freezes controls and retries the identical bod
   ).toBeDisabled();
   await expect(termsAck(page)).toBeDisabled();
   await expect(page.getByRole("tab",{name:"Enquiry progress",exact:true})).toBeDisabled();
-  const card=page.locator('.tuition-arrangement-card').first();await card.locator(':scope > summary').click();await expect(card).toHaveAttribute('open','');
+  const card=page.locator('.hiring-arrangement .hiring-enquiry-fold').first();await card.locator(':scope > summary').click();await expect(card).toHaveAttribute('open','');
   await page
     .getByRole("button", { name: "Retry same decision", exact: true })
     .click();

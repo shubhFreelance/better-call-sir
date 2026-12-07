@@ -7804,3 +7804,11 @@ html body .hiring-pagination {display:flex;align-items:center;justify-content:sp
 .hiring-pagination-label {color:#52655F;font-size:13px;}
 .hiring-pagination button {min-height:44px;gap:6px;}
 @media(max-width:640px){.hiring-enquiry-top {grid-template-columns:36px minmax(0,1fr) auto;grid-template-areas:"avatar title chevron" "avatar badge badge" "avatar facts facts";}.hiring-enquiry-top .status-badge {justify-self:start;}.hiring-enquiry-details,.hiring-enquiry-help {padding-left:16px;margin-left:16px;}.hiring-enquiry-details {padding-left:16px;}}
+
+/* Totals; arrangement rows reuse the enquiry row styles */
+.hiring-total {display:inline-flex;align-items:center;margin-left:10px;padding:2px 10px;border-radius:999px;background:#EEF5F3;color:#034F46;font-size:12px;font-weight:600;vertical-align:middle;}
+.hiring-arrangement-body {padding:0 16px 12px;border-top:1px solid #ECEEE2;}
+.hiring-arrangement-body .monthly-hiring {margin-top:12px;}
+.hiring-arrangement-links {justify-content:flex-start;gap:8px 18px;}
+html body .hiring-arrangements-panel .hiring-arrangements-heading {display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:0;margin:20px 0 4px;background:none;border:0;box-shadow:none;}
+html body .hiring-arrangements-heading h3 {margin:0;}

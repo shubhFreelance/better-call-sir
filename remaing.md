@@ -1,5 +1,7 @@
 # Remaining MVP work
 
+7 December 2026 - Teaching arrangements list in the enquiry style (owner request): each arrangement is the same compact row as an enquiry (teacher initial, teacher, learner and subject, mode and monthly fee chips, Classes started when start or a recorded class exists, status badge Terms pending / Terms confirmed / Active / Closed, arrow). Expanding shows the tuition confirmation summary and class tracking; Minimum tuition and start confirmations, Help and case progress and Support or replacement stay visible below. Both tabs show a total beside the heading and a Showing X-Y of N · page N pager with Previous / Next, 5 per page. 8 Hindi entries. Typecheck, localization and 111 hiring, dashboard, shortlist, placement and admin browser cases pass (2 real-API cases need WEB_ORIGIN). Next: Your learners panel redesign (owner request).
+
 7 December 2026 - Hiring dashboard total arrangements: counts.arrangements gives every tuition arrangement in the view, including closed ones, so the arrangements tab can show a total beside its 5-per-page list. Contract and integration tests pass.
 
 
