@@ -7773,3 +7773,34 @@ html body .classes-snapshot {margin:0 0 16px;}
 .my-classes .status-filters {margin:4px 0;}
 @media(max-width:900px){.classes-snapshot-body {grid-template-columns:minmax(0,1fr);}}
 @media(max-width:520px){.class-row {grid-template-columns:36px minmax(0,1fr);}.class-row-side {grid-column:2;justify-items:start;text-align:left;}}
+
+/* Enquiry progress: compact collapsible rows with the main action always visible */
+.hiring-enquiry-list {display:grid;gap:10px;margin-top:12px;}
+html body .hiring-enquiry {display:grid;gap:0;padding:0;border:1px solid #E2E5D6;border-radius:14px;background:#FFFFFF;overflow:hidden;}
+.hiring-enquiry[data-needs-reply] {border-color:#E6CCF5;box-shadow:0 0 0 1px #E6CCF5 inset;}
+.hiring-enquiry-fold > summary {list-style:none;}
+.hiring-enquiry-fold > summary::-webkit-details-marker {display:none;}
+.hiring-enquiry-top {display:grid;grid-template-columns:36px minmax(0,1fr) auto auto;grid-template-areas:"avatar title badge chevron" "avatar facts facts facts";align-items:center;gap:4px 12px;padding:14px 16px;cursor:pointer;}
+.hiring-enquiry-top:hover {background:#FBFCF7;}
+.hiring-enquiry-top:focus-visible {outline:2px solid #034F46;outline-offset:-2px;}
+.hiring-enquiry-avatar {grid-area:avatar;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#F0D7FF;color:#034F46;font-weight:700;font-size:15px;}
+.hiring-enquiry-title {grid-area:title;display:grid;min-width:0;}
+.hiring-enquiry-title strong {color:#034F46;font-size:15px;font-weight:700;}
+.hiring-enquiry-title small {color:#52655F;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.hiring-enquiry-facts {grid-area:facts;display:flex;flex-wrap:wrap;gap:4px 6px;}
+.hiring-enquiry-facts > span {padding:2px 8px;border-radius:999px;background:#F4F4EC;color:#52655F;font-size:11px;font-weight:600;}
+.hiring-enquiry-top .status-badge {grid-area:badge;white-space:nowrap;}
+.hiring-enquiry-chevron {grid-area:chevron;color:#52655F;transition:transform .15s;}
+.hiring-enquiry-fold[open] .hiring-enquiry-chevron {transform:rotate(180deg);}
+.hiring-enquiry-details {display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 16px;margin:0;padding:12px 16px 4px 64px;border-top:1px solid #ECEEE2;}
+.hiring-enquiry-details dt {color:#52655F;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.3px;}
+.hiring-enquiry-details dd {margin:2px 0 0;color:#034F46;font-size:13px;font-weight:600;}
+.hiring-enquiry-help {display:inline-block;margin:6px 16px 12px 64px;font-size:12px;}
+.hiring-enquiry-actions {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:10px 16px;border-top:1px solid #ECEEE2;background:#FBFCF7;}
+.hiring-enquiry-actions .hiring-next {margin:0;color:#52655F;font-size:12px;flex:1 1 260px;}
+.hiring-enquiry-actions .inline-link {display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;min-height:32px;}
+.hiring-enquiry-actions button {min-height:40px;}
+html body .hiring-pagination {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;}
+.hiring-pagination-label {color:#52655F;font-size:13px;}
+.hiring-pagination button {min-height:44px;gap:6px;}
+@media(max-width:640px){.hiring-enquiry-top {grid-template-columns:36px minmax(0,1fr) auto;grid-template-areas:"avatar title chevron" "avatar badge badge" "avatar facts facts";}.hiring-enquiry-top .status-badge {justify-self:start;}.hiring-enquiry-details,.hiring-enquiry-help {padding-left:16px;margin-left:16px;}.hiring-enquiry-details {padding-left:16px;}}

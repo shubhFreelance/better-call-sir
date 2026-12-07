@@ -77,7 +77,7 @@ export function FamilyOverview({ session }: { session: Session }) {
   const { appText, appLocale } = useAppTranslation();
   const guardian = session.account.role === "GUARDIAN";
   // Shares the cache with the hiring section below, so the page reads these records once.
-  const hiring = useQuery({ queryKey: ["hiring-dashboard", session.account.id, "section=ENQUIRIES"], queryFn: ({ signal }) => api<View>("/dashboard/hiring?section=ENQUIRIES", { signal }), retry: false, refetchOnWindowFocus: false });
+  const hiring = useQuery({ queryKey: ["hiring-dashboard", session.account.id, "section=ENQUIRIES&limit=5"], queryFn: ({ signal }) => api<View>("/dashboard/hiring?section=ENQUIRIES&limit=5", { signal }), retry: false, refetchOnWindowFocus: false });
   const inbox = useQuery({ queryKey: ["direct-enquiries", session.account.id, "overview"], queryFn: ({ signal }) => api<Inbox>("/direct-enquiries?limit=4", { signal }), retry: false });
   const h = hiring.data, counts = (inbox.data?.counts ?? {}) as Record<string, number>;
   const count = (...states: string[]) => states.reduce((n, s) => n + (counts[s] ?? 0), 0);
@@ -168,7 +168,7 @@ const LINES = { visits: "#0F8A74", clicks: "#8E5BB5" };
 /** Teacher home: enquiry numbers, profile reach this month as a line chart, screening status and the latest enquiries. */
 export function TeacherOverview({ session }: { session: Session }) {
   const { appText, appLocale } = useAppTranslation();
-  const hiring = useQuery({ queryKey: ["hiring-dashboard", session.account.id, "section=ENQUIRIES"], queryFn: ({ signal }) => api<View>("/dashboard/hiring?section=ENQUIRIES", { signal }), retry: false, refetchOnWindowFocus: false });
+  const hiring = useQuery({ queryKey: ["hiring-dashboard", session.account.id, "section=ENQUIRIES&limit=5"], queryFn: ({ signal }) => api<View>("/dashboard/hiring?section=ENQUIRIES&limit=5", { signal }), retry: false, refetchOnWindowFocus: false });
   const inbox = useQuery({ queryKey: ["direct-enquiries", session.account.id, "overview"], queryFn: ({ signal }) => api<Inbox>("/direct-enquiries?limit=4", { signal }), retry: false });
   const report = useInsights(session, currentMonth());
   const h = hiring.data, p = h?.profile, r = report.data && !report.error ? report.data : null, counts = (inbox.data?.counts ?? {}) as Record<string, number>;

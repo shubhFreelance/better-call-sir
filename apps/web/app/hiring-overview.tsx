@@ -10,9 +10,11 @@ import { useState, useCallback } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { Search, Users, ShieldCheck, ArrowUpRight, ClipboardList, MessageCircle, CalendarCheck, GraduationCap, LifeBuoy } from "lucide-react";
+import { Search, Users, ShieldCheck, ArrowUpRight, ArrowRight, ClipboardList, MessageCircle, CalendarCheck, GraduationCap, LifeBuoy, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Clock3 } from "lucide-react";
+import { StatusBadge } from "../components/ui/status-controls";
 import { api, type Session, type components } from "@bcs/api-client";
 import { Button } from "../components/ui/button";
+import { FilterButton, FilterButtonGroup } from "../components/ui/filter-button";
 import {
   Tabs,
   TabsList,
@@ -55,7 +57,8 @@ export function HiringOverview({ session, summary = true }: { session: Session; 
     [selected, setSelected] = useState<Enquiry | null>(null),
     [response, setResponse] = useState("ACCEPTED"),
     [ack, setAck] = useState(false);
-  const params = new URLSearchParams({ section });
+  // Five records per page keeps long histories scannable.
+  const params = new URLSearchParams({ section, limit: "5" });
   if (arrangementId && section === "ARRANGEMENTS")
     params.set("arrangementId", arrangementId);
   else if (cursors.at(-1)) params.set("cursor", cursors.at(-1)!);
@@ -328,10 +331,14 @@ export function HiringOverview({ session, summary = true }: { session: Session; 
                         )}
                       </section>
                     ) : (
-                      <div className="hiring-card-grid">
-                        {data.enquiries.map((e) => (
+                      <div className="hiring-enquiry-list">
+                        {data.enquiries.map((e) => {
+                          const needsReply = !!e.candidate && e.candidate.response === "PENDING";
+                          const tone = e.status === "OPEN" ? "accent" : e.status === "CLOSED" ? "neutral" : "success";
+                          return (
                           <article
-                            className="care-card hiring-record"
+                            className="hiring-enquiry"
+                            data-needs-reply={needsReply || undefined}
                             key={e.id}
                             aria-label={appText("{0} enquiry{1}", [
                               e.subject,
@@ -340,55 +347,26 @@ export function HiringOverview({ session, summary = true }: { session: Session; 
                                 : "",
                             ])}
                           >
-                            <div className="hiring-section-heading">
-                              <h4>{appCurriculum(e.subject)}</h4>
-                              <span className="hiring-state">
-                                {e.status === "OPEN"
-                                  ? appText("Enquiry open")
-                                  : appText(label(e.status))}
-                              </span>
-                            </div>
-                            <p>
-                              {e.learner.alias && (
-                                <strong>{e.learner.alias} · </strong>
-                              )}
-                              {appText(educationLabel(e.learner))}
-                            </p>
-                            <dl className="hiring-details">
-                              <div>
-                                <dt>{appText("Search path")}</dt>
-                                <dd>
-                                  {e.discoveryMethod === "MANUAL"
-                                    ? appText("Manual search")
-                                    : appText("Let us search for you")}
-                                </dd>
-                              </div>
-                              <div>
-                                <dt>{appText("Teaching preference")}</dt>
-                                <dd>
-                                  {e.mode === "HOME"
-                                    ? appText("At home")
-                                    : appText("Online")}{" "}
-                                  · {appCurriculum(e.language)}
-                                </dd>
-                              </div>
-                              <div>
-                                <dt>{appText("Locality")}</dt>
-                                <dd>{e.locality}</dd>
-                              </div>
-                              {guardian && e.budgetPaise !== undefined && (
-                                <div>
-                                  <dt>{appText("Monthly budget")}</dt>
-                                  <dd>{money(e.budgetPaise, appLocale)}</dd>
-                                </div>
-                              )}
-                              <div>
-                                <dt>{appText("Matching status")}</dt>
-                                <dd>{appText(label(e.matchStatus))}</dd>
-                              </div>
-                              <div>
-                                <dt>{appText("Teacher choice")}</dt>
-                                <dd>
+                            <details className="hiring-enquiry-fold">
+                              <summary className="hiring-enquiry-top">
+                                <span className="hiring-enquiry-avatar" aria-hidden="true">{appCurriculum(e.subject).slice(0, 1).toUpperCase()}</span>
+                                <span className="hiring-enquiry-title">
+                                  <strong>{appCurriculum(e.subject)}</strong>
+                                  <small>{e.learner.alias ? e.learner.alias + " · " : ""}{appText(educationLabel(e.learner))}</small>
+                                </span>
+                                <span className="hiring-enquiry-facts">
+                                  <span>{e.discoveryMethod === "MANUAL" ? appText("Manual search") : appText("Let us search for you")}</span>
+                                  <span>{e.mode === "HOME" ? appText("At home") : appText("Online")} · {appCurriculum(e.language)}</span>
+                                  <span>{appText("Submitted")} {date(e.createdAt, appLocale)}</span>
+                                </span>
+                                <StatusBadge label={e.status === "OPEN" ? appText("Enquiry open") : appText(label(e.status))} tone={tone} icon={e.status === "OPEN" ? Clock3 : CircleCheck} />
+                                <ChevronDown className="hiring-enquiry-chevron" size={18} aria-hidden="true" />
+                              </summary>
+                              <dl className="hiring-enquiry-details">
+                                <div><dt>{appText("Locality")}</dt><dd>{e.locality}</dd></div>
+                                {guardian && e.budgetPaise !== undefined && <div><dt>{appText("Monthly budget")}</dt><dd>{money(e.budgetPaise, appLocale)}</dd></div>}
+                                <div><dt>{appText("Matching status")}</dt><dd>{appText(label(e.matchStatus))}</dd></div>
+                                <div><dt>{appText("Teacher choice")}</dt><dd>
                                   {e.candidate
                                     ? e.candidate.selected
                                       ? appText("Family selected you")
@@ -396,30 +374,13 @@ export function HiringOverview({ session, summary = true }: { session: Session; 
                                     : e.hasSelection
                                       ? appText("Choice recorded")
                                       : appText("Not chosen yet")}
-                                </dd>
-                              </div>
-                              {e.candidate && (
-                                <div>
-                                  <dt>{appText("Your response")}</dt>
-                                  <dd>
-                                    {appText(label(e.candidate.response))}
-                                  </dd>
-                                </div>
-                              )}
-                            </dl>
-                            <p className="care-help">
-                              {appText("Submitted")}{" "}
-                              {date(e.createdAt, appLocale)}{" "}
-                              {appText("IST")}{" "}
-                            </p>
-                            <Link
-                              className="inline-link"
-                              href={`/support?request=${e.id}`}
-                            >
-                              {appText(
-                                "Help and case progress for this enquiry",
-                              )}{" "}
-                            </Link>
+                                </dd></div>
+                                {e.candidate && <div><dt>{appText("Your response")}</dt><dd>{appText(label(e.candidate.response))}</dd></div>}
+                                <div><dt>{appText("Submitted")}</dt><dd>{date(e.createdAt, appLocale)} {appText("IST")}</dd></div>
+                              </dl>
+                              <Link className="inline-link hiring-enquiry-help" href={`/support?request=${e.id}`}>{appText("Help and case progress for this enquiry")}</Link>
+                            </details>
+                            <div className="hiring-enquiry-actions">
                             {e.candidate ? (
                               <>
                                 <p className="hiring-next">
@@ -435,8 +396,8 @@ export function HiringOverview({ session, summary = true }: { session: Session; 
                                           "Review the learner’s needs before expressing interest or declining.",
                                         )}
                                 </p>
-                                <Button
-                                  variant="outline"
+                                <FilterButton
+                                  accent={needsReply}
                                   disabled={
                                     locked ||
                                     !!query.error ||
@@ -449,15 +410,15 @@ export function HiringOverview({ session, summary = true }: { session: Session; 
                                     setResponse("ACCEPTED");
                                   }}
                                 >
-                                  {appText("Review opportunity response")}{" "}
-                                </Button>
+                                  {appText("Review opportunity response")}
+                                </FilterButton>
                               </>
                             ) : guardian ? (
                               <Link
                                 className="inline-link"
                                 href={`/dashboard/requests?request=${e.id}`}
                               >
-                                {appText("Open enquiry & teacher options")}{" "}
+                                {appText("Open enquiry & teacher options")}<ArrowRight size={14} aria-hidden="true" />
                               </Link>
                             ) : (
                               <p className="hiring-next">
@@ -466,8 +427,10 @@ export function HiringOverview({ session, summary = true }: { session: Session; 
                                 )}{" "}
                               </p>
                             )}
+                            </div>
                           </article>
-                        ))}
+                          );
+                        })}
                       </div>
                     )}
                   </TabsContent>
@@ -529,35 +492,22 @@ export function HiringOverview({ session, summary = true }: { session: Session; 
                 </Tabs>
                 {(data.nextCursor || cursors.length > 0) && (
                   <div className="hiring-pagination">
-                    <Button
-                      variant="outline"
-                      disabled={
-                        locked ||
-                        query.isFetching ||
-                        !!query.error ||
-                        !cursors.length
-                      }
-                      onClick={() => setCursors((v) => v.slice(0, -1))}
-                    >
-                      {appText("Previous records")}{" "}
-                    </Button>
-                    <span>
-                      {appText("Page")} {cursors.length + 1}
-                    </span>
-                    <Button
-                      variant="outline"
-                      disabled={
-                        locked ||
-                        query.isFetching ||
-                        !!query.error ||
-                        !data.nextCursor
-                      }
-                      onClick={() =>
-                        setCursors((v) => [...v, data.nextCursor!])
-                      }
-                    >
-                      {appText("Next records")}{" "}
-                    </Button>
+                    <span className="hiring-pagination-label">{appText("Page {0} · 5 per page", [String(cursors.length + 1)])}</span>
+                    <FilterButtonGroup>
+                      <FilterButton
+                        disabled={locked || query.isFetching || !!query.error || !cursors.length}
+                        onClick={() => setCursors((v) => v.slice(0, -1))}
+                      >
+                        <ChevronLeft size={16} aria-hidden="true" />{appText("Previous")}
+                      </FilterButton>
+                      <FilterButton
+                        accent
+                        disabled={locked || query.isFetching || !!query.error || !data.nextCursor}
+                        onClick={() => setCursors((v) => [...v, data.nextCursor!])}
+                      >
+                        {appText("Next")}<ChevronRight size={16} aria-hidden="true" />
+                      </FilterButton>
+                    </FilterButtonGroup>
                   </div>
                 )}
               </section>

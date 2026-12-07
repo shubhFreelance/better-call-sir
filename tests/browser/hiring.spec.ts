@@ -507,16 +507,17 @@ test("pagination keeps full totals and resets when switching to arrangements", a
   const state = await mock(page, "GUARDIAN", "pages");
   await page.goto("/dashboard");
   await ready(page);
-  await page.getByRole("button", { name: "Next records" }).click();
+  await page.locator(".hiring-enquiry .hiring-enquiry-top").first().click();await page.locator(".hiring-records").screenshot({ path: "test-results/hiring-enquiry-list.png" });await page.locator(".hiring-enquiry .hiring-enquiry-top").first().click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(
     page.getByRole("article", { name: "Science enquiry for Mira" }),
   ).toBeVisible();
-  await expect(page.getByText("Page 2", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Page 2/)).toBeVisible();
   await page.getByRole("tab", { name: "Teaching arrangements" }).click();
   await expect(
     page.getByRole("group", {name: "Synthetic reviewed teacher", exact:true}),
   ).toBeVisible();
-  await expect(page.getByText("Page 1", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Page 1/)).toBeVisible();
   expect(state.reads.some((p) => p.endsWith("/dashboard/hiring"))).toBe(true);
 });
 test("unavailable and failed refresh states remain distinct from empty enquiries", async ({
@@ -711,7 +712,7 @@ test("an expired scoped page can return to the first page without retrying a for
   await mock(page, "TEACHER", "expired-page");
   await page.goto("/dashboard");
   await ready(page);
-  await page.getByRole("button", { name: "Next records" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(
     page.locator(".hiring-overview").getByRole("alert"),
   ).toBeVisible();

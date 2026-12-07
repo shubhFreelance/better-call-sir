@@ -112,7 +112,7 @@ function Governance({ o }: { o: Operations }) {
 export function AdminOverview({ session }: { session: Session }) {
   const { appText, appLocale } = useAppTranslation();
   // Same request and cache key as the hiring overview, so switching views does not refetch.
-  const query = useQuery({ queryKey: ["hiring-dashboard", session.account.id, "section=ENQUIRIES"], queryFn: ({ signal }) => api<View>("/dashboard/hiring?section=ENQUIRIES", { signal }), retry: false, refetchOnWindowFocus: false });
+  const query = useQuery({ queryKey: ["hiring-dashboard", session.account.id, "section=ENQUIRIES&limit=5"], queryFn: ({ signal }) => api<View>("/dashboard/hiring?section=ENQUIRIES&limit=5", { signal }), retry: false, refetchOnWindowFocus: false });
   const d = query.data, o = d?.operations;
   const submitted = o?.teachers.find((t) => t.status === "SUBMITTED")?.count ?? 0;
   return (

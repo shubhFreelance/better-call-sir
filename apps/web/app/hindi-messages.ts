@@ -6926,4 +6926,5 @@ export const hindiMessages: Record<string, string> = {
   "Upcoming · awaiting confirmation": "आने वाली · पुष्टि बाकी",
   "Upcoming · confirmed": "आने वाली · पुष्टि हुई",
   "Upcoming, ongoing and completed classes": "आने वाली, चल रही और पूरी कक्षाएँ",
+  "Page {0} · 5 per page": "पृष्ठ {0} · हर पृष्ठ पर 5",
 };
