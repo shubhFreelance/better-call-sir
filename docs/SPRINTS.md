@@ -1,5 +1,7 @@
 # Delivery board
 
+7 December 2026 - Student subject-space setup redesign: step strip, compact education card, one-line management, grouped subject space card.
+
 7 December 2026 - Arrangements page: card picker with status and fee, single refresh, history paging moved to the end.
 
 7 December 2026 - Browser test recovery first pass: configurable web origin, stale expectations and journeys updated; remaining rewrites listed in remaing.md.

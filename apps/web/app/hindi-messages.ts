@@ -6880,4 +6880,8 @@ export const hindiMessages: Record<string, string> = {
   "Your tuition arrangements": "आपकी ट्यूशन व्यवस्थाएँ",
   "1 arrangement · its details are below.": "1 व्यवस्था · इसका विवरण नीचे है।",
   "{0} arrangements · choose one to see its details.": "{0} व्यवस्थाएँ · विवरण देखने के लिए एक चुनें।",
+  "Details and preferences": "विवरण और प्राथमिकताएँ",
+  "Review and save": "समीक्षा करें और सहेजें",
+  "Setup saved": "सेटअप सहेजा गया",
+  "Your subject space": "आपका विषय स्थान",
 };

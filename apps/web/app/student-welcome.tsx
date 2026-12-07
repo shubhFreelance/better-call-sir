@@ -4,7 +4,8 @@ import { RefreshButton } from "../components/ui/refresh-button";
 import { useAppTranslation } from "./locale";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { BookOpen, Pencil, Plus, Settings } from "lucide-react";
+import { ArrowLeft, BookOpen, GraduationCap, Pencil, Plus, Settings, UserCog } from "lucide-react";
+import { StepProgress } from "../components/ui/step-progress";
 import { PageBanner } from "../components/ui/page-banner";
 import { InfoTooltip } from "../components/ui/info-tooltip";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -335,19 +336,11 @@ export function StudentSetupForm({
       className="wizard-card student-setup-form"
       aria-label={appText("Student onboarding")}
     >
-      <Button type="button" variant="ghost" disabled={locked} onClick={onClose}>{appText("Back to subject spaces")}</Button>
-      <ol
-        className="student-setup-steps"
-        aria-label={appText("Student setup progress")}
-      >
-        <li aria-current={!review && !saved ? "step" : undefined}>
-          {appText("1 · Details and preferences")}{" "}
-        </li>
-        <li aria-current={review && !saved ? "step" : undefined}>
-          {appText("2 · Review and save")}
-        </li>
-        <li aria-current={saved ? "step" : undefined}>{appText("3 · Setup saved")}</li>
-      </ol>
+      <Button type="button" variant="ghost" className="student-setup-back" disabled={locked} onClick={onClose}><ArrowLeft size={16} aria-hidden="true" />{appText("Back to subject spaces")}</Button>
+      <div className="student-setup-steps">
+        <StepProgress label={appText("Student setup progress")} currentStep={saved ? 2 : review ? 1 : 0}
+          steps={[appText("Details and preferences"), appText("Review and save"), appText("Setup saved")]} />
+      </div>
       <h2 ref={heading} tabIndex={-1}>
         {saved
           ? appText("Your student setup is saved.")
@@ -394,10 +387,9 @@ export function StudentSetupForm({
         >
           <fieldset disabled={locked} className="wizard-fields">
             <div className="student-education-review">
-              <h3>{appText("Your education details")}</h3>
-              <strong>{context.learner.alias}</strong>
+              <header><span aria-hidden="true"><GraduationCap size={18} /></span><div><h3>{appText("Your education details")}</h3><strong>{context.learner.alias}</strong></div></header>
               <EducationSummary education={context.learner.education} />
-              <label className="wizard-checkbox">
+              <label className="wizard-checkbox student-education-confirm">
                 <input
                   id="student-education-correct"
                   type="checkbox"
@@ -428,10 +420,13 @@ export function StudentSetupForm({
               )}
             </div>
             <section className="student-current-management" aria-label={appText("Current family choice")}>
+              <span aria-hidden="true"><UserCog size={18} /></span>
               <h3>{appText("Current family choice")}</h3>
               {currentManagement && <LearningManagementBadge label={appText(currentManagement.title)} items={[appText(currentManagement.help)]} />}
               <Link className="inline-link" href="/dashboard/learning-management">{appText("Review who manages learning")}</Link>
             </section>
+            <section className="student-space-fields" aria-labelledby="student-space-fields-title">
+            <h3 id="student-space-fields-title">{appText("Your subject space")}</h3>
             <fieldset>
               <legend>
                 {appText("Subject for this space")}
@@ -481,6 +476,7 @@ export function StudentSetupForm({
                 </p>
               )}
             </div>
+            <div className="student-space-pair">
             <div className="field">
               <label htmlFor="student-language">
                 {appText("Language you prefer (optional)")}{" "}
@@ -516,6 +512,8 @@ export function StudentSetupForm({
                 {appText("/500 characters.")}{" "}
               </small>
             </div>
+            </div>
+            </section>
           </fieldset>
           <p className="wizard-help">
             {appText(

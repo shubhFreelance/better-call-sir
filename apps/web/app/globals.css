@@ -7712,3 +7712,30 @@ html body .care-arrangement:disabled {cursor:not-allowed;opacity:.65;}
 .care-arrangement .status-badge {grid-area:status;justify-self:start;max-width:100%;}
 .care-arrangement-fee {grid-area:fee;font-weight:700;font-size:14px;}
 .care-arrangement-fee small {color:#52655F;font-weight:500;}
+
+/* Student subject-space setup, in the shared card language */
+html body .student-setup-form .student-setup-back {display:inline-flex;align-items:center;gap:6px;justify-self:start;min-height:44px;padding:0 12px;margin:0 0 12px -12px;color:#034F46;font-weight:600;}
+.student-setup-form .student-setup-steps {margin:0 0 20px;}
+html body .student-setup-form .student-education-review {display:grid;gap:12px;padding:18px 20px;border:1px solid #E2E5D6;border-radius:14px;background:#FFFFEB;}
+.student-education-review > header {display:flex;align-items:center;gap:12px;}
+.student-education-review > header > span {display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#EEF5F3;color:#034F46;flex-shrink:0;}
+.student-education-review > header h3 {margin:0;color:#52655F;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.3px;}
+.student-education-review > header strong {color:#034F46;font-size:17px;}
+html body .student-setup-form .student-education-confirm {display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 14px;margin:0;border:1px solid #D9E4DF;border-radius:10px;background:#FFFFFF;}
+html body .student-setup-form .student-education-confirm input {margin:0;}
+.student-education-review .wizard-help {margin:0;}
+html body .student-current-management {display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:12px 16px;margin-block:16px;}
+.student-current-management > span {display:grid;place-items:center;color:#034F46;}
+.student-current-management h3 {font-size:13px;}
+html body .student-current-management > .inline-link {margin-left:auto;font-size:13px;}
+.student-space-fields {display:grid;gap:16px;padding:18px 20px;border:1px solid #E2E5D6;border-radius:14px;background:#FFFFFF;}
+.student-space-fields > h3 {margin:0;color:#034F46;font-size:17px;}
+.student-space-fields fieldset {border:0;margin:0;padding:0;}
+.student-space-fields legend {margin-bottom:10px;color:#034F46;font-size:13px;font-weight:600;}
+.student-space-fields .field {margin:0;}
+.student-space-pair {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px;align-items:start;}
+@media(max-width:720px){.student-space-pair {grid-template-columns:minmax(0,1fr);}html body .student-current-management > .inline-link {margin-left:0;}}
+html body .student-current-management .learning-management-badge {display:inline-flex;align-items:center;gap:6px;}
+html body .student-welcome .student-welcome-main section.wizard-card.student-setup-form {border:1px solid #E2E5D6;box-shadow:0 1px 2px rgba(3,79,70,.04);}
+html body .student-education-review .learner-education-summary {display:grid;gap:2px;}
+html body .student-education-review .learner-education-summary > * {margin:0;line-height:1.6;}

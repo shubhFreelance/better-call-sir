@@ -221,7 +221,7 @@ test("subject spaces keep the dashboard sidebar, saved summary and five-second t
  await expect(page.locator(".student-subject-card")).toHaveCount(1);
  await openEditor(page);await choose(page);await page.getByLabel("Language you prefer (optional)").selectOption("Hindi");
  await page.getByLabel("How do you like to learn? (optional)").fill("Use pictures");await review(page);await page.clock.install();await save(page);
- await expect(page.locator(".student-setup-steps [aria-current=step]")).toHaveText("3 \u00b7 Setup saved");
+ await expect(page.locator(".student-setup-steps [aria-current=step]")).toContainText("Setup saved");
  await expect(page.locator(".action-toast")).toContainText("Your student setup is saved.");await page.clock.fastForward(5000);await expect(page.locator(".action-toast")).toHaveCount(0);
  await expect(page.locator(".student-setup-actions .filter-button")).toHaveCount(3);
  await page.reload();await expect(page.getByRole("button",{name:"Edit Maths space",exact:true})).toBeVisible();await expect(page.locator(".action-toast")).toHaveCount(0);
