@@ -1,5 +1,7 @@
 # Delivery board
 
+7 December 2026 - Hiring dashboard counts.arrangements (all arrangements including closed).
+
 7 December 2026 - Tuition classes API: upcoming/ongoing/completed/replaced per participant, teacher earnings estimate.
 
 6 December 2026 - Teacher accept with first class date; family demo-first request with teacher demo date before tuition confirmation.

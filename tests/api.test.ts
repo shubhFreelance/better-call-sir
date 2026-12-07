@@ -2418,7 +2418,7 @@ test('tuition classes show each person their tuitions as upcoming, ongoing, comp
  const mine=await g.call('/tuition-classes');assert.equal(mine.status,200);const v=operationValidator('/tuition-classes','get','200');assert(v(mine.data),JSON.stringify(v.errors));
  const state=(id:string)=>mine.data.items.find((i:any)=>i.id===id)?.state;
  assert.equal(state(ongoing),'COMPLETED');assert.equal(state(replaced),'REPLACED');assert.equal(state(current),'ONGOING');assert.equal(state(upcoming),'UPCOMING');
- assert.deepEqual(mine.data.summary,{upcoming:1,ongoing:1,completed:1,replaced:1});assert.equal(mine.data.earnings,null);assert(mine.data.items.every((i:any)=>i.monthlyPaise>0&&i.estimatedEarnedPaise===null));
+ assert.deepEqual(mine.data.summary,{upcoming:1,ongoing:1,completed:1,replaced:1});const hd=(await g.call('/dashboard/hiring?section=ARRANGEMENTS&limit=5')).data;assert.equal(hd.counts.arrangements,4,'total includes closed arrangements');assert(hd.arrangements.length<=5);assert.equal(mine.data.earnings,null);assert(mine.data.items.every((i:any)=>i.monthlyPaise>0&&i.estimatedEarnedPaise===null));
  const student=(await s.call('/tuition-classes')).data;assert.equal(student.items.length,4);assert(student.items.every((i:any)=>i.monthlyPaise===null));
  const teacher=(await t.call('/tuition-classes')).data;const tc=teacher.items.find((i:any)=>i.id===current);assert.equal(tc.monthsTaught,1);assert.equal(tc.estimatedEarnedPaise,tc.monthlyPaise);
  assert(teacher.earnings.monthlyIncomePaise>=tc.monthlyPaise);assert(teacher.earnings.estimatedEarnedPaise>=tc.monthlyPaise*3);

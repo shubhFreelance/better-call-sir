@@ -51273,6 +51273,11 @@
               "activeArrangements": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "arrangements": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "All tuition arrangements in this view, including closed ones."
               }
             },
             "required": [
