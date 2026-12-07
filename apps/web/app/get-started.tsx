@@ -11,7 +11,7 @@ type Child = components["schemas"]["Child"];
 type Spaces = components["schemas"]["LearnerSpaces"];
 type Verification = components["schemas"]["GuardianVerification"];
 type Step = { key: string; icon: LucideIcon; title: string; detail: string; done: boolean; waiting?: boolean; href: string; action: string };
-const HIDE_KEY = "bcs.get-started.hidden";
+const HIDE_KEY = "bcs.get-started.hidden", PLAYED_KEY = "bcs.get-started.played";
 
 /** School details are complete when the stage-specific fields a teacher needs are present. */
 export const educationComplete = (c: Child) =>
@@ -62,31 +62,53 @@ function useJourney(session: Session) {
 function JourneyAnimation({ steps, current, replay }: { steps: Step[]; current: number; replay: number }) {
   const { appText } = useAppTranslation();
   const root = useRef<HTMLDivElement>(null);
-  const [caption, setCaption] = useState(-1);
+  const currentRef = useRef(current);
+  currentRef.current = current;
+  const [caption, setCaption] = useState(current);
+  const playing = useRef(false);
+  // Without an animation running, the journey simply shows where the family is now.
+  useEffect(() => {
+    const el = root.current;
+    if (!el || playing.current) return;
+    const fill = el.querySelector<HTMLElement>(".journey-fill");
+    if (fill) fill.style.transform = "";
+    el.style.setProperty("--journey-fill", String(current / (steps.length - 1)));
+    el.dataset.settled = "true";
+    setCaption(current);
+  }, [current, steps.length]);
+  // The full walkthrough plays once per device, and again only when the parent presses Replay.
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    const settle = () => { el.style.setProperty("--journey-fill", String(current / (steps.length - 1))); el.dataset.settled = "true"; setCaption(current); };
-    delete el.dataset.settled;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { settle(); return; }
+    const seen = localStorage.getItem(PLAYED_KEY) === "1";
+    if ((replay === 0 && seen) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let killed = false, tl: { kill: () => void } | null = null;
+    playing.current = true;
+    delete el.dataset.settled;
+    const finish = () => {
+      playing.current = false;
+      const fill = el.querySelector<HTMLElement>(".journey-fill");
+      if (fill) fill.style.transform = "";
+      el.style.setProperty("--journey-fill", String(currentRef.current / (steps.length - 1)));
+      el.dataset.settled = "true";
+      setCaption(currentRef.current);
+    };
     void import("gsap").then(({ gsap }) => {
       if (killed || !root.current) return;
       const nodes = el.querySelectorAll<HTMLElement>(".journey-dot"), fill = el.querySelector<HTMLElement>(".journey-fill");
-      const t = gsap.timeline({ onComplete: settle });
+      const t = gsap.timeline({ onComplete: () => { localStorage.setItem(PLAYED_KEY, "1"); finish(); } });
       // Scale and fill only: text keeps full contrast at every frame.
       t.set(fill, { scaleX: 0 }).set(nodes, { scale: 0.75 });
       nodes.forEach((node, i) => {
         t.call(() => setCaption(i))
-          .to(fill, { scaleX: i / (nodes.length - 1), duration: i ? 0.55 : 0.01, ease: "power2.inOut" })
-          .to(node, { scale: 1.15, duration: 0.25, ease: "back.out(3)" }, "<0.35")
-          .to(node, { scale: 1, duration: 0.2 }, ">0.35");
+          .to(fill, { scaleX: i / (nodes.length - 1), duration: i ? 0.5 : 0.01, ease: "power2.inOut" })
+          .to(node, { scale: 1.12, duration: 0.22, ease: "back.out(3)" }, "<0.3")
+          .to(node, { scale: 1, duration: 0.2, clearProps: "transform" }, ">0.3");
       });
-      t.to(fill, { scaleX: current / (nodes.length - 1), duration: 0.6, ease: "power2.inOut" }, "+=0.4");
       tl = t;
     });
-    return () => { killed = true; tl?.kill(); };
-  }, [replay, current, steps.length]);
+    return () => { killed = true; tl?.kill(); if (playing.current) finish(); };
+  }, [replay, steps.length]);
   const shown = steps[Math.max(0, caption)];
   return (
     <div className="journey" ref={root} role="img" aria-label={appText("How it works: register your child, add school details, choose subjects, find a teacher, confirm the tuition and track classes.")}>

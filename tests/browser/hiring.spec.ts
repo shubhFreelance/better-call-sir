@@ -1018,6 +1018,12 @@ test("get started guides a new guardian to the next step with an animated journe
   await expect(page.getByRole("button", { name: "Show the guide" })).toBeVisible();
   await page.getByRole("button", { name: "Show the guide" }).click();
   await expect(page.locator(".get-started")).toBeVisible();
+  // After the first visit the walkthrough does not replay by itself.
+  await expect(page.locator(".journey")).toHaveAttribute("data-settled", "true", { timeout: 1000 });
+  await expect(page.locator(".journey-caption")).toContainText("Step 3");
+  await page.getByRole("button", { name: "Replay" }).click();
+  await expect(page.locator(".journey")).not.toHaveAttribute("data-settled", "true");
+  await expect(page.locator(".journey")).toHaveAttribute("data-settled", "true", { timeout: 15000 });
   await page.setViewportSize({ width: 390, height: 900 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.locator(".get-started").screenshot({ path: "test-results/get-started-mobile.png" });

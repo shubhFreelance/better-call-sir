@@ -7929,7 +7929,7 @@ html body .tuition-request-review .enquiry-availability-panel button {min-height
 .journey-node {display:grid;justify-items:center;gap:6px;text-align:center;}
 .journey-dot {display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#FFFFFF;border:2px solid #D9E4DF;color:#52655F;box-shadow:0 2px 6px rgba(3,79,70,.06);}
 .journey-node[data-done] .journey-dot {background:#0F8A74;border-color:#0F8A74;color:#FFFFFF;}
-.journey-node[data-current] .journey-dot {background:#F0D7FF;border-color:#8E5BB5;color:#034F46;animation:journey-pulse 2s ease-in-out infinite;}
+.journey-node[data-current] .journey-dot {background:#F0D7FF;border-color:#8E5BB5;color:#034F46;box-shadow:0 0 0 4px rgba(142,91,181,.15);}
 .journey-node small {color:#52655F;font-size:11px;font-weight:600;line-height:1.3;}
 .journey-node[data-current] small {color:#034F46;}
 @keyframes journey-pulse {0%,100% {box-shadow:0 0 0 0 rgba(142,91,181,.35);} 50% {box-shadow:0 0 0 8px rgba(142,91,181,0);}}
